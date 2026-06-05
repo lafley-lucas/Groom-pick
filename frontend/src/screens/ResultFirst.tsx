@@ -3,6 +3,7 @@ import type { ScanResponse } from "../api";
 import { Screen, Head, Body, Notice, Kicker, PrimaryButton } from "../ui";
 import { copy } from "../copy";
 import { AxisList } from "./axisList";
+import SkinPlanView from "./SkinPlanView";
 import FeltFeedback from "./FeltFeedback";
 
 // S-First (§6.1, M5). The headline is the START + the first quest CTA — NEVER a big
@@ -23,7 +24,9 @@ export default function ResultFirst({ scan }: { scan: ScanResponse }) {
       {isStartBand && <Notice>{copy.resultFirst.startReframe}</Notice>}
       {scan.overall_note && <Body>{scan.overall_note}</Body>}
 
-      <AxisList axes={scan.axes} />
+      {/* 눈썹은 일반 카드, 피부는 B-full 5단계 플랜(있을 때). 절대점수 비노출(M5). */}
+      <AxisList axes={scan.skin ? scan.axes.filter((a) => a.axis !== "skin") : scan.axes} />
+      {scan.skin && <SkinPlanView plan={scan.skin} />}
 
       {/* ⑨ felt-accuracy feedback (C1) — rates OUR analysis, not the user (#1/#3). */}
       <FeltFeedback scanId={scan.scan_id} />

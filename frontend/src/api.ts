@@ -91,6 +91,26 @@ export interface ScanResponse {
   before_after?: BeforeAfter;
   // ⑧: the opaque scan id, used only to anchor the (opt-in) share-card mint. No PII.
   scan_id: string;
+  // Phase 3 (피부 B-full §5/§7): face-visible 스캔에만 존재. 절대점수 없음(M5) — band 라벨 + 단계만.
+  skin?: SkinPlan;
+}
+
+// 피부 5단계 플랜 (핸드오프 §7). product는 카탈로그 투입(Phase 4) 전엔 null/[] (UI가 '추천 준비중'으로 처리).
+export type SkinStepState = "recommend" | "owned" | "medical";
+
+export interface SkinStep {
+  category: string; // cleansing|soothing|spot_bha|moisture|suncream
+  order: number; // 1..5 (루틴 순서)
+  state: SkinStepState;
+  product_primary: ProductCard | null;
+  product_alt: ProductCard | null;
+  rest: ProductCard[];
+}
+
+export interface SkinPlan {
+  band: string; // "관리 필요" | "관리 됨"
+  medical_routing: boolean;
+  steps: SkinStep[];
 }
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -151,6 +171,14 @@ export function postIntake(answers: IntakeAnswers): Promise<IntakeResponse> {
 // 축-먼저 퍼널: 유저가 축(눈썹/피부)과 입구(방법/제품/셀피)를 직접 고른다. 잠긴 축은 전송하지 않는다.
 export function postIntakeAxis(axis: Axis, entryChoice: EntryChoice): Promise<IntakeResponse> {
   return postJson<IntakeResponse>("/api/intake", { axis, entry_choice: entryChoice });
+}
+
+// 루틴 머지(§5.4): '이미 쓰는' 피부 단계 조회/저장. owned는 피부 카테고리 부분집합.
+export function getSkinRoutine(): Promise<{ owned: string[] }> {
+  return getJson<{ owned: string[] }>("/api/skin-routine");
+}
+export function postSkinRoutine(owned: string[]): Promise<{ owned: string[] }> {
+  return postJson<{ owned: string[] }>("/api/skin-routine", { owned });
 }
 
 export function postConvert(intakeId: string): Promise<{ id: string; converted_to_selfie: boolean }> {

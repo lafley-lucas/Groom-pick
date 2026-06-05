@@ -1,0 +1,287 @@
+// 피부 B-full 결과 (핸드오프 §5.3 / 시안 ④). 5단계 세로 아코디언 + 루틴 머지 토글.
+// 절대점수 비노출(M5) — band 라벨만. state별: recommend=제품 / owned="보유중 ✓" / medical=피부과 카드.
+import { useEffect, useState, type CSSProperties } from "react";
+import type { ProductCard, SkinPlan, SkinStep } from "../api";
+import { getSkinRoutine, postSkinRoutine } from "../api";
+
+const STEP_META: Record<string, { name: string; sub: string }> = {
+  cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
+  soothing: { name: "진정", sub: "붉은기 케어" },
+  spot_bha: { name: "스팟 케어", sub: "트러블 정도 확인" },
+  moisture: { name: "보습", sub: "올인원 한 개로 끝" },
+  suncream: { name: "선크림", sub: "아침 마지막 단계" },
+};
+const ORDERED_CATS = ["cleansing", "soothing", "spot_bha", "moisture", "suncream"];
+
+const card: CSSProperties = {
+  background: "var(--nl-surface)",
+  border: "1px solid var(--nl-border)",
+  borderRadius: "var(--nl-radius-sm)",
+  marginTop: 10,
+  overflow: "hidden",
+};
+
+function BandChip({ band }: { band: string }) {
+  const isOk = band === "관리 됨";
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        fontSize: 12,
+        fontWeight: 600,
+        padding: "5px 12px",
+        borderRadius: 99,
+        background: "var(--nl-accent-soft)",
+        color: isOk ? "var(--nl-ok)" : "var(--nl-accent)",
+      }}
+    >
+      <span
+        style={{ width: 6, height: 6, borderRadius: 99, background: "currentColor" }}
+        aria-hidden
+      />
+      {band}
+    </span>
+  );
+}
+
+function ProductMini({ p }: { p: ProductCard }) {
+  return (
+    <a
+      href={p.source_url ?? "#"}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        display: "block",
+        textDecoration: "none",
+        color: "inherit",
+        padding: "10px 0",
+        borderTop: "1px solid var(--nl-border)",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>{p.name}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
+          {p.price_band}
+        </span>
+      </div>
+      {p.edu_note && (
+        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 3 }}>{p.edu_note}</div>
+      )}
+      <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 3 }}>구매하러 가기 ↗</div>
+    </a>
+  );
+}
+
+function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
+  const state = owned ? "owned" : step.state;
+  if (state === "owned") {
+    return (
+      <div style={{ padding: "0 14px 14px", fontSize: 13, color: "var(--nl-ok)" }}>
+        이미 쓰고 계신 단계예요 ✓
+      </div>
+    );
+  }
+  if (state === "medical") {
+    return (
+      <div style={{ padding: "0 14px 14px" }}>
+        <div
+          style={{
+            background: "rgba(127,166,138,0.07)",
+            border: "1px solid var(--nl-ok)",
+            borderRadius: "var(--nl-radius-sm)",
+            padding: 14,
+          }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--nl-ok)", marginBottom: 5 }}>
+            가까운 피부과 상담을 권해요
+          </div>
+          <div style={{ fontSize: 12, color: "var(--nl-text-secondary)", lineHeight: 1.6 }}>
+            트러블이 좀 올라온 정도로 보여요. 직접 제품을 권하기보다, 한 번 전문가에게 보이는 게 더 빠른 길이에요.
+            (진단은 아니에요)
+          </div>
+        </div>
+      </div>
+    );
+  }
+  // recommend
+  const products = [step.product_primary, step.product_alt, ...step.rest].filter(
+    (p): p is ProductCard => p != null,
+  );
+  return (
+    <div style={{ padding: "0 14px 14px" }}>
+      {products.length > 0 ? (
+        products.map((p) => <ProductMini key={p.id} p={p} />)
+      ) : (
+        <div style={{ fontSize: 13, color: "var(--nl-text-muted)", paddingTop: 8 }}>
+          맞는 제품을 곧 추천해드릴게요. (준비중)
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
+  const [open, setOpen] = useState<string | null>(plan.steps[0]?.category ?? null);
+  const [ownedSet, setOwnedSet] = useState<Set<string>>(new Set());
+  const [routineOpen, setRoutineOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    getSkinRoutine()
+      .then((r) => setOwnedSet(new Set(r.owned)))
+      .catch(() => {});
+  }, []);
+
+  function toggleCat(cat: string) {
+    setOwnedSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+    setSaved(false);
+  }
+
+  async function save() {
+    try {
+      const r = await postSkinRoutine([...ownedSet]);
+      setOwnedSet(new Set(r.owned));
+      setSaved(true);
+    } catch {
+      /* non-blocking; toggle stays editable */
+    }
+  }
+
+  return (
+    <section style={{ marginTop: 22 }}>
+      <div style={{ marginBottom: 6 }}>
+        <BandChip band={plan.band} />
+      </div>
+      <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", margin: "0 0 14px" }}>
+        위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.
+      </p>
+
+      {/* 루틴 머지 토글 (§5.4) — 접힘 기본, skip 가능 */}
+      <div style={{ ...card, marginTop: 0, padding: 14 }}>
+        <button
+          type="button"
+          onClick={() => setRoutineOpen((v) => !v)}
+          style={{
+            width: "100%",
+            background: "transparent",
+            border: "none",
+            color: "var(--nl-text-primary)",
+            fontSize: 13,
+            fontWeight: 600,
+            textAlign: "left",
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          이미 쓰는 게 있어요 {routineOpen ? "▴" : "▾"}
+        </button>
+        {routineOpen && (
+          <div style={{ marginTop: 10 }}>
+            {ORDERED_CATS.map((cat) => (
+              <label
+                key={cat}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "6px 0",
+                  fontSize: 13,
+                  color: "var(--nl-text-secondary)",
+                  cursor: "pointer",
+                }}
+              >
+                <input type="checkbox" checked={ownedSet.has(cat)} onChange={() => toggleCat(cat)} />
+                {STEP_META[cat]?.name ?? cat}
+              </label>
+            ))}
+            <button
+              type="button"
+              onClick={save}
+              style={{
+                marginTop: 8,
+                padding: "9px 14px",
+                borderRadius: "var(--nl-radius-sm)",
+                border: "none",
+                background: "var(--nl-accent)",
+                color: "var(--nl-accent-ink)",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
+            >
+              저장
+            </button>
+            {saved && (
+              <span style={{ marginLeft: 10, fontSize: 12, color: "var(--nl-ok)" }}>저장됐어요 ✓</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 5단계 아코디언 */}
+      {plan.steps.map((step) => {
+        const meta = STEP_META[step.category] ?? { name: step.category, sub: "" };
+        const isOpen = open === step.category;
+        // 백엔드가 'owned'로 준 단계 + 유저가 방금 체크한 단계 둘 다 '보유중'으로 표시.
+        const owned = ownedSet.has(step.category) || step.state === "owned";
+        return (
+          <div key={step.category} style={card}>
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : step.category)}
+              aria-expanded={isOpen}
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: 14,
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                textAlign: "left",
+              }}
+            >
+              <span
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 99,
+                  background: "var(--nl-accent-soft)",
+                  color: "var(--nl-accent)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  flexShrink: 0,
+                }}
+              >
+                {step.order}
+              </span>
+              <span style={{ flex: 1 }}>
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--nl-text-primary)" }}>
+                  {meta.name}
+                </span>
+                <span style={{ display: "block", fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>
+                  {owned ? "보유중 ✓" : meta.sub}
+                </span>
+              </span>
+              <span style={{ color: "var(--nl-text-muted)", fontSize: 12 }}>{isOpen ? "▴" : "▾"}</span>
+            </button>
+            {isOpen && <StepBody step={step} owned={owned} />}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
