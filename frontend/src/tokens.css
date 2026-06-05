@@ -1,0 +1,66 @@
+/* NewLook design tokens (design system v0.1 §2-§4).
+   Components MUST reference these variables — no hardcoded colors (handoff rule §9). */
+:root {
+  /* Surfaces */
+  --nl-bg: #FBF8F3;
+  --nl-surface: #FFFFFF;
+
+  /* Text (4-level hierarchy) */
+  --nl-text-primary: #1F1B16;
+  --nl-text-secondary: #6B5F52;
+  --nl-text-muted: #8A7D6D;
+  --nl-text-faint: #B5AB9C;
+
+  /* Borders */
+  --nl-border: #E8E0D4;
+  --nl-border-strong: #D4CABA;
+
+  /* Accent (single) */
+  --nl-accent: #C76842;
+  --nl-accent-soft: #F4E6DD;
+
+  /* Score bands (kept distinct from accent) */
+  --nl-band-warn: #C76842;
+  --nl-band-amber: #D4A847;
+  --nl-band-teal: #5C8C7B;
+
+  /* Typography */
+  --nl-font: 'Pretendard', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+
+  /* Spacing */
+  --nl-screen-pad-x: 28px;
+  --nl-card-pad: 20px;
+  --nl-card-radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Calm analyzing pulse (F2.2, §6 — no flashy reveal). Gentle opacity/scale breath only. */
+@keyframes nl-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text-primary);
+  font-family: var(--nl-font);
+  -webkit-font-smoothing: antialiased;
+}

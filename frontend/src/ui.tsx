@@ -1,0 +1,176 @@
+// Small shared presentational primitives (design system v0.1 tokens — no hardcoded colors).
+import type { CSSProperties, ReactNode } from "react";
+
+export function Screen({ children }: { children: ReactNode }) {
+  return (
+    <main
+      style={{
+        maxWidth: 390,
+        margin: "0 auto",
+        padding: "48px var(--nl-screen-pad-x) 64px",
+        minHeight: "100vh",
+      }}
+    >
+      {children}
+    </main>
+  );
+}
+
+export function Kicker({ children }: { children: ReactNode }) {
+  return (
+    <p
+      style={{
+        fontSize: 10,
+        fontWeight: 600,
+        letterSpacing: "0.18em",
+        textTransform: "uppercase",
+        color: "var(--nl-text-muted)",
+      }}
+    >
+      {children}
+    </p>
+  );
+}
+
+export function Head({ children }: { children: ReactNode }) {
+  return (
+    <h1
+      style={{
+        fontSize: 24,
+        fontWeight: 600,
+        letterSpacing: "-0.03em",
+        marginTop: 8,
+        color: "var(--nl-text-primary)",
+      }}
+    >
+      {children}
+    </h1>
+  );
+}
+
+export function Body({ children }: { children: ReactNode }) {
+  return (
+    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--nl-text-secondary)", marginTop: 12 }}>
+      {children}
+    </p>
+  );
+}
+
+export function ChoiceCard({
+  title,
+  sub,
+  onClick,
+  emphasis = false,
+  disabled = false,
+}: {
+  title: string;
+  sub?: string;
+  onClick: () => void;
+  emphasis?: boolean;
+  disabled?: boolean;
+}) {
+  const style: CSSProperties = {
+    display: "block",
+    width: "100%",
+    textAlign: "left",
+    marginTop: 14,
+    padding: "var(--nl-card-pad)",
+    borderRadius: "var(--nl-card-radius)",
+    border: emphasis ? "none" : "1px solid var(--nl-border)",
+    background: emphasis ? "var(--nl-accent)" : "var(--nl-surface)",
+    color: emphasis ? "#fff" : "var(--nl-text-primary)",
+    cursor: disabled ? "default" : "pointer",
+    opacity: disabled ? 0.5 : 1,
+    font: "inherit",
+  };
+  return (
+    <button type="button" style={style} onClick={onClick} disabled={disabled}>
+      <span style={{ fontSize: 16, fontWeight: 600 }}>{title}</span>
+      {sub && (
+        <span
+          style={{
+            display: "block",
+            fontSize: 13,
+            marginTop: 4,
+            color: emphasis ? "rgba(255,255,255,0.85)" : "var(--nl-text-muted)",
+          }}
+        >
+          {sub}
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function PrimaryButton({
+  children,
+  onClick,
+  disabled = false,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        width: "100%",
+        marginTop: 24,
+        padding: "16px",
+        borderRadius: "var(--nl-card-radius)",
+        border: "none",
+        background: disabled ? "var(--nl-border-strong)" : "var(--nl-accent)",
+        color: "#fff",
+        fontSize: 16,
+        fontWeight: 600,
+        cursor: disabled ? "default" : "pointer",
+        font: "inherit",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function LinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        width: "100%",
+        marginTop: 12,
+        padding: 8,
+        border: "none",
+        background: "transparent",
+        color: "var(--nl-text-muted)",
+        fontSize: 14,
+        cursor: "pointer",
+        font: "inherit",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "warn" }) {
+  return (
+    <p
+      style={{
+        marginTop: 16,
+        padding: "12px 14px",
+        borderRadius: 12,
+        background: tone === "warn" ? "var(--nl-accent-soft)" : "var(--nl-surface)",
+        border: "1px solid var(--nl-border)",
+        fontSize: 13,
+        color: "var(--nl-text-secondary)",
+      }}
+    >
+      {children}
+    </p>
+  );
+}

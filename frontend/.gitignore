@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.local
+
+# MediaPipe face-landmarker model binary (~3.7MB) — self-hosted at runtime, downloaded via
+# curl (see spec §3 step 1), NOT committed. Fetch command in the build/setup notes.
+public/models/face_landmarker.task
+
+# vitest diagnostic/crash logs (redirected run output) — never commit
+vitest-*.log
+vitest-stdout.txt

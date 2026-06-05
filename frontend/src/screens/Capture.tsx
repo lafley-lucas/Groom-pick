@@ -1,0 +1,230 @@
+// Capture (§9-A.1 step 2-A) + F1 in-app camera. Two entry paths — camera (default) and album
+// (file) — converge on ONE analysis pipeline.
+//
+// Flow (both paths): get base64 -> B4 client guard (single image, media-type, decode,
+// min-resolution, downscale) -> (camera path) client liveness pre-check (0/2+ faces -> retake)
+// -> navigate /analyzing -> postScan -> navigate /result with the server's branch. The SERVER
+// is authoritative on the result branch (§9.1); this screen never inspects scores to decide one.
+//
+// #9 / A5: the base64 (from file OR camera) is passed to postScan only; it is never
+// console.log'd, never retained in state, and the caught error never carries the image.
+// #10: face-only copy is shown; nothing below the neck is requested or analyzed.
+// B4 liveness is a FAST UX cutoff — the engine's is_face_visible is the real defense, so we
+// do not over-claim. If the detector isn't ready we skip it and let the server judge.
+import { useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { classifyError, postScan, type ScanErrorKind } from "../api";
+import { useFaceLandmarker } from "../camera/useFaceLandmarker";
+import { copy } from "../copy";
+import { processSelfieBase64, processSelfieFile } from "../imageGuard";
+import { setCapturedImage } from "../scan/capturedImage";
+import { Body, ChoiceCard, Head, Kicker, Notice, Screen } from "../ui";
+import CameraCapture, { type CameraErrorKind } from "./CameraCapture";
+
+type Mode = "choose" | "camera";
+
+export default function Capture() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>("choose");
+  const [busy, setBusy] = useState(false);
+  const [errKey, setErrKey] = useState<keyof typeof copy.guardReject | null>(null);
+  const [livenessKey, setLivenessKey] = useState<keyof typeof copy.liveness | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  // F4: the intake path forwards its intake id here via router state. The selfie-only path
+  // arrives with no state -> intakeId stays undefined and the scan routes the default (eyebrow)
+  // first quest, exactly as before. Read once; it's stable for this screen.
+  const intakeId = (location.state as { intakeId?: string } | null)?.intakeId;
+  const { status: detectorStatus, countFaces } = useFaceLandmarker();
+
+  function resetNotices() {
+    setErrKey(null);
+    setLivenessKey(null);
+  }
+
+  // Shared tail for BOTH paths: guarded base64 -> analyze -> route on the server's branch.
+  //
+  // F2: the engine call is wrapped with an AbortController. An 8s timer flips the analyzing
+  // screen into its "taking a bit longer" slow state (re-navigate with state.slow=true); a 20s
+  // timer aborts the request -> timeout error. On any failure we route to /scan-error with the
+  // CLASSIFIED kind (network / engine / timeout) — never a dead end (§9-A), recovery is a fresh
+  // capture (#9: the image is already discarded, so we can't retry the same bytes).
+  //
+  // #9/A5: `base64` is passed ONLY into postScan's request body. It is never logged, never put
+  // on router state, and the caught error never carries it — we classify by abort/HttpError
+  // shape and pass only the resulting kind string forward.
+  async function analyze(base64: string, mediaType: string) {
+    // F3.4: stash the captured bytes in pure RAM (NOT router state/storage — #9) so the opt-in
+    // FaceMarkerOverlay can draw region markers on this exact photo later. This is a side-effect
+    // only — it never feeds the analysis call, and if it were skipped the scan is unaffected. The
+    // overlay reads it once (and nulls it) and clears on unmount; A5: the value is never logged.
+    setCapturedImage(base64);
+
+    // §9.3: show the staged "analyzing" interstitial while the engine reads.
+    navigate("/analyzing", { state: { slow: false } });
+
+    const controller = new AbortController();
+    // 8s: nudge the analyzing screen into its calm "taking longer" state (no error yet).
+    const slowTimer = setTimeout(() => {
+      navigate("/analyzing", { state: { slow: true }, replace: true });
+    }, 8000);
+    // 20s: give up and abort the in-flight request -> classified as a timeout below.
+    const killTimer = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      // F4: pass the (optional) intakeId so the server routes the first quest to the stated
+      // concern. Both the camera and album paths reach this one tail, so both forward it.
+      const scan = await postScan(base64, mediaType, {
+        signal: controller.signal,
+        ...(intakeId ? { intakeId } : {}),
+      });
+      // The SERVER's branch is authoritative; /result renders whichever screen it names.
+      navigate("/result", { state: { scan } });
+    } catch (e) {
+      // A5: classify WITHOUT touching the image. An aborted signal => our 20s timeout; an
+      // HttpError => the backend answered non-2xx (engine/server); anything else => network.
+      const kind: ScanErrorKind = controller.signal.aborted ? "timeout" : classifyError(e);
+      navigate("/scan-error", { state: { kind }, replace: true });
+    } finally {
+      clearTimeout(slowTimer);
+      clearTimeout(killTimer);
+      setBusy(false);
+      // base64 falls out of scope here; it is never retained in component state (#9/A5).
+    }
+  }
+
+  // ALBUM path: <input type=file> -> file guard -> analyze.
+  async function onFiles(files: FileList | null) {
+    resetNotices();
+    setBusy(true);
+
+    const processed = await processSelfieFile(files);
+    if (!processed.ok) {
+      setErrKey(processed.reason);
+      setBusy(false);
+      return;
+    }
+    await analyze(processed.base64, processed.mediaType);
+  }
+
+  // CAMERA path: captured base64 -> SAME guard as the file path -> liveness pre-check -> analyze.
+  async function onCameraCapture(base64: string, mediaType: "image/jpeg") {
+    resetNotices();
+    setMode("choose"); // CameraCapture already stopped its stream before calling us.
+    setBusy(true);
+
+    const processed = await processSelfieBase64(base64, mediaType);
+    if (!processed.ok) {
+      setErrKey(processed.reason);
+      setBusy(false);
+      return;
+    }
+
+    // B4 liveness pre-check — only when the detector is actually ready (graceful otherwise: the
+    // server's is_face_visible is the real defense). This is a quick UX cutoff, not a verdict.
+    if (detectorStatus === "ready") {
+      const faces = await countFacesFromBase64(processed.base64, processed.mediaType, countFaces);
+      if (faces === 0) {
+        setLivenessKey("noFace");
+        setBusy(false);
+        return;
+      }
+      if (faces >= 2) {
+        setLivenessKey("multiFace");
+        setBusy(false);
+        return;
+      }
+    }
+
+    await analyze(processed.base64, processed.mediaType);
+  }
+
+  function onCameraError(_kind: CameraErrorKind) {
+    // A5: we surface only fixed, non-image copy. The fallback (file path) is wired separately.
+    setLivenessKey(null);
+    setErrKey(null);
+  }
+
+  function fallbackToFile() {
+    setMode("choose");
+    inputRef.current?.click();
+  }
+
+  return (
+    <Screen>
+      <Kicker>셀카</Kicker>
+      <Head>{copy.capture.head}</Head>
+      <Body>{copy.capture.reassure}</Body>
+
+      <Notice>{copy.capture.guide}</Notice>
+      {/* #10 hard line: face only, never below the neck. */}
+      <Notice tone="warn">{copy.capture.faceOnly}</Notice>
+
+      {/* Hidden file input shared by the album choice and the camera fallback. */}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="user"
+        style={{ display: "none" }}
+        onChange={(e) => onFiles(e.target.files)}
+      />
+
+      {errKey && <Notice tone="warn">{copy.guardReject[errKey]}</Notice>}
+      {livenessKey && <Notice tone="warn">{copy.liveness[livenessKey]}</Notice>}
+
+      {mode === "camera" ? (
+        <CameraCapture
+          onCapture={onCameraCapture}
+          onError={onCameraError}
+          onFallbackToFile={fallbackToFile}
+        />
+      ) : (
+        <>
+          {/* Camera is the default (primary); album is the secondary path. */}
+          <ChoiceCard
+            title={copy.captureChoice.cameraTitle}
+            sub={copy.captureChoice.cameraSub}
+            emphasis
+            disabled={busy}
+            onClick={() => {
+              resetNotices();
+              setMode("camera");
+            }}
+          />
+          <ChoiceCard
+            title={copy.captureChoice.albumTitle}
+            sub={copy.captureChoice.albumSub}
+            disabled={busy}
+            onClick={() => {
+              resetNotices();
+              inputRef.current?.click();
+            }}
+          />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+// Decode a guarded base64 into an <img> and run the shared MediaPipe countFaces on it. Returns
+// a face count (0 / 1 / 2+). On any decode hiccup we return 1 ("let it through") so a decode
+// quirk never blocks a real selfie — the server's is_face_visible remains the real defense.
+// #9/A5: the <img> is function-scoped and never logged/stored.
+async function countFacesFromBase64(
+  base64: string,
+  mediaType: string,
+  countFaces: (img: HTMLImageElement) => number,
+): Promise<number> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("decode_failed"));
+      el.src = `data:${mediaType};base64,${base64}`;
+    });
+    return countFaces(img);
+  } catch {
+    return 1; // graceful: don't block on a decode quirk; let the server judge.
+  }
+}
