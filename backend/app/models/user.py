@@ -18,7 +18,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -50,6 +50,11 @@ class User(PkMixin, TimestampMixin, Base):
 
     # Unused nullable slot (decision #2: NO age logic / no age verification in v0).
     age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+    # Phase 3 루틴 머지(핸드오프 §5.4): 유저가 '이미 쓰는' 피부 단계(SKIN_CATEGORIES 부분집합).
+    # 해당 단계는 추천 대신 '보유중'으로 표시. SQLAlchemy JSON → SQLite=TEXT, Postgres=JSONB.
+    # 빈 리스트(기본)면 전 단계 정상 추천(부담 0).
+    skin_routine_owned: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
     # --- C3 progress state (mutated only via ProgressService, single txn) ---
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

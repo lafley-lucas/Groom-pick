@@ -77,6 +77,7 @@ from app.services.progress import ProgressConflict, ProgressService
 from app.services.quest_gen import generate_first_quest
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
+from app.services.skin_step_mapping import SKIN_CATEGORIES, SkinPlan, map_skin_steps
 from app.services.share import build_share_payload, sign_payload, verify_token
 
 logger = logging.getLogger("newlook_service")
@@ -192,6 +193,22 @@ class IntakeResponse(BaseModel):
     bridge_copy_key: str
     # 축-먼저 퍼널의 입구(method|products|selfie). 레거시 q-경로면 None.
     entry_choice: Optional[str] = None
+
+
+class SkinRoutineRequest(BaseModel):
+    """POST /api/skin-routine — 유저가 '이미 쓰는' 피부 단계(루틴 머지, §5.4).
+
+    owned는 SKIN_CATEGORIES의 부분집합만 허용(그 외/free text/injection은 422). 임의 JSON 저장 금지.
+    """
+
+    owned: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_owned(self) -> "SkinRoutineRequest":
+        unknown = [c for c in self.owned if c not in SKIN_CATEGORIES]
+        if unknown:
+            raise ValueError(f"unknown skin category: {unknown}")
+        return self
 
 
 class CheckinRequest(BaseModel):
@@ -349,6 +366,49 @@ def _scan_response(outcome, decision, before_after: Optional[BeforeAfter] = None
     if before_after is not None:
         payload["before_after"] = _before_after_payload(before_after)
     return payload
+
+
+def get_owned_categories(user: User) -> list[str]:
+    """루틴 머지(§5.4): 유저가 '이미 쓰는' 피부 단계. SKIN_CATEGORIES로 화이트리스트 필터
+    (저장값이 깨졌거나 알 수 없는 카테고리는 조용히 버린다 — 방어)."""
+    raw = user.skin_routine_owned or []
+    if not isinstance(raw, list):
+        return []
+    return [c for c in SKIN_CATEGORIES if c in set(raw)]
+
+
+def _resolve_product_card(session: Session, product_id: Optional[str]) -> Optional[dict]:
+    """product id → 카드(없으면 None). STUB 단계(id 없음)에선 항상 None — 카탈로그는 Phase 4."""
+    if not product_id:
+        return None
+    p = session.get(Product, product_id)
+    return _product_card(p) if p is not None else None
+
+
+def _skin_plan_payload(session: Session, plan: SkinPlan) -> dict:
+    """SkinPlan → 결과 화면 §7 직렬화. 제품은 카드로 해석(없으면 null/[]).
+
+    절대점수 비노출(M5): band 라벨만, 숫자 없음. state별(recommend/owned/medical) 렌더는 프론트(§5.3).
+    """
+    return {
+        "band": plan.band,
+        "medical_routing": plan.medical_routing,
+        "steps": [
+            {
+                "category": s.category,
+                "order": s.order,
+                "state": s.state,
+                "product_primary": _resolve_product_card(session, s.product_primary_id),
+                "product_alt": _resolve_product_card(session, s.product_alt_id),
+                "rest": [
+                    card
+                    for card in (_resolve_product_card(session, pid) for pid in s.rest_ids)
+                    if card is not None
+                ],
+            }
+            for s in plan.steps
+        ],
+    }
 
 
 def _product_card(product: Product) -> dict:
@@ -608,6 +668,35 @@ def create_app() -> FastAPI:
         session.commit()
         return JSONResponse(content={"id": intake.id, "converted_to_selfie": True})
 
+    @app.get("/api/skin-routine")
+    async def get_skin_routine(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """루틴 머지(§5.4): 유저가 저장해둔 '이미 쓰는' 피부 단계 조회(없으면 빈 배열).
+
+        Read-only — 유저 행이 없으면 생성하지 않고 빈 배열을 돌려준다(GET이 쓰기 유발 안 함).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        owned = get_owned_categories(user) if user is not None else []
+        return JSONResponse(content={"owned": owned})
+
+    @app.post("/api/skin-routine", dependencies=[Depends(enforce_write_rate_limit)])
+    async def set_skin_routine(
+        body: SkinRoutineRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """유저가 '이미 쓰는' 피부 단계 저장(루틴 머지). 다음 스캔부터 그 단계는 '보유중'으로 표시.
+
+        SKIN_CATEGORIES 화이트리스트로 검증된 부분집합만 저장(임의 JSON 금지). device 스코프.
+        """
+        user = _upsert_user(session, device_id)
+        owned = [c for c in SKIN_CATEGORIES if c in set(body.owned)]  # dedupe + canonical order
+        user.skin_routine_owned = owned
+        session.commit()
+        return JSONResponse(content={"owned": owned})
+
     @app.post(
         "/api/scan",
         # Guard order (B3, G5): captcha -> rate limit run as route-level dependencies
@@ -734,6 +823,16 @@ def create_app() -> FastAPI:
             session.commit()
 
         payload = _scan_response(outcome, decision, before_after=before_after)
+        # Phase 3: 피부 B-full 플랜 (face-visible일 때만). map_skin_steps 본체는 mj 영역(현재 STUB).
+        # 절대점수 비노출(M5) — band 라벨 + state만 직렬화, 숫자 없음. 엔진/스캔 seam 무수정.
+        if result.is_face_visible:
+            skin_plan = map_skin_steps(
+                result.skin.score,
+                result.skin.observations or "",
+                lighting_ok=not bool(result.lighting_note),
+                owned_categories=get_owned_categories(user),
+            )
+            payload["skin"] = _skin_plan_payload(session, skin_plan)
         # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
         # server-side (POST /api/share re-checks ownership). It carries no image/PII.
         payload["scan_id"] = scan_row.id
