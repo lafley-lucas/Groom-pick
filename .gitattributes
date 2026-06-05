@@ -1,0 +1,13 @@
+# 줄바꿈: 저장소는 LF로 통일 (Windows에서도 동일하게 보이도록)
+* text=auto eol=lf
+
+# 바이너리 (정규화 금지)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.xlsx binary
+*.task binary
+*.ico binary

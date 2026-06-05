@@ -1,0 +1,17 @@
+# 로컬 Postgres (Supabase 방언 파리티 검증용 — 선택 사항).
+# 기동:   docker compose -f infra/docker-compose.yml up -d
+# 연결:   backend/.env 의 DATABASE_URL=postgresql://postgres:devpass@localhost:5432/groompick
+# 종료:   docker compose -f infra/docker-compose.yml down
+services:
+  db:
+    image: postgres:16
+    container_name: groompick-pg
+    environment:
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: groompick
+    ports:
+      - "5432:5432"
+    volumes:
+      - groompick_pg:/var/lib/postgresql/data
+volumes:
+  groompick_pg:
