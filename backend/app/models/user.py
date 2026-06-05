@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 # Stored as plain strings (portable) + validated in app code rather than DB enum types.
 ENTRY_MODES = ("unsure", "browse")  # §9.3 S-Mode
 ENTRY_PATHS = ("selfie", "intake")  # v0.4 §9-A two paths converging
+# 축-먼저 퍼널의 입구 선택 (핸드오프 §3): 방법만 / 제품만 / 바로 셀피. 모두 결국 셀피로 funnel.
+ENTRY_CHOICES = ("method", "products", "selfie")
 
 
 class User(PkMixin, TimestampMixin, Base):
@@ -88,12 +90,17 @@ class Intake(PkMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
-    # 3 questions max (PRD: more than 3 is itself decision burden).
+    # 3 questions max (PRD: more than 3 is itself decision burden). Legacy q-path only;
+    # the axis-first funnel (핸드오프 §3) leaves these NULL and uses entry_choice + a
+    # user-picked axis instead.
     q1_concern: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     q2_routine: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     q3_time: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
-    # Safety net: "don't know" routes to eyebrow (fastest instant win).
+    # 축-먼저 퍼널의 입구 선택 (method|products|selfie). 레거시 q-경로에선 None.
+    entry_choice: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # Safety net: "don't know" routes to eyebrow (fastest instant win). In the axis-first
+    # funnel this is simply the axis the user explicitly picked (eyebrow|skin).
     inferred_axis: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     # Did the questionnaire user cross the bridge into the selfie loop? (gate ②)
     converted_to_selfie: Mapped[bool] = mapped_column(default=False, nullable=False)

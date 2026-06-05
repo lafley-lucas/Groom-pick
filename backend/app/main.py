@@ -23,7 +23,7 @@ from typing import Literal, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -49,7 +49,7 @@ from app.models.progress import CHECKIN_TYPES
 from app.models.rewards import AwardedReward, CollectionCard
 from app.models.scan import Scan
 from app.models.share import ShareCard
-from app.models.user import ENTRY_MODES, ENTRY_PATHS, Intake, User
+from app.models.user import ENTRY_CHOICES, ENTRY_MODES, ENTRY_PATHS, Intake, User
 from app.services.intake import (
     Q1_CONCERNS,
     Q2_ROUTINES,
@@ -152,16 +152,36 @@ class EntrySelectRequest(BaseModel):
 
 
 class IntakeCreateRequest(BaseModel):
-    """POST /api/intake body — the 3 questionnaire answers (§9-A.1 step 2-B).
+    """POST /api/intake body. Two shapes converge here:
 
-    Each field is a closed enum (Literal). Pydantic rejects any value outside the
-    whitelist with 422, so free text / injected prompts can never be persisted or
-    inferred on. q2/q3 are collected for later quest tailoring; only q1 drives the axis.
+    1) 축-먼저 퍼널 (핸드오프 §3, 현행): {axis, entry_choice}. 유저가 축을 직접 고름.
+    2) 레거시 Q1/Q2/Q3 문진: q1_concern → infer_axis() (하위호환 — 새 프론트는 미사용).
+
+    Every field is a closed enum (Literal) so free text / injected prompts are rejected with
+    422; nothing free-form is ever persisted or inferred on (B2). The validator requires
+    EITHER `axis` (+entry_choice) OR the full q1/q2/q3 legacy triple — never a half-filled body.
     """
 
-    q1_concern: Literal["skin", "eyebrow", "sideburn_shave", "unsure"]
-    q2_routine: Literal["none", "basic", "some"]
-    q3_time: Literal["1_2min", "5min", "10min_plus"]
+    # 축-먼저 퍼널 (현행)
+    axis: Optional[Literal["eyebrow", "skin"]] = None
+    entry_choice: Optional[Literal["method", "products", "selfie"]] = None
+    # 레거시 문진 (하위호환)
+    q1_concern: Optional[Literal["skin", "eyebrow", "sideburn_shave", "unsure"]] = None
+    q2_routine: Optional[Literal["none", "basic", "some"]] = None
+    q3_time: Optional[Literal["1_2min", "5min", "10min_plus"]] = None
+
+    @model_validator(mode="after")
+    def _require_one_complete_shape(self) -> "IntakeCreateRequest":
+        if self.axis is not None:
+            if self.entry_choice is None:
+                raise ValueError("entry_choice is required when axis is given")
+        elif self.q1_concern is not None:
+            # legacy contract: q1 alone is not enough — q2/q3 must accompany it.
+            if self.q2_routine is None or self.q3_time is None:
+                raise ValueError("q2_routine and q3_time are required with q1_concern")
+        else:
+            raise ValueError("provide either axis (axis-first funnel) or q1_concern (legacy)")
+        return self
 
 
 class IntakeResponse(BaseModel):
@@ -170,6 +190,8 @@ class IntakeResponse(BaseModel):
     converted_to_selfie: bool
     # Key the frontend uses to pick framing copy (e.g. eyebrow safety-net message).
     bridge_copy_key: str
+    # 축-먼저 퍼널의 입구(method|products|selfie). 레거시 q-경로면 None.
+    entry_choice: Optional[str] = None
 
 
 class CheckinRequest(BaseModel):
@@ -508,17 +530,40 @@ def create_app() -> FastAPI:
         device_id: str = Depends(_require_device_id),
         session: Session = Depends(get_session),
     ) -> IntakeResponse:
-        """Persist the 3 answers + the inferred starting axis (no score, no LLM).
+        """Create an intake session (no score, no LLM — B2).
 
-        Q2/Q3 are stored for later quest tailoring; only Q1 drives infer_axis(). The
-        inferred axis is always a v0 *validated* axis (skin|eyebrow) — sideburn/shave and
-        "unsure" route to the eyebrow safety net (§9-A), never an un-validated result axis.
+        축-먼저 퍼널(현행): the user explicitly picked the axis + an entry door
+        (method|products|selfie); both are stored and we route straight on. Legacy Q1/Q2/Q3
+        (하위호환): q1 drives infer_axis(), with "unsure"/sideburn_shave falling back to the
+        eyebrow safety net — always a validated axis (skin|eyebrow), never an un-validated one.
         """
         user = _upsert_user(session, device_id)
-        # entry_path defaults to "intake" when the user came through the questionnaire.
+
+        # --- 축-먼저 퍼널 (현행) ---
+        if body.axis is not None:
+            # Defense in depth — Literal + model_validator already guaranteed entry_choice.
+            if body.entry_choice not in ENTRY_CHOICES:  # pragma: no cover - schema guards first
+                raise HTTPException(status_code=422, detail={"error": "invalid_entry_choice"})
+            if user.entry_path is None:
+                user.entry_path = "selfie" if body.entry_choice == "selfie" else "intake"
+            intake = Intake(
+                user_id=user.id,
+                entry_choice=body.entry_choice,
+                inferred_axis=body.axis,
+            )
+            session.add(intake)
+            session.commit()
+            return IntakeResponse(
+                id=intake.id,
+                inferred_axis=body.axis,
+                converted_to_selfie=intake.converted_to_selfie,
+                bridge_copy_key=body.axis,
+                entry_choice=body.entry_choice,
+            )
+
+        # --- 레거시 Q1/Q2/Q3 (하위호환) ---
         if user.entry_path is None:
             user.entry_path = "intake"
-
         axis = infer_axis(body.q1_concern)
         intake = Intake(
             user_id=user.id,
@@ -529,13 +574,13 @@ def create_app() -> FastAPI:
         )
         session.add(intake)
         session.commit()
-
         bridge_key = "eyebrow_safety_net" if used_safety_net(body.q1_concern) else axis
         return IntakeResponse(
             id=intake.id,
             inferred_axis=axis,
             converted_to_selfie=intake.converted_to_selfie,
             bridge_copy_key=bridge_key,
+            entry_choice=None,
         )
 
     @app.post(

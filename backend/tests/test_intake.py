@@ -204,3 +204,64 @@ def test_convert_unknown_intake_404(client):
     c, _ = client
     resp = c.post("/api/intake/nope/convert", headers={"X-Device-Id": "dev"})
     assert resp.status_code == 404
+
+
+# --- POST /api/intake (axis-first funnel, 핸드오프 §3) --------------------
+
+
+def test_intake_axis_first_persists_axis_and_entry_choice(client):
+    c, Session = client
+    resp = c.post(
+        "/api/intake",
+        headers={"X-Device-Id": "dev-axis-1"},
+        json={"axis": "skin", "entry_choice": "method"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["inferred_axis"] == "skin"
+    assert body["entry_choice"] == "method"
+    assert body["bridge_copy_key"] == "skin"
+    assert body["converted_to_selfie"] is False
+
+    s = Session()
+    row = s.scalar(select(Intake).where(Intake.id == body["id"]))
+    assert row.inferred_axis == "skin"
+    assert row.entry_choice == "method"
+    assert row.q1_concern is None  # legacy q-fields stay NULL on the axis-first path
+
+
+def test_intake_axis_first_selfie_choice(client):
+    c, _ = client
+    resp = c.post(
+        "/api/intake",
+        headers={"X-Device-Id": "dev-axis-2"},
+        json={"axis": "eyebrow", "entry_choice": "selfie"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["entry_choice"] == "selfie"
+    assert resp.json()["inferred_axis"] == "eyebrow"
+
+
+def test_intake_axis_without_entry_choice_is_422(client):
+    c, _ = client
+    resp = c.post(
+        "/api/intake", headers={"X-Device-Id": "dev-axis-3"}, json={"axis": "skin"}
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"axis": "shave", "entry_choice": "selfie"},  # gate ①: locked axis rejected
+        {"axis": "sideburn", "entry_choice": "selfie"},  # locked axis
+        {"axis": "nose_hair", "entry_choice": "selfie"},  # locked axis
+        {"axis": "skin", "entry_choice": "browse"},  # entry_choice off-whitelist
+        {"axis": "<script>", "entry_choice": "method"},  # injection
+        {},  # neither shape provided
+    ],
+)
+def test_intake_axis_first_rejects_invalid(client, bad):
+    c, _ = client
+    resp = c.post("/api/intake", headers={"X-Device-Id": "dev-axis-bad"}, json=bad)
+    assert resp.status_code == 422
