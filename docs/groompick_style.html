@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>groom-pick · 스타일 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1217;
+  --surface:#161C24;
+  --surface-2:#1E2630;
+  --line:#2A3340;
+  --text:#F2F4F7;
+  --text-dim:#9AA6B2;
+  --accent:#C9A86A;
+  --accent-soft:#3A4250;
+  --ok:#7FA68A;
+  --warn:#C9A86A;
+  --radius:16px;
+  --radius-sm:10px;
+  --font:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#080A0D;
+  font-family:var(--font);
+  color:var(--text);
+  padding:32px 16px 64px;
+  -webkit-font-smoothing:antialiased;
+}
+.intro{max-width:1100px;margin:0 auto 36px;text-align:center}
+.intro h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.intro h1 .pick{color:var(--accent)}
+.intro p{color:var(--text-dim);margin-top:8px;font-size:14px;line-height:1.6}
+.intro .meta{margin-top:14px;display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.intro .meta span{font-size:11px;color:var(--accent);border:1px solid var(--accent-soft);
+  padding:4px 10px;border-radius:99px;background:rgba(201,168,106,.06)}
+
+/* 토큰 팔레트 */
+.tokens{max-width:1100px;margin:0 auto 40px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px;color:var(--text-dim)}
+.swatch .chip{width:48px;height:48px;border-radius:10px;border:1px solid var(--line)}
+
+/* 폰 그리드 */
+.grid{max-width:1100px;margin:0 auto;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:28px;justify-items:center}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.phone-label{font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.02em}
+.phone{
+  width:320px;height:660px;background:var(--bg);border-radius:32px;
+  border:1px solid var(--line);overflow:hidden;position:relative;
+  display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden}
+.screen::-webkit-scrollbar{width:0}
+.statusbar{height:36px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;font-size:11px;color:var(--text-dim);flex-shrink:0}
+.statusbar .dot{width:5px;height:5px;border-radius:99px;background:var(--accent);display:inline-block;margin-left:5px}
+
+/* 상단 헤더 */
+.appbar{padding:8px 18px 14px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.logo .pick{color:var(--accent)}
+.lvbadge{font-size:11px;color:var(--accent);background:rgba(201,168,106,.1);
+  border:1px solid var(--accent-soft);padding:4px 9px;border-radius:99px;font-weight:600}
+
+/* 콘텐츠 공통 */
+.content{padding:6px 18px 18px}
+.h-lead{font-size:21px;font-weight:800;line-height:1.35;letter-spacing:-.02em;margin-bottom:6px}
+.sub{font-size:13px;color:var(--text-dim);line-height:1.6;margin-bottom:18px}
+
+/* 카드 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card.tap{cursor:pointer;transition:.18s}
+.card.tap:hover{background:var(--surface-2);transform:translateY(-1px)}
+
+/* 밴드 칩 */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  padding:5px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.chip .d{width:6px;height:6px;border-radius:99px;background:currentColor}
+.chip.ok{color:var(--ok)}
+
+/* 큰 CTA */
+.cta{display:block;width:100%;text-align:center;background:var(--accent);color:#1A1206;
+  font-weight:700;font-size:15px;padding:15px;border:none;border-radius:var(--radius-sm);
+  cursor:pointer;letter-spacing:-.01em}
+.cta.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.cta.sm{padding:11px;font-size:13px}
+
+/* 하단 3탭 */
+.tabbar{height:62px;background:var(--surface);border-top:1px solid var(--line);
+  display:flex;flex-shrink:0}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:10px;color:var(--text-dim);cursor:pointer}
+.tab.active{color:var(--accent)}
+.tab svg{width:21px;height:21px}
+
+/* 촬영 동그라미 */
+.capture-ring{width:130px;height:130px;border-radius:99px;margin:24px auto 18px;
+  border:2px dashed var(--accent-soft);display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(201,168,106,.08),transparent 70%)}
+.capture-ring svg{width:46px;height:46px;color:var(--accent)}
+
+/* 진행 단계 */
+.steps-mini{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.smini{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-dim)}
+.smini .bt{width:22px;height:22px;border-radius:99px;border:1.5px solid var(--accent-soft);
+  display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.smini.done{color:var(--text)}
+.smini.done .bt{background:var(--accent);border-color:var(--accent);color:#1A1206}
+.smini.now .bt{border-color:var(--accent);color:var(--accent)}
+
+/* 제품 row */
+.prod{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.prod:last-child{border-bottom:none}
+.prod .thumb{width:52px;height:52px;border-radius:10px;background:var(--surface-2);
+  border:1px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  color:var(--accent);font-size:20px}
+.prod .info{flex:1;min-width:0}
+.prod .nm{font-size:13px;font-weight:600;line-height:1.3}
+.prod .mt{font-size:11px;color:var(--text-dim);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.prod .price{font-size:14px;font-weight:700;color:var(--accent);white-space:nowrap}
+.tagrow{display:flex;gap:6px;margin-bottom:8px}
+.tag{font-size:10px;padding:3px 8px;border-radius:6px;background:var(--surface-2);
+  color:var(--text-dim);border:1px solid var(--line)}
+.tag.t1{color:var(--accent);border-color:var(--accent-soft)}
+
+/* 피부 5단계 아코디언 */
+.skin-step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+  margin-bottom:10px;overflow:hidden}
+.skin-head{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer}
+.skin-num{width:26px;height:26px;border-radius:99px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.skin-name{flex:1;font-size:14px;font-weight:600}
+.skin-name small{display:block;font-size:11px;color:var(--text-dim);font-weight:400;margin-top:2px}
+.chev{color:var(--text-dim);transition:.2s}
+.skin-step.open .chev{transform:rotate(180deg)}
+.skin-body{padding:0 14px;max-height:0;overflow:hidden;transition:.25s}
+.skin-step.open .skin-body{max-height:400px;padding:0 14px 14px}
+.morebtn{font-size:12px;color:var(--accent);text-align:center;padding:8px;cursor:pointer}
+
+/* 의료 라우팅 카드 */
+.medcard{background:rgba(127,166,138,.07);border:1px solid var(--ok);border-radius:var(--radius-sm);padding:14px}
+.medcard .t{font-size:13px;font-weight:600;color:var(--ok);margin-bottom:5px}
+.medcard .b{font-size:12px;color:var(--text-dim);line-height:1.6}
+
+/* 비포/애프터 */
+.ba{display:flex;gap:10px;margin:14px 0}
+.ba .col{flex:1;text-align:center}
+.ba .img{aspect-ratio:3/4;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:11px;margin-bottom:6px}
+.ba .lb{font-size:11px;color:var(--text-dim)}
+.deltachip{text-align:center;margin-top:4px}
+
+/* XP 바 */
+.xpbar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.xpfill{height:100%;background:var(--accent);border-radius:99px}
+.xpmeta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim)}
+
+/* 콜렉션 카드 그리드 */
+.cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.collcard{aspect-ratio:3/4;border-radius:10px;border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:10px}
+.collcard.got{background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--accent)}
+.collcard.got svg{width:24px;height:24px}
+.collcard.lock{background:var(--surface);color:var(--accent-soft)}
+
+/* 점수 추이 (기록탭에서만 숫자) */
+.scoreline{display:flex;align-items:flex-end;gap:6px;height:70px;margin:12px 0;padding:0 4px}
+.scoreline .bar{flex:1;background:var(--accent-soft);border-radius:4px 4px 0 0;position:relative}
+.scoreline .bar.hi{background:var(--accent)}
+
+/* 토스트 */
+.toast{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);
+  background:var(--surface-2);border:1px solid var(--accent-soft);border-radius:12px;
+  padding:12px 18px;display:flex;align-items:center;gap:10px;font-size:13px;
+  box-shadow:0 8px 30px rgba(0,0,0,.4);white-space:nowrap}
+.toast .xp{color:var(--accent);font-weight:700}
+
+.note{max-width:1100px;margin:36px auto 0;font-size:12px;color:var(--text-dim);
+  line-height:1.7;border-top:1px solid var(--line);padding-top:20px}
+.note b{color:var(--text)}
+.note code{background:var(--surface);padding:2px 6px;border-radius:5px;color:var(--accent);font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>groom<span class="pick">·</span>pick <span style="font-size:15px;color:var(--text-dim);font-weight:500">스타일 시안</span></h1>
+  <p>다크 네이비 베이스 · 베이지 골드 액센트 · 3탭 · 눈썹+피부 2트랙(B-full)<br>레퍼런스: 올리브영 MEN'S EDIT, 비그룸 — refined minimalism</p>
+  <div class="meta">
+    <span>신호등 색 금지(#4)</span><span>외모 평가어 금지(#1·3)</span><span>진단 표현 금지(#8)</span><span>절대점수 비노출(M5)</span>
+  </div>
+</div>
+
+<!-- 토큰 팔레트 -->
+<div class="tokens">
+  <div class="swatch"><div class="chip" style="background:#0E1217"></div>bg</div>
+  <div class="swatch"><div class="chip" style="background:#161C24"></div>surface</div>
+  <div class="swatch"><div class="chip" style="background:#1E2630"></div>surface-2</div>
+  <div class="swatch"><div class="chip" style="background:#2A3340"></div>line</div>
+  <div class="swatch"><div class="chip" style="background:#C9A86A"></div>accent</div>
+  <div class="swatch"><div class="chip" style="background:#7FA68A"></div>ok(세이지)</div>
+  <div class="swatch"><div class="chip" style="background:#F2F4F7"></div>text</div>
+  <div class="swatch"><div class="chip" style="background:#9AA6B2"></div>text-dim</div>
+</div>
+
+<div class="grid">
+
+  <!-- 1. 홈 -->
+  <div class="phone-wrap">
+    <div class="phone-label">① 홈 (오늘의 퀘스트)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="appbar"><div class="logo">groom<span class="pick">·</span>pick</div><div class="lvbadge">Lv.3 · 240XP</div></div>
+        <div class="content">
+          <div class="h-lead">복잡한 거 싫지?<br>사진 한 장이면 돼.</div>
+          <div class="sub">오늘의 퀘스트를 끝내고 XP를 모아봐.</div>
+
+          <div class="card tap">
+            <div class="tagrow"><span class="tag t1">눈썹 퀘스트</span></div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">눈썹 정리하고 비포/애프터 남기기</div>
+            <div class="sub" style="margin-bottom:12px">+50 XP · 약 5분</div>
+            <button class="cta sm">시작하기</button>
+          </div>
+
+          <div class="card tap">
+            <div class="tagrow"><span class="tag">피부 퀘스트</span></div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">내 피부 루틴 진단받기</div>
+            <div class="sub" style="margin-bottom:12px">+50 XP · 5단계 추천</div>
+            <button class="cta sm ghost">시작하기</button>
+          </div>
+
+          <div class="card" style="display:flex;align-items:center;gap:12px">
+            <div style="font-size:24px">🔥</div>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:600">3일 연속 출석 중</div>
+              <div class="sub" style="margin:0">하루 더 채우면 보너스 XP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 분석중 -->
+  <div class="phone-wrap">
+    <div class="phone-label">② 셀피 촬영 → 분석중</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="content" style="padding-top:18px">
+          <div class="h-lead" style="font-size:19px">얼굴만 비춰줘<br><span style="color:var(--text-dim);font-size:14px;font-weight:500">목 아래는 분석하지 않아요</span></div>
+          <div class="capture-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <button class="cta">카메라로 촬영</button>
+          <div style="height:10px"></div>
+          <button class="cta ghost sm">앨범에서 선택</button>
+
+          <div style="border-top:1px solid var(--line);margin:22px 0 16px"></div>
+          <div class="sub" style="margin-bottom:10px;color:var(--accent)">분석 중…</div>
+          <div class="steps-mini">
+            <div class="smini done"><span class="bt">✓</span>조명 보정</div>
+            <div class="smini done"><span class="bt">✓</span>눈썹 라인 스캔</div>
+            <div class="smini now"><span class="bt">3</span>피부 균일도 확인</div>
+            <div class="smini"><span class="bt">4</span>맞는 제품 고르는 중</div>
+          </div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 눈썹 결과 -->
+  <div class="phone-wrap">
+    <div class="phone-label">③ 눈썹 결과 + 추천(1+1+더보기)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="appbar"><div class="logo">눈썹 결과</div></div>
+        <div class="content">
+          <div style="margin-bottom:14px"><span class="chip"><span class="d"></span>관리 필요</span></div>
+          <div class="card" style="background:var(--surface-2)">
+            <div class="sub" style="margin:0;color:var(--text)">잔털이 조금 보여요. 결 방향으로 살살 정리하면 인상이 한결 깔끔해져요. 같이 해볼까요?</div>
+          </div>
+
+          <div style="font-size:14px;font-weight:700;margin:18px 0 4px">이걸로 시작해봐 <span style="color:var(--accent)">·추천</span></div>
+          <div class="card">
+            <div class="prod" style="border:none;padding:0">
+              <div class="thumb">✂️</div>
+              <div class="info">
+                <div class="nm">올리브영 접이식 와이드눈썹칼</div>
+                <div class="mt"><span>올리브영</span><span>실패 확률 낮음</span></div>
+              </div>
+              <div class="price">₩900</div>
+            </div>
+          </div>
+
+          <div style="font-size:13px;color:var(--text-dim);margin:14px 0 4px">다른 옵션</div>
+          <div class="card">
+            <div class="prod" style="border:none;padding:0">
+              <div class="thumb">⚡</div>
+              <div class="info">
+                <div class="nm">홈플래닛 전동 눈썹 정리기</div>
+                <div class="mt"><span>쿠팡</span><span>★4.5 · 칼이 무서우면</span></div>
+              </div>
+              <div class="price">₩6,490</div>
+            </div>
+          </div>
+          <div class="morebtn">다른 제품 더 보기 ▾</div>
+
+          <button class="cta" style="margin-top:8px">눈썹 정리 가이드 보기</button>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 피부 B-full -->
+  <div class="phone-wrap">
+    <div class="phone-label">④ 피부 결과 (B-full · 5단계)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="appbar"><div class="logo">피부 루틴</div></div>
+        <div class="content">
+          <div style="margin-bottom:6px"><span class="chip"><span class="d"></span>관리 필요</span></div>
+          <div class="sub" style="margin-bottom:14px">위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.</div>
+
+          <div class="skin-step open">
+            <div class="skin-head"><div class="skin-num">1</div><div class="skin-name">클렌징<small>약산성 세안으로 시작</small></div>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="skin-body">
+              <div class="tagrow"><span class="tag t1">T1 디폴트</span></div>
+              <div class="prod"><div class="thumb">🧴</div><div class="info"><div class="nm">라운드랩 1025 독도 클렌저</div><div class="mt"><span>올리브영</span><span>약산성·저자극</span></div></div><div class="price">₩15,000</div></div>
+              <div class="prod"><div class="thumb">🧴</div><div class="info"><div class="nm">코스알엑스 약산성 굿모닝 젤</div><div class="mt"><span>다른 옵션</span></div></div><div class="price">₩9,900</div></div>
+              <div class="morebtn">더 보기 ▾</div>
+            </div>
+          </div>
+
+          <div class="skin-step">
+            <div class="skin-head"><div class="skin-num">2</div><div class="skin-name">진정<small>붉은기 케어</small></div>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="skin-body"></div>
+          </div>
+
+          <!-- 3단계: 의료 라우팅 예시 -->
+          <div class="skin-step open">
+            <div class="skin-head"><div class="skin-num">3</div><div class="skin-name">스팟 케어<small>트러블 정도 확인</small></div>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="skin-body">
+              <div class="medcard">
+                <div class="t">가까운 피부과 상담을 권해요</div>
+                <div class="b">트러블이 좀 올라온 정도로 보여요. 직접 제품을 권하기보다, 한 번 전문가에게 보이는 게 더 빠른 길이에요. (진단은 아니에요)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="skin-step">
+            <div class="skin-head"><div class="skin-num">4</div><div class="skin-name">보습<small>올인원 한 개로 끝</small></div>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="skin-body"></div>
+          </div>
+
+          <div class="skin-step">
+            <div class="skin-head"><div class="skin-num">5</div><div class="skin-name">선크림<small>아침 마지막 단계</small></div>
+              <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+            <div class="skin-body"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 비포/애프터 + 토스트 -->
+  <div class="phone-wrap">
+    <div class="phone-label">⑤ 비포/애프터 + XP 획득</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="appbar"><div class="logo">변화 기록</div></div>
+        <div class="content">
+          <div class="h-lead" style="font-size:19px">전보다 깔끔해졌어 👏</div>
+          <div class="sub">같은 조명에서 찍어서 정확하게 비교했어요.</div>
+          <div class="ba">
+            <div class="col"><div class="img">BEFORE</div><div class="lb">정리 전</div></div>
+            <div class="col"><div class="img">AFTER</div><div class="lb">정리 후</div></div>
+          </div>
+          <div class="deltachip"><span class="chip ok"><span class="d"></span>관리 필요 → 관리 됨</span></div>
+
+          <div class="card" style="margin-top:18px">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px">피부도 같이 해볼까?</div>
+            <div class="sub" style="margin-bottom:12px">눈썹 끝났으니, 피부 루틴 진단도 5분이면 돼.</div>
+            <button class="cta sm">피부 퀘스트 시작</button>
+            <div style="height:8px"></div>
+            <button class="cta sm ghost">아니, 홈으로</button>
+          </div>
+        </div>
+      </div>
+      <div class="toast"><span class="xp">+50 XP</span> 눈썹 퀘스트 완료!</div>
+      <div class="tabbar">
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 기록 탭 (게이미피케이션) -->
+  <div class="phone-wrap">
+    <div class="phone-label">⑥ 기록 탭 (레벨·카드·점수추이)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>그룸픽<span class="dot"></span></span></div>
+        <div class="appbar"><div class="logo">내 기록</div><div class="lvbadge">Lv.3</div></div>
+        <div class="content">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <div style="font-size:14px;font-weight:700">레벨 3</div>
+              <div class="sub" style="margin:0">다음 레벨까지 60 XP</div>
+            </div>
+            <div class="xpbar"><div class="xpfill" style="width:70%"></div></div>
+            <div class="xpmeta"><span>240 XP</span><span>300 XP</span></div>
+          </div>
+
+          <div style="font-size:14px;font-weight:700;margin:18px 0 0">모은 카드</div>
+          <div class="cards-grid">
+            <div class="collcard got"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.4H22l-6 4.3 2.3 7.3L12 16.8 5.7 21l2.3-7.3-6-4.3h7.6z"/></svg>첫 눈썹</div>
+            <div class="collcard got"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6L9 17l-5-5"/></svg>3일 출석</div>
+            <div class="collcard lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>피부 입문</div>
+            <div class="collcard lock">🔒</div>
+            <div class="collcard lock">🔒</div>
+            <div class="collcard lock">🔒</div>
+          </div>
+
+          <div style="font-size:14px;font-weight:700;margin:18px 0 0">피부 점수 추이</div>
+          <div class="sub" style="margin-top:2px">여기서만 숫자를 보여줘. (결과 화면에선 부담 줄이려 숨김)</div>
+          <div class="scoreline">
+            <div class="bar" style="height:40%"></div>
+            <div class="bar" style="height:45%"></div>
+            <div class="bar" style="height:55%"></div>
+            <div class="bar" style="height:52%"></div>
+            <div class="bar hi" style="height:68%"></div>
+          </div>
+          <div class="xpmeta"><span>4주 전</span><span>이번 주 · 68점</span></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>홈</div>
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0"/></svg>기록</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>프로필</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="note">
+  <b>이 시안에 박힌 규칙 (Claude Code가 지켜야 할 것):</b><br>
+  • <b>신호등 색 금지</b> — "관리 필요"도 빨강이 아니라 베이지(<code>--warn = --accent</code>). "다음 단계가 있다"는 긍정 프레임.<br>
+  • <b>절대점수 비노출(M5)</b> — 결과 화면(③④)엔 점수 숫자 없음. 숫자는 기록 탭(⑥) 추이에서만.<br>
+  • <b>진단 표현 금지(#8)</b> — 피부 스팟 단계의 의료 라우팅 카드는 "진단은 아니에요" 명시, 세이지(<code>--ok</code>) 톤.<br>
+  • <b>피부 B-full</b> — 5단계 세로 아코디언. 한 화면에 쏟지 않고 위에서부터 하나씩.<br>
+  • <b>게이미피케이션</b> — XP 토스트(⑤), 레벨바·콜렉션카드·점수추이(⑥). 백엔드(<code>ProgressService</code>)는 이미 존재, 화면만.<br>
+  • <b>3탭</b> — 홈 / 기록 / 프로필. 카테고리·퀘스트 별도 탭 없음(홈에 통합).<br>
+  • <b>폰트</b> — Pretendard(한국어 가독+남성 무게). 폴백 시스템 산세리프.<br>
+  <br>
+  이 HTML은 <b>스타일 레퍼런스</b>야. 실제 빌드는 React로, <code>groompick_handoff_v1.md</code>의 컴포넌트 규칙 + 엔진 계약(<code>ENGINE_INTEGRATION_BUILD.md</code>)에 맞춰 재구성.
+</div>
+
+<script>
+// 아코디언 토글 (시안용 인터랙션)
+document.querySelectorAll('.skin-head').forEach(h=>{
+  h.addEventListener('click',()=>h.parentElement.classList.toggle('open'));
+});
+</script>
+</body>
+</html>
