@@ -130,10 +130,10 @@ export default function Home() {
         눈썹·피부, 사진 한 장으로 오늘 할 관리만 딱 골라줄게.
       </p>
 
-      <button type="button" onClick={() => nav("/capture")} style={ctaCard}>
+      <button type="button" onClick={() => nav("/start")} style={ctaCard}>
         <span style={{ fontSize: 16, fontWeight: 700 }}>📸 사진으로 분석 시작</span>
         <span style={{ display: "block", fontSize: 13, marginTop: 4, color: "rgba(26,18,6,0.72)" }}>
-          약 1분 · 눈썹+피부 한 번에
+          약 1분 · 눈썹·피부 중 골라서
         </span>
       </button>
 

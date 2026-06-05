@@ -29,7 +29,13 @@ export interface IntakeResponse {
   inferred_axis: string;
   converted_to_selfie: boolean;
   bridge_copy_key: string;
+  // 축-먼저 퍼널의 입구 (method|products|selfie). 레거시 q-경로면 null.
+  entry_choice?: string | null;
 }
+
+// 축-먼저 퍼널(핸드오프 §3): 결과 축은 검증된 두 축만. 잠긴 축은 프론트에서 '준비중'이라 전송 안 됨.
+export type Axis = "eyebrow" | "skin";
+export type EntryChoice = "method" | "products" | "selfie";
 
 // §9.1 branch identifiers — the server is authoritative; the client only renders.
 export type ScanBranch =
@@ -140,6 +146,11 @@ export function postSession(
 
 export function postIntake(answers: IntakeAnswers): Promise<IntakeResponse> {
   return postJson<IntakeResponse>("/api/intake", answers);
+}
+
+// 축-먼저 퍼널: 유저가 축(눈썹/피부)과 입구(방법/제품/셀피)를 직접 고른다. 잠긴 축은 전송하지 않는다.
+export function postIntakeAxis(axis: Axis, entryChoice: EntryChoice): Promise<IntakeResponse> {
+  return postJson<IntakeResponse>("/api/intake", { axis, entry_choice: entryChoice });
 }
 
 export function postConvert(intakeId: string): Promise<{ id: string; converted_to_selfie: boolean }> {

@@ -1,0 +1,101 @@
+// 인테이크 2단계 — 입구 선택 (핸드오프 §3.2). 방법 / 제품 / 셀피, 셋 다 끝에 셀피 CTA(funnel 불변식).
+// 선택 시 intake_session 생성(entry_choice 기록), 셀피로 넘어갈 때 convert로 전환 마킹(gate②).
+import { useState } from "react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { postConvert, postIntakeAxis, type Axis, type EntryChoice } from "../api";
+import { Screen, Head, Body, ChoiceCard, PrimaryButton, LinkButton, Notice } from "../ui";
+
+const AXIS_LABEL: Record<Axis, string> = { eyebrow: "눈썹", skin: "피부" };
+const METHOD_COPY: Record<Axis, string> = {
+  eyebrow: "눈썹은 결 방향으로 살살. 한 번에 많이 밀지 말고 잔털 위주로 다듬으면 인상이 한결 깔끔해져.",
+  skin: "순서가 8할이야. 클렌징 → 보습 → (아침엔) 선크림. 이 3개만 지켜도 절반은 성공.",
+};
+
+export default function IntakeChoice() {
+  const nav = useNavigate();
+  const { axis } = useParams<{ axis: string }>();
+  const [panel, setPanel] = useState<"method" | "products" | null>(null);
+  const [intakeId, setIntakeId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (axis !== "eyebrow" && axis !== "skin") return <Navigate to="/start" replace />;
+  const a: Axis = axis;
+
+  async function toSelfie(id: string | null) {
+    // 전환 마킹(gate②) — 실패해도 셀피 진입은 막지 않는다(비차단).
+    if (id) {
+      try {
+        await postConvert(id);
+      } catch {
+        /* non-blocking */
+      }
+    }
+    nav("/capture", id ? { state: { intakeId: id } } : undefined);
+  }
+
+  async function pick(choice: EntryChoice) {
+    setErr(null);
+    setBusy(true);
+    try {
+      const res = await postIntakeAxis(a, choice);
+      if (choice === "selfie") {
+        await toSelfie(res.id);
+        return;
+      }
+      setIntakeId(res.id);
+      setPanel(choice);
+    } catch {
+      // §9-A: 막다른 길 없이 회복 — 조용히 삼키지 않는다.
+      setErr("연결이 잠깐 끊겼어. 한 번만 다시 눌러줄래?");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (panel) {
+    return (
+      <Screen>
+        <Head>
+          {panel === "method" ? `${AXIS_LABEL[a]} 정리, 이렇게` : `${AXIS_LABEL[a]} 추천템`}
+        </Head>
+        <Body>
+          {panel === "method"
+            ? METHOD_COPY[a]
+            : "분석하면 너 얼굴에 맞는 제품만 딱 골라줄게. 먼저 한 장 찍어보자."}
+        </Body>
+        <PrimaryButton onClick={() => toSelfie(intakeId)}>
+          📸 내 얼굴엔 뭐가 맞을까? 사진으로 확인
+        </PrimaryButton>
+        <LinkButton onClick={() => setPanel(null)}>다른 선택지 보기</LinkButton>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Head>{AXIS_LABEL[a]}, 어떻게 시작할까?</Head>
+      <Body>편한 걸로. 어느 쪽이든 마지막엔 사진 한 장으로 확인해.</Body>
+      {err && <Notice tone="warn">{err}</Notice>}
+      <ChoiceCard
+        title="정리 방법부터"
+        sub="제품 없이, 방법만 볼래"
+        onClick={() => pick("method")}
+        disabled={busy}
+      />
+      <ChoiceCard
+        title="추천템 보기"
+        sub="뭘 사면 좋은지 궁금해"
+        onClick={() => pick("products")}
+        disabled={busy}
+      />
+      <ChoiceCard
+        title="바로 사진 찍기"
+        sub="제일 빠른 길"
+        emphasis
+        onClick={() => pick("selfie")}
+        disabled={busy}
+      />
+    </Screen>
+  );
+}
