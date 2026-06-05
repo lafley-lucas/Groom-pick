@@ -1,0 +1,1222 @@
+"""FastAPI bootstrap for the NewLook service.
+
+What exists here:
+  * GET  /api/health                  liveness probe.
+  * POST /api/session, /api/intake…   onboarding (STAGE 2 step ③, §9-A).
+  * POST /api/scan                    real scan: engine call -> §9.1 branch -> persist.
+  * Global handlers mapping the engine's EngineError subclasses -> HTTP responses.
+
+A5 / constraint #9: image base64 is never logged, never put in an error response,
+never persisted. Error payloads carry only safe metadata (error code, raw_excerpt
+which the engine already truncates to <=300 chars and which contains model text, not
+the image). The image variable goes out of scope right after the engine call.
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from typing import Literal, Optional
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.db import get_session
+from app.engine_gateway import (
+    ResponseParseError,
+    SchemaValidationError,
+    VisionCallError,
+    analyze_selfie,
+)
+from app.guards.audit import audit_guard_config
+from app.guards.cost import CostTracker
+from app.guards.deps import (
+    enforce_cost_cap,
+    enforce_rate_limit,
+    enforce_write_rate_limit,
+    verify_captcha,
+)
+from app.models._mixins import utcnow
+from app.models.progress import CHECKIN_TYPES
+from app.models.rewards import AwardedReward, CollectionCard
+from app.models.scan import Scan
+from app.models.share import ShareCard
+from app.models.user import ENTRY_MODES, ENTRY_PATHS, Intake, User
+from app.services.intake import (
+    Q1_CONCERNS,
+    Q2_ROUTINES,
+    Q3_TIMES,
+    infer_axis,
+    used_safety_net,
+)
+from app.models.catalog import Product, Recommendation
+from app.models.guide import Guide, GuideStep
+from app.models.notify import NOTIFIABLE_AXES, AxisNotifyRequest
+from app.models.quest import Quest
+from app.models.taxonomy import Axis
+from app.services.analytics import log_event
+from app.services.before_after import BeforeAfter, build_before_after
+from app.services.fun import (
+    CARD_FIRST_EYEBROW_QUEST,
+    CARD_FIRST_ROUTINE,
+    CARD_FIRST_SCAN,
+    COLLECTION_CARD_CODES,
+    evaluate_rewards,
+    grant_collection_card,
+)
+from app.services.levels import level_name
+from app.services.progress import ProgressConflict, ProgressService
+from app.services.quest_gen import generate_first_quest
+from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
+from app.services.scan_persist import persist_scan
+from app.services.share import build_share_payload, sign_payload, verify_token
+
+logger = logging.getLogger("newlook_service")
+
+
+def _run_guard_config_audit(settings: Settings) -> None:
+    """Fail-closed in production, warn in dev/test, if any guard is misconfigured.
+
+    A5/PIPA: only the violated SETTING NAMES are logged/raised — never the salt value,
+    a captcha token, or any image. Called from the startup lifespan below.
+    """
+    violations = audit_guard_config(settings)
+    if not violations:
+        return
+
+    names = ", ".join(violations)
+    if settings.environment == "production":
+        # Refuse to boot: a public IP salt and/or noop captcha in prod are the exact
+        # silent gaps this harness exists to stop. Names only, no values.
+        raise RuntimeError(
+            "guard-config audit failed in production; refusing to start. "
+            f"Misconfigured guard settings: {names}. "
+            "Set a unique RATELIMIT_IP_SALT and a real CAPTCHA_PROVIDER before deploying."
+        )
+    # dev/test: do not block, but make the gap loud instead of silent.
+    logger.warning(
+        "GUARD-CONFIG AUDIT (environment=%s): insecure guard settings in use: %s. "
+        "These would BLOCK startup if ENVIRONMENT=production.",
+        settings.environment,
+        names,
+    )
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Startup: audit infra-guard config (redteam fail-closed harness). Skipped when
+    # guards_enabled is False (audit returns no violations in that case).
+    _run_guard_config_audit(get_settings())
+    yield
+    # No shutdown work.
+
+# Engine media-type contract: image/jpeg | image/png | image/webp.
+_ALLOWED_MEDIA_TYPES = {"image/jpeg", "image/png", "image/webp"}
+_MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB hard cap (basic abuse guard, B4 stub)
+
+
+class ScanRequest(BaseModel):
+    """Request body for POST /api/scan (STAGE 2 step ④).
+
+    The image is base64 (no data: prefix). #9/A5: it lives only in this request body, is
+    passed straight to the engine, and is never logged, echoed, or persisted. `intake_id`
+    optionally links the scan to the questionnaire path the user came from (gate ②).
+    """
+
+    image: str = Field(min_length=1, description="base64-encoded selfie, no data: prefix")
+    media_type: str = Field(description="image/jpeg | image/png | image/webp")
+    intake_id: Optional[str] = Field(default=None, description="optional originating intake")
+
+
+# --- Onboarding schemas (STAGE 2 step ③, §9-A). All enums are server-side whitelists;
+#     no free text from the questionnaire ever reaches the engine/LLM (B2). ---
+
+
+class EntrySelectRequest(BaseModel):
+    """POST /api/session body. S-Mode entry choice + (optional) method choice.
+
+    entry_mode: "unsure" (손 잡고) | "browse" (골라서 볼래). entry_path is set on the
+    second screen (셀카/문진); it may arrive in a later call, hence optional here.
+    """
+
+    entry_mode: Literal["unsure", "browse"]
+    entry_path: Optional[Literal["selfie", "intake"]] = None
+
+
+class IntakeCreateRequest(BaseModel):
+    """POST /api/intake body — the 3 questionnaire answers (§9-A.1 step 2-B).
+
+    Each field is a closed enum (Literal). Pydantic rejects any value outside the
+    whitelist with 422, so free text / injected prompts can never be persisted or
+    inferred on. q2/q3 are collected for later quest tailoring; only q1 drives the axis.
+    """
+
+    q1_concern: Literal["skin", "eyebrow", "sideburn_shave", "unsure"]
+    q2_routine: Literal["none", "basic", "some"]
+    q3_time: Literal["1_2min", "5min", "10min_plus"]
+
+
+class IntakeResponse(BaseModel):
+    id: str
+    inferred_axis: str
+    converted_to_selfie: bool
+    # Key the frontend uses to pick framing copy (e.g. eyebrow safety-net message).
+    bridge_copy_key: str
+
+
+class CheckinRequest(BaseModel):
+    """POST /api/checkin body — which daily routine action the user is logging.
+
+    `type` is validated against CHECKIN_TYPES in the handler (not a Literal here so the model
+    constants stay the single source of truth; an unknown type -> 400). NO score, NO image,
+    NO free text ever reaches this route — only a closed-set action code.
+    """
+
+    type: str = Field(description="one of CHECKIN_TYPES (wash | toner | ...)")
+
+
+class ShareRequest(BaseModel):
+    """POST /api/share body (STAGE 2 step ⑧). Mint a before/after improvement card.
+
+    Only `scan_id` is taken from the client — everything on the card is derived server-side
+    from that scan + the user's prior scan (the client can't inject a fabricated delta). #9/A5:
+    no image here; the scan was process-and-discard and only its derived columns are read.
+    """
+
+    scan_id: str = Field(min_length=1, description="the scan to anchor the improvement card on")
+
+
+class FeedbackRequest(BaseModel):
+    """POST /api/feedback body (STAGE 2 step ⑨, C1). Both flags optional → partial
+    feedback is allowed (a user may rate only the observations, or only the score).
+
+    C1: felt_score_ok and felt_obs_ok stay TWO SEPARATE booleans — they are never
+    collapsed into one. felt_obs_ok is the primary gate signal; felt_score_ok is known to
+    be polluted by "score 불만" and is kept separate for that reason. NO free text, NO
+    image, NO score is accepted here.
+    """
+
+    scan_id: str = Field(min_length=1, description="the scan being rated")
+    felt_score_ok: Optional[bool] = Field(default=None)
+    felt_obs_ok: Optional[bool] = Field(default=None)
+
+
+class NpsRequest(BaseModel):
+    """POST /api/nps body (STAGE 2 step ⑨, M1). The D7 "재미있다" signal — a single bounded
+    integer rating. No PII, no free text; just a 0–10 score validated in the handler."""
+
+    rating: int = Field(description="fun rating, bounded 0–10 (validated in handler)")
+
+
+_NPS_MIN, _NPS_MAX = 0, 10
+
+
+def _require_device_id(x_device_id: str | None = Header(default=None)) -> str:
+    """Resolve the anonymous session identity from the X-Device-Id header.
+
+    v0 has no auth/age gate (decision #2): the device id IS the session. Missing/blank
+    header -> 400 (these onboarding routes need a stable subject to attach the Intake to,
+    unlike the lenient rate-limit path). The value is opaque and never logged.
+    """
+    if not x_device_id or not x_device_id.strip():
+        raise HTTPException(status_code=400, detail={"error": "missing_device_id"})
+    return x_device_id.strip()
+
+
+def _upsert_user(session: Session, device_id: str) -> User:
+    """Find-or-create the anonymous User for this device id. Idempotent."""
+    user = session.scalar(select(User).where(User.device_id == device_id))
+    if user is None:
+        user = User(device_id=device_id)
+        session.add(user)
+        session.flush()
+    return user
+
+
+def _resolve_intake(
+    session: Session, user: User, intake_id: Optional[str]
+) -> Optional[Intake]:
+    """Find the questionnaire row that should route this user's first quest (F4.2).
+
+    Device-scoped: an explicit `intake_id` resolves ONLY when it belongs to this user (else
+    it is ignored — a client cannot route off another device's intake). With no usable id we
+    fall back to the user's most recent intake. Selfie-only users have none -> None (the quest
+    generator then uses the score/eyebrow default). Read-only.
+    """
+    if intake_id:
+        owned = session.scalar(
+            select(Intake).where(Intake.id == intake_id, Intake.user_id == user.id)
+        )
+        if owned is not None:
+            return owned
+    return session.scalar(
+        select(Intake)
+        .where(Intake.user_id == user.id)
+        .order_by(Intake.created_at.desc())
+    )
+
+
+def _before_after_payload(ba: BeforeAfter) -> dict:
+    """Serialize the §6 before/after delta for the S-Rescan-Valid screen.
+
+    BAND LABELS + a coarse direction ONLY. We deliberately DROP score_before/score_after
+    here: raw scores belong only on the (score-allowed) /progress surface (M5/§6.3), never
+    in the result-screen payload. `improvement`/`any_improvement` gate the UI celebration,
+    and `comparable` (C2) tells the UI whether a true before/after may be claimed at all.
+    #4: a "down"/"same" direction is carried as a neutral fact; the UI reframes it as
+    "유지/보류" and never blames.
+    """
+    return {
+        "comparable": ba.comparable,
+        "any_improvement": ba.any_improvement,
+        "axes": [
+            {
+                "axis": d.axis,
+                "band_before": d.band_before,
+                "band_after": d.band_after,
+                "direction": d.direction,  # "up" | "same" | "down"
+                "improvement": d.improvement,
+                # NOTE: score_before/score_after are intentionally NOT serialized (M5/§6.3).
+            }
+            for d in ba.axes
+        ],
+    }
+
+
+def _scan_response(outcome, decision, before_after: Optional[BeforeAfter] = None) -> dict:
+    """Serialize the scan outcome + §9.1 branch for the client.
+
+    #1/#3/#8: only the groomed-state band label keys + the engine's additive
+    observation/quest text are exposed — no appearance/looks/bone-structure verdict and no
+    "diagnosis" wording. The absolute `overall_score` is included for the (score-allowed)
+    /progress surface, but `suppress_score` tells the result screen not to headline it (M5).
+    For S-Reject `axes` is empty and there is no score.
+
+    `before_after` is attached ONLY on S-Rescan-Valid (step ⑥). Other branches omit the key
+    entirely (the client treats it as optional). It carries band-label transitions, never
+    raw scores (M5/§6.3).
+    """
+    payload = {
+        "branch": decision.branch,
+        "suppress_score": decision.suppress_score,
+        "prompt_version": outcome.prompt_version,
+        "model": outcome.model,
+        "is_face_visible": outcome.result.is_face_visible,
+        "overall_score": decision.overall_score,
+        "overall_band_label_key": decision.overall_band_label_key,
+        "overall_note": decision.overall_note,
+        "axes": [
+            {
+                "axis": a.axis,
+                "score": a.score,
+                "band_label_key": a.band_label_key,
+                "observations": a.observations,
+                "quest": a.quest,
+            }
+            for a in decision.axes
+        ],
+    }
+    if before_after is not None:
+        payload["before_after"] = _before_after_payload(before_after)
+    return payload
+
+
+def _product_card(product: Product) -> dict:
+    """Serialize a recommended product for the quest screen.
+
+    §7.3: `price_band` (a coarse bracket) ONLY — the exact price is NEVER included; the
+    real price lives behind `source_url` (link-out). #5: no sponsored/ad fields exist to
+    leak. `edu_note` is the 30-second "why/how" the recommendation is educational, not a
+    push to buy.
+    """
+    return {
+        "id": product.id,
+        "name": product.name,
+        "category": product.category,
+        "price_band": product.price_band,  # §7.3 — band only, never an exact price
+        "source_url": product.source_url,  # link-out (#7: external link, not an embed)
+        "edu_note": product.edu_note,
+        "is_starter": product.is_starter,
+    }
+
+
+def _quest_payload(session: Session, quest: Quest) -> dict:
+    """Serialize an open quest: meta + inline guide steps + recommended products.
+
+    The guide steps are our OWN GuideStep rows (#7 — first-party content, no embed). The
+    recommended products come from the Recommendation rows persisted for the quest's scan +
+    axis (deterministic order, #5). No absolute score is included (M5/§6.3).
+    """
+    axis = session.get(Axis, quest.axis_id)
+
+    steps: list[dict] = []
+    if quest.how_to_guide_id is not None:
+        guide = session.get(Guide, quest.how_to_guide_id)
+        if guide is not None:
+            steps = [
+                {"step_no": st.step_no, "title": st.title, "body": st.body}
+                for st in guide.steps
+            ]
+
+    products: list[dict] = []
+    if quest.scan_id is not None:
+        recos = session.scalars(
+            select(Recommendation)
+            .where(
+                Recommendation.scan_id == quest.scan_id,
+                Recommendation.axis_id == quest.axis_id,
+            )
+            .order_by(Recommendation.rank)
+        ).all()
+        products = [_product_card(r.product) for r in recos]
+
+    return {
+        "id": quest.id,
+        "type": quest.type,
+        "status": quest.status,
+        "axis": axis.code if axis is not None else None,
+        "band_label_key": None,  # M5/§6.3: no band/score headline on the quest screen
+        "guide_steps": steps,
+        "products": products,
+    }
+
+
+def _locked_axes(session: Session, *, active_axis_id) -> list[dict]:
+    """Validated axes other than the active quest's axis — "다음에 도전" teasers (M5).
+
+    Only ONE quest is active at a time; the rest show as locked cards so the beginner is
+    not handed parallel commitments. Returns code + display name only (no score).
+    """
+    rows = session.scalars(select(Axis).where(Axis.is_validated.is_(True))).all()
+    return [
+        {"axis": a.code, "display_name": a.display_name}
+        for a in rows
+        if a.id != active_axis_id
+    ]
+
+
+def _card_payload(card: CollectionCard) -> dict:
+    """Serialize a 도감 card. #9/A5: opaque code + timestamp only — no image, no PII."""
+    return {"code": card.code, "earned_at": card.earned_at.isoformat()}
+
+
+def _reward_payload(reward: AwardedReward) -> dict:
+    """Serialize an awarded reward. period_key is a deterministic bucket (e.g. 'streak:7'),
+    never an RNG value (D4). #9/A5: no image, no PII — kind + key + timestamp only."""
+    return {
+        "kind": reward.kind,
+        "period_key": reward.period_key,
+        "awarded_at": reward.awarded_at.isoformat(),
+    }
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title="NewLook Service", version="0.4.0", lifespan=lifespan)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[settings.frontend_origin],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Guard rejections raise HTTPException(detail={"error": ...}). FastAPI would wrap that
+    # as {"detail": {...}}; flatten it so the contract is exactly {"error": "..."}.
+    @app.exception_handler(HTTPException)
+    async def _on_http_exception(_request: Request, exc: HTTPException) -> JSONResponse:
+        if isinstance(exc.detail, dict) and "error" in exc.detail:
+            return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    # --- Global engine-error handlers (A5: no image, no key in any payload) ---
+
+    @app.exception_handler(VisionCallError)
+    async def _on_vision_call_error(_request: Request, exc: VisionCallError) -> JSONResponse:
+        # exc message is already image-free (engine wraps as "vision call failed: <Type>").
+        logger.error("engine vision call failed: %s", exc)
+        return JSONResponse(status_code=502, content={"error": "vision_provider_failed"})
+
+    @app.exception_handler(ResponseParseError)
+    async def _on_parse_error(_request: Request, exc: ResponseParseError) -> JSONResponse:
+        return JSONResponse(
+            status_code=502,
+            content={"error": "parse_failed", "raw_excerpt": exc.raw_excerpt},
+        )
+
+    @app.exception_handler(SchemaValidationError)
+    async def _on_schema_error(_request: Request, exc: SchemaValidationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=502,
+            content={"error": "schema_invalid", "raw_excerpt": exc.raw_excerpt},
+        )
+
+    # --- Routes ---
+
+    @app.get("/api/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    # --- Onboarding routes (STAGE 2 step ③, §9-A) -----------------------------
+    # No vision spend happens here, so they carry no captcha/cost deps; the scan route
+    # keeps those. They DO carry an IP-only write rate-limit (enforce_write_rate_limit):
+    # otherwise a bot rotating the anonymous X-Device-Id could bloat User/Intake rows
+    # unthrottled (redteam high gap). Everything is anonymous (device id only).
+
+    @app.post("/api/session", dependencies=[Depends(enforce_write_rate_limit)])
+    async def create_or_update_session(
+        body: EntrySelectRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Record the S-Mode entry choice for an anonymous device (upsert + idempotent).
+
+        entry_path may be omitted on the first call (S-Mode) and supplied on the second
+        (method choice); a None never clears an already-recorded value.
+        """
+        # Defense in depth — Literal already validates, but keep the model constants the
+        # single source of truth so a drift between them and the schema fails loudly.
+        if body.entry_mode not in ENTRY_MODES:  # pragma: no cover - schema guards first
+            raise HTTPException(status_code=422, detail={"error": "invalid_entry_mode"})
+        if body.entry_path is not None and body.entry_path not in ENTRY_PATHS:
+            raise HTTPException(status_code=422, detail={"error": "invalid_entry_path"})
+
+        user = _upsert_user(session, device_id)
+        user.entry_mode = body.entry_mode
+        if body.entry_path is not None:
+            user.entry_path = body.entry_path
+        session.commit()
+        return JSONResponse(
+            content={
+                "entry_mode": user.entry_mode,
+                "entry_path": user.entry_path,
+            }
+        )
+
+    @app.post("/api/intake", dependencies=[Depends(enforce_write_rate_limit)])
+    async def create_intake(
+        body: IntakeCreateRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> IntakeResponse:
+        """Persist the 3 answers + the inferred starting axis (no score, no LLM).
+
+        Q2/Q3 are stored for later quest tailoring; only Q1 drives infer_axis(). The
+        inferred axis is always a v0 *validated* axis (skin|eyebrow) — sideburn/shave and
+        "unsure" route to the eyebrow safety net (§9-A), never an un-validated result axis.
+        """
+        user = _upsert_user(session, device_id)
+        # entry_path defaults to "intake" when the user came through the questionnaire.
+        if user.entry_path is None:
+            user.entry_path = "intake"
+
+        axis = infer_axis(body.q1_concern)
+        intake = Intake(
+            user_id=user.id,
+            q1_concern=body.q1_concern,
+            q2_routine=body.q2_routine,
+            q3_time=body.q3_time,
+            inferred_axis=axis,
+        )
+        session.add(intake)
+        session.commit()
+
+        bridge_key = "eyebrow_safety_net" if used_safety_net(body.q1_concern) else axis
+        return IntakeResponse(
+            id=intake.id,
+            inferred_axis=axis,
+            converted_to_selfie=intake.converted_to_selfie,
+            bridge_copy_key=bridge_key,
+        )
+
+    @app.post(
+        "/api/intake/{intake_id}/convert",
+        dependencies=[Depends(enforce_write_rate_limit)],
+    )
+    async def convert_intake(
+        intake_id: str,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Mark that the questionnaire user crossed the bridge into the selfie loop.
+
+        Scoped to the caller's device so one session cannot flip another's intake.
+        Idempotent: a second call is a no-op success.
+        """
+        intake = session.scalar(
+            select(Intake)
+            .join(User, Intake.user_id == User.id)
+            .where(Intake.id == intake_id, User.device_id == device_id)
+        )
+        if intake is None:
+            raise HTTPException(status_code=404, detail={"error": "intake_not_found"})
+        intake.converted_to_selfie = True
+        session.commit()
+        return JSONResponse(content={"id": intake.id, "converted_to_selfie": True})
+
+    @app.post(
+        "/api/scan",
+        # Guard order (B3, G5): captcha -> rate limit run as route-level dependencies
+        # BEFORE the handler body / any vision call. The cost-cap pre-check + tracker is a
+        # parameter dependency so the handler can record the scan AFTER a successful call.
+        dependencies=[Depends(verify_captcha), Depends(enforce_rate_limit)],
+    )
+    async def scan(
+        req: ScanRequest,
+        device_id: str = Depends(_require_device_id),
+        cost: CostTracker = Depends(enforce_cost_cap),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Real scan flow (STAGE 2 step ④): engine read -> §9.1 branch -> persist.
+
+        Flow: validate media/size -> call engine (env-driven, mock in CI) -> record cost ->
+        decide first-scan / previous-scan context -> persist DERIVED data only (#9/A5: the
+        image is never stored) -> §9.1 branch -> mirror the score via ProgressService when a
+        face was read. Response carries the branch + band labels + axis observations/quests;
+        it deliberately does NOT make the absolute score a headline (M5/§6.3).
+        """
+        if req.media_type not in _ALLOWED_MEDIA_TYPES:
+            return JSONResponse(status_code=400, content={"error": "unsupported_media_type"})
+
+        # Cheap size guard. We measure base64 length, not the image bytes, to avoid
+        # decoding a hostile payload just to reject it.
+        if len(req.image) > _MAX_IMAGE_BYTES:
+            return JSONResponse(status_code=413, content={"error": "image_too_large"})
+
+        user = _upsert_user(session, device_id)
+
+        # Engine is env-driven (VISION_CLIENT). Dev/CI default = mock, zero network.
+        # The image is passed straight through; it is never logged or stored.
+        outcome = await analyze_selfie(req.image, req.media_type)  # type: ignore[arg-type]
+
+        # Count the (successful) vision spend AFTER the call; fires the soft alarm once/day.
+        # Failed engine calls raise above (handlers below) and cost nothing.
+        if get_settings().guards_enabled:
+            cost.record_scan()
+
+        result = outcome.result
+
+        # First-scan / previous-scan context BEFORE persisting the new row. prev_scan is the
+        # most recent prior scan (used for the D2 same-lighting comparison in §9.1 rows 4/5).
+        prev_scan = session.scalar(
+            select(Scan)
+            .where(Scan.user_id == user.id)
+            .order_by(Scan.created_at.desc())
+        )
+        is_first_scan = prev_scan is None
+
+        # Persist DERIVED data only (no image, no confidence/signals). Does not commit.
+        scan_row = persist_scan(
+            session,
+            user_id=user.id,
+            result=result,
+            prompt_version=outcome.prompt_version,
+        )
+
+        decision = decide_branch(
+            result, is_first_scan=is_first_scan, prev_scan=prev_scan
+        )
+
+        # ⑥ Before/after (C2): ONLY on S-Rescan-Valid, built from the SAME two scans the
+        # branch decision used (prev_scan + the just-persisted scan_row). Other branches
+        # carry no before_after (Hold keeps its own "comparison held" screen — we don't
+        # fabricate a delta off non-comparable lighting). Deterministic, no LLM (B2); works
+        # purely on derived Scan columns (#9/A5 — no image). Raw scores are stripped in the
+        # serializer (M5/§6.3).
+        before_after: Optional[BeforeAfter] = None
+        if decision.branch == BRANCH_RESCAN_VALID and prev_scan is not None:
+            before_after = build_before_after(prev_scan, scan_row)
+
+        # ⑤ First quest: on the user's FIRST face-visible scan, generate exactly one quest
+        # ROUTED BY the user's stated concern (F4.2) + its product recommendations, BEFORE the
+        # record_scan commit so the scan, quest, and recommendations land in ONE transaction
+        # (C3). Idempotent: a user who already has an open quest gets it back, not a second.
+        # Deterministic, no LLM / no engine touch (B2).
+        #
+        # F4 routing fix: look up the originating Intake (the bug was the scan handler never
+        # passing it, so generate_first_quest always defaulted to eyebrow). Scoped to THIS
+        # device — req.intake_id only resolves when it belongs to the caller, else we fall
+        # back to the user's most recent intake; selfie-only users have no intake (-> default).
+        quest_id = None
+        if result.is_face_visible and is_first_scan:
+            intake = _resolve_intake(session, user, req.intake_id)
+            quest = generate_first_quest(session, user, scan_row, intake=intake)
+            if quest is not None:
+                quest_id = quest.id
+
+        # ⑦ Fun-loop 도감 cards (M3, §6.2). Append-only, idempotent, deterministic (D4); folded
+        # into the SAME transaction (C3) before the commit below. Granted on the FIRST
+        # face-visible scan; the eyebrow-quest card piggybacks on the first quest creation.
+        # #9/A5: cards carry only an opaque code — never the image. No celebration is surfaced
+        # on the scan response (the result screen owns its own §9.1 branch celebration).
+        if result.is_face_visible:
+            grant_collection_card(session, user, CARD_FIRST_SCAN)
+            if quest_id is not None:
+                grant_collection_card(session, user, CARD_FIRST_EYEBROW_QUEST)
+
+        # ⑨ Retention/edu logging: one scan_complete event in the SAME transaction (C3). A5:
+        # meta carries ONLY the branch enum + the is_face_visible boolean — never a score,
+        # never the observation text, never the image. scan_id is the opaque row id.
+        log_event(
+            session,
+            event_type="scan_complete",
+            user_id=user.id,
+            scan_id=scan_row.id,
+            meta={"branch": decision.branch, "is_face_visible": result.is_face_visible},
+        )
+
+        # Mirror the engine score into progress ONLY when a face was actually read (C3 single
+        # transaction; this commits the Scan + cost counter + progress [+ quest] together).
+        # On a face-not-visible row there is nothing to mirror — commit the minimal row.
+        if result.is_face_visible:
+            try:
+                ProgressService(session).record_scan(
+                    user, total_score=result.overall_score
+                )
+            except ProgressConflict:
+                # Optimistic-lock collision (C3). Surface as retryable, not a 500.
+                return JSONResponse(status_code=409, content={"error": "progress_conflict"})
+        else:
+            session.commit()
+
+        payload = _scan_response(outcome, decision, before_after=before_after)
+        # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
+        # server-side (POST /api/share re-checks ownership). It carries no image/PII.
+        payload["scan_id"] = scan_row.id
+        if quest_id is not None:
+            payload["quest_id"] = quest_id
+        return JSONResponse(content=payload)
+
+    # --- Quest routes (STAGE 2 step ⑤) ---------------------------------------
+    # All device-scoped (the quest's user must match the caller's X-Device-Id). Pure DB
+    # reads/writes; no engine touch, no LLM (B2). The recommendation cards expose price_band
+    # only (§7.3 — never an exact price) and a link-out source_url; the guide is shown inline
+    # as our own GuideSteps (#7 — no external embed). No absolute score anywhere (M5/§6.3).
+
+    @app.get("/api/quest/current")
+    async def current_quest(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """The user's current OPEN quest + inline guide steps + recommended products.
+
+        Returns {"quest": null} when there is no open quest (not an error). `locked_axes`
+        lists the other validated axes as "다음에 도전" teasers (M5 — only one quest is
+        active at a time). No score is included.
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None:
+            return JSONResponse(content={"quest": None, "locked_axes": []})
+
+        quest = session.scalar(
+            select(Quest).where(Quest.user_id == user.id, Quest.status == "open")
+        )
+        locked = _locked_axes(session, active_axis_id=quest.axis_id if quest else None)
+        if quest is None:
+            return JSONResponse(content={"quest": None, "locked_axes": locked})
+
+        return JSONResponse(content={"quest": _quest_payload(session, quest), "locked_axes": locked})
+
+    @app.post(
+        "/api/quest/{quest_id}/complete",
+        # Write endpoint -> same IP-only write cap as the onboarding writes (B3). A bot
+        # rotating the anonymous X-Device-Id could otherwise hammer this route unthrottled;
+        # this route spends no vision budget so it carries the write counter, not the vision
+        # rate-limit. GET /api/quest/current stays uncapped (cheap read). See enforce_write_rate_limit.
+        dependencies=[Depends(enforce_write_rate_limit)],
+    )
+    async def complete_quest(
+        quest_id: str,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Mark a quest done and award +50 XP (ProgressService, C3 single transaction).
+
+        Device-scoped: the quest must belong to the caller (else 404 — we do not reveal that
+        a quest exists for another device). Idempotent: completing an already-done quest is a
+        success that awards nothing (no double XP). Optimistic-lock collision -> retryable 409.
+        """
+        quest = session.scalar(
+            select(Quest)
+            .join(User, Quest.user_id == User.id)
+            .where(Quest.id == quest_id, User.device_id == device_id)
+        )
+        if quest is None:
+            raise HTTPException(status_code=404, detail={"error": "quest_not_found"})
+
+        user = session.get(User, quest.user_id)
+        level_before = user.level
+        axis = session.get(Axis, quest.axis_id)
+        # Capture the pre-state: complete_quest() is idempotent (a re-complete awards nothing),
+        # so we must only log a REAL completion transition — else a repeated POST inflates the
+        # gate-④ completion cohort this event exists to measure.
+        was_done = quest.status == "done"
+        try:
+            ProgressService(session).complete_quest(user, quest)
+        except ProgressConflict:
+            return JSONResponse(status_code=409, content={"error": "progress_conflict"})
+
+        # ⑨ Gate ④ logging: quest_completed — ONLY on the first (real) completion (not a repeat).
+        # complete_quest() owns its own commit (C3), so the event is appended + committed right
+        # after in its own short transaction. A5: only the opaque quest id + axis enum.
+        if not was_done:
+            log_event(
+                session,
+                event_type="quest_completed",
+                user_id=user.id,
+                quest_id=quest.id,
+                axis=axis.code if axis is not None else None,
+            )
+            session.commit()
+
+        # ⑦ Level-up surfacing (§6.2 "레벨 진급 의식"): a quest completion can cross a level
+        # boundary. We expose level/level_name/leveled_up so the client can play the positive
+        # 진급 card (#4 additive — a level is only ever gained, never lost).
+        leveled_up = user.level > level_before
+        return JSONResponse(
+            content={
+                "quest_id": quest.id,
+                "status": quest.status,
+                "total_xp": user.total_xp,
+                "level": user.level,
+                "level_name": level_name(user.level),
+                "leveled_up": leveled_up,
+            }
+        )
+
+    # --- Fun-loop routes (STAGE 2 step ⑦, §6.2/§6.3, M3) ----------------------
+    # Daily routine check-in (the XP drip that keeps the 4-week skin window alive) + the "내
+    # 진행" surface (the ONE place the absolute groomed-state score is allowed, §6.3). Both
+    # device-scoped; the write route carries the IP write cap (spends no vision budget) and the
+    # whole check-in event lands in ONE transaction (C3). No LLM (B2), deterministic (D4).
+
+    @app.post("/api/checkin", dependencies=[Depends(enforce_write_rate_limit)])
+    async def checkin(
+        body: CheckinRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Log a daily routine action (§6.2 루틴 인증). One transaction (C3):
+        record_checkin (with the per-type daily XP cap) -> first-routine 도감 card ->
+        evaluate milestone/surprise rewards -> detect a level-up -> commit.
+
+        XP is capped: the SAME type earns XP at most once per UTC day (already_done_today=True
+        on a same-day repeat — success, not an error). NO absolute groomed-state score is
+        returned here (§6.3 — that lives only on /api/progress).
+        """
+        if body.type not in CHECKIN_TYPES:
+            return JSONResponse(status_code=400, content={"error": "unknown_checkin_type"})
+
+        user = _upsert_user(session, device_id)
+        level_before = user.level
+        svc = ProgressService(session)
+
+        try:
+            # commit=False: fold the card + reward grants into the SAME transaction (C3); we
+            # own the single commit at the end via svc.commit().
+            checkin_result = svc.record_checkin(
+                user, checkin_type=body.type, commit=False
+            )
+
+            new_cards: list[CollectionCard] = []
+            new_rewards: list[AwardedReward] = []
+            # Only chase the fun-loop grants when XP actually landed (a same-day repeat is a
+            # pure no-op — no new card/reward, no streak change to celebrate).
+            if not checkin_result.already_done_today:
+                if grant_collection_card(session, user, CARD_FIRST_ROUTINE):
+                    card = session.scalar(
+                        select(CollectionCard).where(
+                            CollectionCard.user_id == user.id,
+                            CollectionCard.code == CARD_FIRST_ROUTINE,
+                        )
+                    )
+                    if card is not None:
+                        new_cards.append(card)
+                new_rewards = evaluate_rewards(session, user)
+
+            # ⑨ Logging: one checkin event in the SAME transaction (C3, before commit). A5:
+            # meta carries only the already_done_today boolean — no score, no content.
+            log_event(
+                session,
+                event_type="checkin",
+                user_id=user.id,
+                meta={"already_done_today": checkin_result.already_done_today},
+            )
+            svc.commit()
+        except ProgressConflict:
+            return JSONResponse(status_code=409, content={"error": "progress_conflict"})
+
+        leveled_up = user.level > level_before
+        return JSONResponse(
+            content={
+                "xp_awarded": checkin_result.xp_awarded,
+                "total_xp": user.total_xp,
+                "streak_days": user.streak_days,
+                "level": user.level,
+                "level_name": level_name(user.level),
+                "leveled_up": leveled_up,
+                "already_done_today": checkin_result.already_done_today,
+                "new_cards": [_card_payload(c) for c in new_cards],
+                "new_rewards": [_reward_payload(r) for r in new_rewards],
+            }
+        )
+
+    @app.get("/api/progress")
+    async def progress(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """The "내 진행" surface (§6.3). The ONLY place the absolute groomed-state score
+        (total_score, the engine mirror) is allowed to be shown. Device-scoped read (cheap;
+        no rate limit, no vision spend). Returns level/streak/score + the full 도감 collection
+        + the rewards ledger. Still NO appearance text (#1/#3), NO cross-user data (#6), no
+        image (#9/A5). `all_card_codes` lets the client render not-yet-earned cards as locked
+        silhouettes (the user only ever compares to their own past collection).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None:
+            # Unknown device: an empty, all-locked progress view (not an error).
+            return JSONResponse(
+                content={
+                    "level": 1,
+                    "level_name": level_name(1),
+                    "total_xp": 0,
+                    "total_score": 0,
+                    "streak_days": 0,
+                    "collection": [],
+                    "rewards": [],
+                    "all_card_codes": list(COLLECTION_CARD_CODES),
+                }
+            )
+
+        cards = session.scalars(
+            select(CollectionCard)
+            .where(CollectionCard.user_id == user.id)
+            .order_by(CollectionCard.earned_at)
+        ).all()
+        rewards = session.scalars(
+            select(AwardedReward)
+            .where(AwardedReward.user_id == user.id)
+            .order_by(AwardedReward.awarded_at)
+        ).all()
+
+        return JSONResponse(
+            content={
+                "level": user.level,
+                "level_name": level_name(user.level),
+                "total_xp": user.total_xp,
+                # §6.3: the absolute groomed-state score is allowed HERE and only here.
+                "total_score": user.total_score,
+                "streak_days": user.streak_days,
+                "collection": [_card_payload(c) for c in cards],
+                "rewards": [_reward_payload(r) for r in rewards],
+                "all_card_codes": list(COLLECTION_CARD_CODES),
+            }
+        )
+
+    # --- Share card routes (STAGE 2 step ⑧, §6.3/§10 step 8, B5) ---------------
+    # A share card is the user's "개선 자랑" — and ONLY an improvement brag. It carries
+    # band-label deltas + level + date (M5/§6.3), never an absolute score, never an image
+    # (#9/A5), never cross-user data (#6). The token is HMAC-signed; GET re-verifies it so a
+    # fabricated/edited card is rejected (B5 "원본 검증"). Deterministic, no LLM (B2).
+
+    @app.post("/api/share", dependencies=[Depends(enforce_write_rate_limit)])
+    async def create_share_card(
+        body: ShareRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Mint a signed improvement card from a scan the caller owns (C3 single txn).
+
+        Device-scoped: the scan must belong to the caller (else 404 — we don't reveal another
+        device's scan). The card is created ONLY when the scan is a REAL comparable improvement
+        vs the user's PRIOR scan (before_after.comparable AND any_improvement); otherwise 422
+        no_improvement_to_share (개선 자랑만 — we never fabricate a delta off a non-improvement
+        or non-comparable lighting, C2). Deterministic, no LLM (B2).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None:
+            raise HTTPException(status_code=404, detail={"error": "scan_not_found"})
+
+        scan_row = session.scalar(
+            select(Scan).where(Scan.id == body.scan_id, Scan.user_id == user.id)
+        )
+        if scan_row is None:
+            raise HTTPException(status_code=404, detail={"error": "scan_not_found"})
+
+        # The "before" is the most recent scan STRICTLY prior to this one (same comparison the
+        # rescan loop uses). No prior scan => nothing to compare => not shareable.
+        prev_scan = session.scalar(
+            select(Scan)
+            .where(Scan.user_id == user.id, Scan.created_at < scan_row.created_at)
+            .order_by(Scan.created_at.desc())
+        )
+        if prev_scan is None:
+            return JSONResponse(
+                status_code=422, content={"error": "no_improvement_to_share"}
+            )
+
+        before_after = build_before_after(prev_scan, scan_row)
+        # 개선 자랑만 (C2/§6.3): a card exists ONLY for a comparable, true up-move. Otherwise we
+        # refuse rather than invent a delta. any_improvement is already False when not comparable.
+        if not before_after.any_improvement:
+            return JSONResponse(
+                status_code=422, content={"error": "no_improvement_to_share"}
+            )
+
+        # Build the SHAREABLE payload (band labels + level + date ONLY — M5/§6.3), sign it,
+        # and persist the row in ONE transaction (C3). The secret is server-only (A4).
+        payload = build_share_payload(scan_row, before_after, user)
+        token = sign_payload(payload, get_settings().share_signing_secret)
+
+        card = ShareCard(user_id=user.id, scan_id=scan_row.id, token=token, revoked=False)
+        session.add(card)
+
+        # ⑨ Logging: share_created in the SAME transaction (C3). A5: only the opaque scan id
+        # — no band labels, no level, no image, no token content.
+        log_event(
+            session,
+            event_type="share_created",
+            user_id=user.id,
+            scan_id=scan_row.id,
+        )
+        session.commit()
+
+        return JSONResponse(content={"token": token, "card": payload})
+
+    @app.get("/api/share/{token}")
+    async def read_share_card(
+        token: str,
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Public read — a shared card is viewed by OTHERS, so no device is required.
+
+        B5 "원본 검증": re-verify the HMAC over the token body. A forged/tampered/malformed
+        token -> 404 (we don't reveal which check failed; don't help a forger). If the token
+        is valid but the stored card was revoked -> 410. On success, return the verified
+        payload (band deltas + level + date only — never a score, never an image; nothing here
+        is PII). The verified payload comes from the TOKEN itself, not from any DB score column.
+        """
+        payload = verify_token(token, get_settings().share_signing_secret)
+        if payload is None:
+            raise HTTPException(status_code=404, detail={"error": "share_card_not_found"})
+
+        # Optional revocation check: a valid token whose row is revoked is refused (410). A
+        # token with no row (e.g. minted by an older secret-compatible env) still reads, since
+        # the signature already proves authenticity — the row is a kill-switch, not the gate.
+        card = session.scalar(select(ShareCard).where(ShareCard.token == token))
+        if card is not None and card.revoked:
+            raise HTTPException(status_code=410, detail={"error": "share_card_revoked"})
+
+        return JSONResponse(content={"card": payload})
+
+    # --- Locked-axis notify route (F4.4) --------------------------------------
+    # A LockedAxisCard tap ("출시되면 알림 받기") for a not-yet-validated axis (shave/sideburn).
+    # This is the demand signal that decides whether the locked axis is worth building. It is
+    # a write that spends NO vision budget, so it carries the IP write cap (B3). #9/A5: only
+    # the anonymous device_id + axis enum + timestamp are stored — no score (a locked axis has
+    # none, gate ①), no image, no PII. Idempotent per (device, axis): a re-tap is a no-op
+    # success so one user cannot inflate the demand count.
+
+    @app.post(
+        "/api/axis/{axis}/notify",
+        dependencies=[Depends(enforce_write_rate_limit)],
+    )
+    async def request_axis_notify(
+        axis: str,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Register interest in a LOCKED axis's launch (F4.4 demand signal).
+
+        `axis` must be in NOTIFIABLE_AXES (shave/sideburn) — a request for a validated axis
+        (skin/eyebrow) is meaningless and rejected (400). Idempotent per (device, axis): a
+        duplicate request returns the existing row's success (already_requested=True) rather
+        than a second demand count or an error.
+        """
+        if axis not in NOTIFIABLE_AXES:
+            return JSONResponse(status_code=400, content={"error": "axis_not_notifiable"})
+
+        existing = session.scalar(
+            select(AxisNotifyRequest).where(
+                AxisNotifyRequest.device_id == device_id,
+                AxisNotifyRequest.axis == axis,
+            )
+        )
+        if existing is not None:
+            return JSONResponse(content={"axis": axis, "already_requested": True})
+
+        session.add(AxisNotifyRequest(device_id=device_id, axis=axis))
+
+        # ⑨ Logging: demand signal in the SAME transaction (C3). A5: only the axis enum — no
+        # device_id (the analytics meta gate forbids it), no image, no score. We log under the
+        # acting user if one exists (anonymous device may have no User row yet for an early tap).
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is not None:
+            log_event(
+                session,
+                event_type="axis_notify_requested",
+                user_id=user.id,
+                axis=axis,
+            )
+        try:
+            session.commit()
+        except IntegrityError:
+            # Concurrent double-tap on the same (device, axis): the unique constraint fired
+            # between our existence check and commit. The row exists now (the other request
+            # won), so absorb it as the idempotent success — not a 500. This request's
+            # log_event is rolled back with it; the winning request already logged the signal.
+            session.rollback()
+            return JSONResponse(content={"axis": axis, "already_requested": True})
+        return JSONResponse(content={"axis": axis, "already_requested": False})
+
+    # --- Logging routes (STAGE 2 step ⑨, §10 step 9 / §11 gate ④) --------------
+    # Capture endpoints for retention/fun/edu signals. All device-scoped, IP write-rate-
+    # limited (spend no vision budget), deterministic (B2), single transaction (C3). A5:
+    # every event row carries metadata only (ids/enums/bools/small ints) — never an image,
+    # never the engine's observation text, never a raw IP, never a score. D7/D14 are NOT
+    # endpoints: they are query-time cohorts derived from users/scans.created_at by an
+    # analyst, so nothing here computes or stores a retention window.
+
+    @app.post("/api/feedback", dependencies=[Depends(enforce_write_rate_limit)])
+    async def submit_feedback(
+        body: FeedbackRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Persist felt-accuracy feedback on a scan the caller owns (C1, single txn).
+
+        Device-scoped: the scan must belong to the caller (else 404). C1: felt_score_ok and
+        felt_obs_ok are stored as TWO SEPARATE booleans and never collapsed; either may be
+        omitted (partial feedback). C5: feedback lives on the Scan row, so re-submitting
+        UPDATES it rather than double-counting (idempotent per scan). The analytics event
+        fires only when felt_obs_ok (the primary gate signal) is provided. A5: the event's
+        meta carries only the two booleans — no observation text, no score, no image.
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None:
+            raise HTTPException(status_code=404, detail={"error": "scan_not_found"})
+
+        scan_row = session.scalar(
+            select(Scan).where(Scan.id == body.scan_id, Scan.user_id == user.id)
+        )
+        if scan_row is None:
+            raise HTTPException(status_code=404, detail={"error": "scan_not_found"})
+
+        # C5: the felt_obs_ok gate signal must count ONCE per scan — capture whether it was
+        # still unset BEFORE this write, so a user re-submitting / flipping the answer can't
+        # append extra feedback_submitted rows and self-inflate the gate-(c) metric.
+        obs_first_time = scan_row.felt_obs_ok is None and body.felt_obs_ok is not None
+
+        # C1: keep the two booleans SEPARATE. A None leaves the existing value untouched so a
+        # second partial submit doesn't clobber an earlier answer (idempotent per scan, C5).
+        if body.felt_score_ok is not None:
+            scan_row.felt_score_ok = body.felt_score_ok
+        if body.felt_obs_ok is not None:
+            scan_row.felt_obs_ok = body.felt_obs_ok
+
+        # Emit the feedback event ONLY on the first time the PRIMARY gate signal (felt_obs_ok)
+        # is set for this scan; a score-only submit is C5-polluted ("score 불만") and a resubmit
+        # must not double-count (gate-(c) integrity).
+        if obs_first_time:
+            log_event(
+                session,
+                event_type="feedback_submitted",
+                user_id=user.id,
+                scan_id=scan_row.id,
+                meta={
+                    "felt_score_ok": body.felt_score_ok,
+                    "felt_obs_ok": body.felt_obs_ok,
+                },
+            )
+
+        session.commit()
+        return JSONResponse(
+            content={
+                "scan_id": scan_row.id,
+                "felt_score_ok": scan_row.felt_score_ok,
+                "felt_obs_ok": scan_row.felt_obs_ok,
+            }
+        )
+
+    @app.post(
+        "/api/quest/{quest_id}/guide-viewed",
+        dependencies=[Depends(enforce_write_rate_limit)],
+    )
+    async def mark_guide_viewed(
+        quest_id: str,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Stamp the first view of a quest's inline how-to guide (gate ④, single txn).
+
+        Device-scoped: the quest must belong to the caller (else 404). Idempotent — first
+        view wins: a second call does NOT move guide_viewed_at, so "guide-viewed users vs
+        not" stays a clean cohort split. The analytics event fires only on the FIRST view.
+        A5: only the opaque quest id + axis enum is logged — no content.
+        """
+        quest = session.scalar(
+            select(Quest)
+            .join(User, Quest.user_id == User.id)
+            .where(Quest.id == quest_id, User.device_id == device_id)
+        )
+        if quest is None:
+            raise HTTPException(status_code=404, detail={"error": "quest_not_found"})
+
+        if quest.guide_viewed_at is None:
+            quest.guide_viewed_at = utcnow()
+            axis = session.get(Axis, quest.axis_id)
+            log_event(
+                session,
+                event_type="guide_viewed",
+                user_id=quest.user_id,
+                quest_id=quest.id,
+                axis=axis.code if axis is not None else None,
+            )
+            session.commit()
+        return JSONResponse(content={"guide_viewed": True})
+
+    @app.post("/api/nps", dependencies=[Depends(enforce_write_rate_limit)])
+    async def submit_nps(
+        body: NpsRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """Capture the D7 "재미있다" rating (M1, single txn). Capture only — the dashboard
+        is analyst-side and out of scope.
+
+        Device-scoped. The rating is bounded to 0–10 (out-of-range -> 400) so no free-form
+        value lands in the log. A5: meta carries only the small-int rating — no PII, no text.
+
+        Unlike onboarding, NPS does NOT mint a user: an unknown device is rejected (404). This
+        stops a rotating X-Device-Id from creating throwaway users + ballot-stuffing the M1
+        gate-③ metric (a real respondent already has a session/scan).
+        """
+        if body.rating < _NPS_MIN or body.rating > _NPS_MAX:
+            return JSONResponse(status_code=400, content={"error": "rating_out_of_range"})
+
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None:
+            raise HTTPException(status_code=404, detail={"error": "session_not_found"})
+        log_event(
+            session,
+            event_type="nps_submitted",
+            user_id=user.id,
+            meta={"rating": body.rating},
+        )
+        session.commit()
+        return JSONResponse(content={"ok": True})
+
+    return app
+
+
+app = create_app()

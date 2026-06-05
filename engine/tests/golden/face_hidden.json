@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "note": "Face-rejection shape: is_face_visible=false. Mirrors what the model returns for scan_inputs/'정면, 얼굴 가림.jpg' (face occluded). Scores are still schema-valid integers; the service branches on is_face_visible, not on the scores. NO image bytes stored (A5).",
+    "input_basename": "정면, 얼굴 가림.jpg"
+  },
+  "is_face_visible": false,
+  "lighting_note": "",
+  "partial_occlusion": "손/물건으로 얼굴 중앙이 가려져 눈썹·피부 축 모두 평가 불가합니다.",
+  "eyebrow": {
+    "score": 0,
+    "observations": "눈썹 영역이 가려져 평가할 수 없습니다.",
+    "quest": "눈썹이 보이도록 정면에서 다시 촬영해 주세요."
+  },
+  "skin": {
+    "score": 0,
+    "observations": "피부면과 면도/수염 상태 모두 가림으로 인해 확인할 수 없습니다.",
+    "quest": "얼굴 전체가 보이도록 다시 촬영해 주세요."
+  },
+  "overall_note": "얼굴이 충분히 보이지 않아 재촬영이 필요합니다."
+}

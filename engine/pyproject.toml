@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "newlook-engine"
+version = "0.1.0"
+description = "NewLook groomedness analysis engine (eyebrow + skin)"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+markers = [
+    "live: hits the real vision API and burns free-tier quota; skipped unless NEWLOOK_RUN_LIVE=1 and a key is present.",
+]

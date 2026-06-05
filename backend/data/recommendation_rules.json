@@ -1,0 +1,31 @@
+{
+  "version": "v0.1.0",
+  "_doc": "Deterministic (axis, band) -> category mapping + observation keyword boosts. B2: externalized so adding axes needs no code change. No LLM, no ad weight (#5). 'base' is the graceful fallback used when no signals/keywords are present. NOTE: the curated catalog (seed.py, from '확정카탈로그') stocks no 'oil_control' product on purpose (5 skin categories scoped); the oil_control boost therefore promotes an empty category and falls through to base (cleanser/soothing/sunscreen) — the safe beginner default. Revisit if a sebum SKU is added.",
+  "bands": ["start", "ongoing", "well_groomed"],
+  "axes": {
+    "skin": {
+      "base": {
+        "start": ["soothing", "gentle_cleanser"],
+        "ongoing": ["soothing", "sunscreen"],
+        "well_groomed": ["sunscreen"]
+      },
+      "keyword_boosts": [
+        { "match": ["붉", "redness", "red"], "category": "soothing" },
+        { "match": ["트러블", "여드름", "blemish", "acne", "spot"], "category": "spot_bha" },
+        { "match": ["유분", "기름", "oily", "oil", "번들"], "category": "oil_control" },
+        { "match": ["건조", "각질", "dry", "flaky"], "category": "moisturizer" }
+      ]
+    },
+    "eyebrow": {
+      "base": {
+        "start": ["trimmer"],
+        "ongoing": ["trimmer"],
+        "well_groomed": ["trimmer"]
+      },
+      "keyword_boosts": [
+        { "match": ["잡털", "stray", "라인 밖", "outside"], "category": "trimmer" },
+        { "match": ["미간", "between", "unibrow", "monobrow"], "category": "trimmer" }
+      ]
+    }
+  }
+}

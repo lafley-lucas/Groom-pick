@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "note": "Golden response shape captured from live Gemini (gemini-2.5-flash-lite) for scan_inputs/20260528_181841.jpg under v2.2.0. Source: scan_outputs/a2_photo2_v220.csv (N=10, spread=0). NO image bytes/base64 are stored here (A5) — only the model's text output. Observations hand-checked free of attractiveness/bone-structure/derogatory wording.",
+    "input_basename": "20260528_181841.jpg",
+    "source_csv": "scan_outputs/a2_photo2_v220.csv"
+  },
+  "is_face_visible": true,
+  "lighting_note": "The lighting creates some highlights on the forehead and nose, but the underlying skin texture appears relatively clear.",
+  "partial_occlusion": "",
+  "eyebrow": {
+    "score": 70,
+    "observations": "눈썹 형태가 일정하고 좌우 대칭이 양호하며 미간 잡털이 정돈된 편입니다.",
+    "quest": "눈썹 아래 라인의 잔털만 살짝 정리하면 결이 더 깔끔해집니다."
+  },
+  "skin": {
+    "score": 65,
+    "observations": "피부면은 결이 비교적 깨끗하고 붉은기가 적습니다. 면도/수염 상태는 입가와 인중이 매끈하게 면도되어 깨끗합니다.",
+    "quest": "세안 후 보습을 챙기면 조명 하이라이트와 무관하게 결이 안정됩니다."
+  },
+  "overall_note": "관리 중 단계이며 작은 루틴만 더해도 점수를 가산형으로 올릴 수 있습니다."
+}

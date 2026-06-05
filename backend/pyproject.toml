@@ -1,0 +1,8 @@
+# Backend tooling config. Dependencies are pinned in requirements.txt (with the
+# engine as an editable local path); this file only configures pytest.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# Mock vision client is forced in tests/conftest.py (set before engine import),
+# so every test runs with ZERO network / no API key.

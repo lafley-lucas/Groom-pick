@@ -1,0 +1,10 @@
+{
+  "version": "v0.1.0",
+  "_doc": "F4.5 routing table: the user's Q1 grooming-concern token -> the FIRST-quest axis. Deterministic, O(1), NO LLM (B2). Keys are the REAL Intake.q1_concern enum tokens (intake.py Q1_CONCERNS = skin|eyebrow|sideburn_shave|unsure), NOT the Korean labels from the spec. #3: a concern is about a GROOMING habit ('what bothers you'), never innate bone structure. The JSON is advisory only: quest_gen applies a final validated-axis allow-list so an axis that is LOCKED / not is_validated can NEVER become a quest (gate ①). When the sideburn/shave axis ships (6/11) and Axis.is_validated flips true, change its 'axis' from LOCKED to 'shave' (F4.4 step ③). NOTE: sideburn_shave 'fallback' is eyebrow (NOT the spec F4.5 literal 'skin') to stay consistent with intake.py infer_axis (the documented eyebrow safety net + its eyebrow_safety_net bridge copy) and the quick-win first-quest philosophy; F4.2 §3 explicitly allows 'skin or eyebrow' for this interim fallback.",
+  "concerns": {
+    "skin": { "axis": "skin", "track": "tracking", "offer_quick_win": "eyebrow" },
+    "eyebrow": { "axis": "eyebrow", "track": "instant" },
+    "sideburn_shave": { "axis": "LOCKED", "fallback": "eyebrow", "locked_card": "shave", "launch_date": "2026-06-11" },
+    "unsure": { "axis": "eyebrow", "track": "instant", "note": "default = fastest first win (eyebrow safety net)" }
+  }
+}

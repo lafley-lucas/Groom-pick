@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NewLook Engine — 검증 하니스</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --fg: #2c2a26;
+    --muted: #7a756d;
+    --card: #ffffff;
+    --border: #e7e3da;
+    --warning: #d8743a;
+    --amber: #e0a52e;
+    --teal: #1d9e75;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+    background: var(--bg); color: var(--fg); line-height: 1.55;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  .uploader { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .uploader input[type=file] { display: none; }
+  .btn {
+    background: var(--fg); color: #fff; border: 0; padding: 12px 22px; border-radius: 8px;
+    cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.secondary { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+  .preview {
+    max-width: 100%; max-height: 320px; border-radius: 8px; display: none;
+    margin-top: 8px;
+  }
+  .status { color: var(--muted); font-size: 13px; min-height: 18px; }
+  .axis { display: flex; gap: 16px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); }
+  .axis:first-of-type { border-top: 0; }
+  .axis-name { flex-shrink: 0; width: 64px; font-weight: 600; }
+  .axis-score { font-size: 28px; font-weight: 700; min-width: 60px; }
+  .axis-body { flex: 1; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; margin-left: 8px; vertical-align: middle; }
+  .badge.start { background: #fbe1cf; color: var(--warning); }
+  .badge.ongoing { background: #faecc6; color: var(--amber); }
+  .badge.well_groomed { background: #cdebde; color: var(--teal); }
+  .observations { margin: 4px 0; }
+  .quest { color: var(--muted); font-size: 13px; }
+  .notes { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .feedback-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+  .feedback-row .label { flex: 1; font-size: 14px; }
+  .yn { display: flex; gap: 6px; }
+  .yn button {
+    border: 1px solid var(--border); background: #fff; color: var(--fg);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .yn button.on { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .error { color: #c4423a; font-size: 13px; white-space: pre-wrap; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre { background: #f0ede5; padding: 12px; border-radius: 8px; font-size: 12px; overflow: auto; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>NewLook 엔진 v2 — 검증 하니스</h1>
+  <p class="subtitle">셀카를 올리고 눈썹·피부 관리 상태 진단을 받아보세요. 외모/매력 평가가 아니라 관리 상태(가산형)만 측정합니다.</p>
+
+  <div class="card uploader">
+    <input id="file" type="file" accept="image/jpeg,image/png,image/webp" />
+    <button class="btn" id="pickBtn" type="button">사진 선택</button>
+    <img id="preview" class="preview" alt="" />
+    <button class="btn" id="scanBtn" type="button" disabled>분석하기</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card" id="result" style="display:none;">
+    <div class="axis" id="eyebrow-axis"></div>
+    <div class="axis" id="skin-axis"></div>
+    <div class="notes" id="overall-note"></div>
+    <div class="notes" id="advisory"></div>
+
+    <div class="notes">
+      <strong>이 진단, 내가 느끼기에는?</strong>
+      <div class="feedback-row">
+        <div class="label">점수가 내 체감과 맞나요?</div>
+        <div class="yn">
+          <button data-felt="score" data-val="true">예</button>
+          <button data-felt="score" data-val="false">아니오</button>
+        </div>
+      </div>
+      <div class="feedback-row">
+        <div class="label">관찰 텍스트가 맞나요?</div>
+        <div class="yn">
+          <button data-felt="obs" data-val="true">예</button>
+          <button data-felt="obs" data-val="false">아니오</button>
+        </div>
+      </div>
+      <div class="meta" id="feedback-status"></div>
+    </div>
+
+    <details>
+      <summary>원시 응답 (디버깅용)</summary>
+      <pre id="raw"></pre>
+    </details>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let currentScan = null;
+let feedback = { felt_score_ok: null, felt_obs_ok: null };
+
+function bandFor(score) {
+  if (score <= 54) return { key: 'start', label: '관리 시작 단계' };
+  if (score <= 74) return { key: 'ongoing', label: '관리 중' };
+  return { key: 'well_groomed', label: '잘 관리됨' };
+}
+
+function renderAxis(elId, axisName, axisData) {
+  const band = bandFor(axisData.score);
+  const el = $(elId);
+  el.innerHTML = `
+    <div class="axis-name">${axisName}</div>
+    <div class="axis-score">${axisData.score}</div>
+    <div class="axis-body">
+      <span class="badge ${band.key}">${band.label}</span>
+      <p class="observations">${axisData.observations || ''}</p>
+      <p class="quest">→ ${axisData.quest || ''}</p>
+    </div>
+  `;
+}
+
+$('pickBtn').addEventListener('click', () => $('file').click());
+
+$('file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('preview').src = reader.result;
+    $('preview').style.display = 'block';
+    $('preview').dataset.b64 = reader.result.split(',')[1];
+    $('preview').dataset.mediaType = file.type;
+    $('scanBtn').disabled = false;
+    $('status').textContent = `${(file.size / 1024).toFixed(0)} KB · ${file.type}`;
+  };
+  reader.readAsDataURL(file);
+});
+
+$('scanBtn').addEventListener('click', async () => {
+  const b64 = $('preview').dataset.b64;
+  const mediaType = $('preview').dataset.mediaType;
+  if (!b64) return;
+
+  $('scanBtn').disabled = true;
+  $('status').textContent = '분석 중...';
+  $('result').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: b64, media_type: mediaType }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      $('status').innerHTML = `<span class="error">에러: ${JSON.stringify(data.detail)}</span>`;
+      $('scanBtn').disabled = false;
+      return;
+    }
+
+    currentScan = data;
+    feedback = { felt_score_ok: null, felt_obs_ok: null };
+    document.querySelectorAll('.yn button').forEach(b => b.classList.remove('on'));
+    $('feedback-status').textContent = '';
+
+    const r = data.result;
+    if (!r.is_face_visible) {
+      $('status').innerHTML = '<span class="error">얼굴이 정면으로 충분히 보이지 않습니다. 재촬영해 주세요.</span>';
+      $('scanBtn').disabled = false;
+      return;
+    }
+
+    renderAxis('eyebrow-axis', '눈썹', r.eyebrow);
+    renderAxis('skin-axis', '피부', r.skin);
+    $('overall-note').textContent = r.overall_note || '';
+
+    const adv = [];
+    if (r.lighting_note) adv.push(`💡 ${r.lighting_note}`);
+    if (r.partial_occlusion) adv.push(`🚧 ${r.partial_occlusion}`);
+    $('advisory').textContent = adv.join(' · ');
+    $('advisory').style.display = adv.length ? 'block' : 'none';
+
+    $('raw').textContent = JSON.stringify(data, null, 2);
+    $('result').style.display = 'block';
+    $('status').textContent = `완료 · 종합 ${data.overall_score}점 · prompt ${data.prompt_version}`;
+  } catch (err) {
+    $('status').innerHTML = `<span class="error">네트워크 에러: ${err.message}</span>`;
+  } finally {
+    $('scanBtn').disabled = false;
+  }
+});
+
+document.querySelectorAll('.yn button').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!currentScan) return;
+    const key = btn.dataset.felt === 'score' ? 'felt_score_ok' : 'felt_obs_ok';
+    const val = btn.dataset.val === 'true';
+    feedback[key] = val;
+
+    document.querySelectorAll(`.yn button[data-felt="${btn.dataset.felt}"]`).forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+
+    await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scan_id: currentScan.scan_id,
+        prompt_version: currentScan.prompt_version,
+        overall_score: currentScan.overall_score,
+        ...feedback,
+      }),
+    });
+    $('feedback-status').textContent = '피드백 기록됨.';
+  });
+});
+</script>
+</body>
+</html>

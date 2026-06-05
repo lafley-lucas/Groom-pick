@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "note": "Partial-occlusion shape: face visible but a region cropped/too close (scan_inputs/'매우 근접.jpg'). is_face_visible may be true while partial_occlusion is populated and the affected axis is noted. Verifies partial_occlusion survives parsing. NO image bytes stored (A5).",
+    "input_basename": "매우 근접.jpg"
+  },
+  "is_face_visible": true,
+  "lighting_note": "",
+  "partial_occlusion": "프레임이 매우 근접하여 눈썹 상단 일부가 잘렸습니다. eyebrow 축은 보이는 범위만으로 평가했습니다.",
+  "eyebrow": {
+    "score": 60,
+    "observations": "보이는 눈썹 라인은 정돈된 편이나 상단 일부가 프레임 밖이라 부분적으로만 확인되었습니다.",
+    "quest": "조금 더 거리를 두고 촬영하면 눈썹 전체를 평가할 수 있어요."
+  },
+  "skin": {
+    "score": 62,
+    "observations": "보이는 피부면은 톤이 균일합니다. 면도/수염 상태는 입가가 깨끗하게 정돈되어 있습니다.",
+    "quest": "T존 유분이 신경 쓰이면 가벼운 토너로 마무리해 보세요."
+  },
+  "overall_note": "근접 촬영으로 일부가 잘렸지만 보이는 범위는 관리 중 단계입니다."
+}

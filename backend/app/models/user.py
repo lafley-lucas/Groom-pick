@@ -1,0 +1,101 @@
+"""User + Intake (§8).
+
+User identity is an anonymous device/session id (no auth, no age gate in v0 — see
+project decision #2). `device_id` is a *separate* indexed identifier, NOT the PK, so a
+real account can be linked later without rewriting foreign keys. `age` exists as a
+nullable, currently-unused slot only (no age logic is built on it).
+
+Progress fields (level / total_xp / total_score / streak_days) are the C3 state that
+the ProgressService mutates inside a single transaction with optimistic locking; the
+`version_id` column powers that lock (SQLAlchemy version_id_col).
+
+XP/level are ACTION progress (fast, user-controlled); total_score mirrors the slow,
+honest engine score. They are deliberately separate (PRD §6 game architecture).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+from app.models._mixins import PkMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.progress import RoutineCheckin
+    from app.models.quest import Quest
+    from app.models.rewards import AwardedReward, CollectionCard
+    from app.models.scan import Scan
+    from app.models.share import ShareCard
+
+# Stored as plain strings (portable) + validated in app code rather than DB enum types.
+ENTRY_MODES = ("unsure", "browse")  # §9.3 S-Mode
+ENTRY_PATHS = ("selfie", "intake")  # v0.4 §9-A two paths converging
+
+
+class User(PkMixin, TimestampMixin, Base):
+    __tablename__ = "users"
+
+    # Anonymous session/device identity. Unique + indexed; PK stays opaque so future
+    # account-linking just attaches another identity to this same row.
+    device_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+
+    entry_mode: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    entry_path: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+
+    # Unused nullable slot (decision #2: NO age logic / no age verification in v0).
+    age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+    # --- C3 progress state (mutated only via ProgressService, single txn) ---
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    total_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    streak_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_scan_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Most recent check-in date (used to compute streak continuity, C3).
+    last_checkin_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    # Optimistic-lock token. Bumped automatically on every flush by SQLAlchemy.
+    version_id: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version_id}
+
+    intakes: Mapped[list["Intake"]] = relationship(back_populates="user")
+    scans: Mapped[list["Scan"]] = relationship(back_populates="user")
+    quests: Mapped[list["Quest"]] = relationship(back_populates="user")
+    checkins: Mapped[list["RoutineCheckin"]] = relationship(back_populates="user")
+    collection_cards: Mapped[list["CollectionCard"]] = relationship(back_populates="user")
+    awarded_rewards: Mapped[list["AwardedReward"]] = relationship(back_populates="user")
+    share_cards: Mapped[list["ShareCard"]] = relationship(back_populates="user")
+
+
+class Intake(PkMixin, TimestampMixin, Base):
+    """3-question questionnaire path (v0.4 §9-A). The 'bridge to the selfie', not a
+    destination: `converted_to_selfie` records whether the user joined the engine loop.
+    Has NO score (intake only infers a starting axis).
+    """
+
+    __tablename__ = "intakes"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+    # 3 questions max (PRD: more than 3 is itself decision burden).
+    q1_concern: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    q2_routine: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    q3_time: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
+    # Safety net: "don't know" routes to eyebrow (fastest instant win).
+    inferred_axis: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    # Did the questionnaire user cross the bridge into the selfie loop? (gate ②)
+    converted_to_selfie: Mapped[bool] = mapped_column(default=False, nullable=False)
+
+    user: Mapped["User"] = relationship(back_populates="intakes")

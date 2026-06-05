@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Env files (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+uvicorn.out
+uvicorn.err
+
+# Test artifacts
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+
+# Local scan artifacts (NEVER commit user images)
+scan_inputs/
+scan_outputs/
+*.jpg
+*.jpeg
+*.png
+*.webp
+!static/sample/*.jpg
+!static/sample/*.png
+!static/sample/*.webp

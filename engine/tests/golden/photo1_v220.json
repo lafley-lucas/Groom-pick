@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "note": "Golden response shape captured from live Gemini (gemini-2.5-flash-lite) for scan_inputs/20260528_181829.jpg under v2.2.0. Source: scan_outputs/a2_photo1_v220.csv (N=10, spread=0). NO image bytes/base64 are stored here (A5) — only the model's text output. The observations text mirrors the live skin (a)+(b) shape and is hand-checked free of attractiveness/bone-structure/derogatory wording.",
+    "input_basename": "20260528_181829.jpg",
+    "source_csv": "scan_outputs/a2_photo1_v220.csv"
+  },
+  "is_face_visible": true,
+  "lighting_note": "강한 조명으로 인해 이마와 코에 하이라이트가 보이지만, 실제 유분으로 판단되지 않습니다.",
+  "partial_occlusion": "",
+  "eyebrow": {
+    "score": 70,
+    "observations": "눈썹 라인이 비교적 일정하고 좌우 대칭이 양호하며 외곽 잡털이 적은 편입니다.",
+    "quest": "미간 사이 잔털 한두 개만 정리하면 더 또렷한 인상을 줄 수 있어요."
+  },
+  "skin": {
+    "score": 65,
+    "observations": "피부면은 톤이 균일하고 트러블이 적습니다. 면도/수염 상태는 인중과 입가가 깔끔하게 정돈되어 있습니다.",
+    "quest": "주 2~3회 보습 토너로 T존 수분을 보충하면 결이 더 매끄러워집니다."
+  },
+  "overall_note": "현재 관리 중 단계로, 두 축 모두 가산형으로 충분히 끌어올릴 수 있습니다."
+}
