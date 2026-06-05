@@ -53,8 +53,8 @@ describe("ShareCard screen", () => {
   it("renders band-label transitions + the growth-journey level (M5/§6.3)", async () => {
     mockGetShareCard.mockResolvedValue({ card: CARD });
     renderAt("/share?token=valid.sig");
-    // the up-transition is shown as band labels (시작 단계 → 관리 중)…
-    expect(await screen.findByText(/시작 단계 → 관리 중/)).toBeTruthy();
+    // 2밴드(핸드오프 §7): start·ongoing 모두 "관리 필요" — 개선 축은 방향 표시(올라감)로 전달(M5: 숫자 없음).
+    expect(await screen.findByText(copy.rescanValid.dir.up)).toBeTruthy();
     // …and the growth-journey stage name. (The payload type carries NO score field at all,
     // so an absolute groomed-state number is structurally impossible to leak here — §6.3.)
     expect(screen.getByText(/관리 적응 중/)).toBeTruthy();

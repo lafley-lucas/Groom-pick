@@ -119,8 +119,8 @@ describe("result screen branching (server-authoritative)", () => {
     );
     // celebration present on a real improvement
     expect(screen.getByText(copy.rescanValid.celebrate)).toBeInTheDocument();
-    // band-label transition rendered (start -> ongoing)
-    expect(screen.getByText(/시작 단계 → 관리 중/)).toBeInTheDocument();
+    // 2밴드(핸드오프 §7): start·ongoing 모두 "관리 필요"라 라벨은 동일 — 개선은 방향 표시(올라감)로 전달.
+    expect(screen.getByText(copy.rescanValid.dir.up)).toBeInTheDocument();
     // the steady "유지" note must NOT show when something improved
     expect(screen.queryByText(copy.rescanValid.steadyNote)).not.toBeInTheDocument();
   });

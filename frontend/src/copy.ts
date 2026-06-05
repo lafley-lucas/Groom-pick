@@ -179,10 +179,11 @@ export const copy = {
   //     bone-structure/feature mention (#3), additive & non-blaming (#4), no "diagnosis"
   //     wording (#8). Bands are STAGES, not grades. Absolute score is never headlined (M5).
   bandLabel: {
-    // Groomed-state STAGES (additive), never grades. Keyed by the engine band key.
-    start: "시작 단계",
-    ongoing: "관리 중",
-    well_groomed: "잘 관리된 상태",
+    // 그룸픽 2밴드 (핸드오프 §7): start·ongoing → "관리 필요", well_groomed → "관리 됨".
+    // 빨강/비난 금지(#4) — "관리 필요"는 경고가 아니라 "다음 단계가 있다"는 긍정 프레임.
+    start: "관리 필요",
+    ongoing: "관리 필요",
+    well_groomed: "관리 됨",
   },
 
   resultCommon: {
