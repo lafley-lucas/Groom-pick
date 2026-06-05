@@ -13,7 +13,7 @@
 // do not over-claim. If the detector isn't ready we skip it and let the server judge.
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { classifyError, postScan, type ScanErrorKind } from "../api";
+import { classifyError, postScan, type ScanErrorKind, type TroubleLevel } from "../api";
 import { useFaceLandmarker } from "../camera/useFaceLandmarker";
 import { copy } from "../copy";
 import { processSelfieBase64, processSelfieFile } from "../imageGuard";
@@ -34,7 +34,12 @@ export default function Capture() {
   // F4: the intake path forwards its intake id here via router state. The selfie-only path
   // arrives with no state -> intakeId stays undefined and the scan routes the default (eyebrow)
   // first quest, exactly as before. Read once; it's stable for this screen.
-  const intakeId = (location.state as { intakeId?: string } | null)?.intakeId;
+  const navState = location.state as
+    | { intakeId?: string; troubleSelfReport?: TroubleLevel }
+    | null;
+  const intakeId = navState?.intakeId;
+  // v2.1 §5.5: 피부 트랙이면 직전 /trouble 화면이 자가보고를 state로 넘긴다(이미지 아님 → #9 안전).
+  const troubleSelfReport = navState?.troubleSelfReport;
   const { status: detectorStatus, countFaces } = useFaceLandmarker();
 
   function resetNotices() {
@@ -77,6 +82,7 @@ export default function Capture() {
       const scan = await postScan(base64, mediaType, {
         signal: controller.signal,
         ...(intakeId ? { intakeId } : {}),
+        ...(troubleSelfReport ? { troubleSelfReport } : {}),
       });
       // The SERVER's branch is authoritative; /result renders whichever screen it names.
       navigate("/result", { state: { scan } });

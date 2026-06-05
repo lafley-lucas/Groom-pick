@@ -67,6 +67,9 @@ class Scan(PkMixin, TimestampMixin, Base):
     felt_score_ok: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     felt_obs_ok: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
 
+    # v2.1 §5.5: 트러블 자가보고(none|mild|severe) — 요청에서 옴(엔진 미전달). 관측성·재질문 방지.
+    trouble_self_report: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+
     user: Mapped["User"] = relationship(back_populates="scans")
     quests: Mapped[list["Quest"]] = relationship(back_populates="scan")
 

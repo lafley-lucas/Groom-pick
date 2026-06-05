@@ -49,8 +49,8 @@ def client():
 # --- map_skin_steps STUB (계약 고정) -------------------------------------
 
 
-def test_map_skin_steps_five_steps_in_canonical_order():
-    plan = map_skin_steps(50, "", lighting_ok=True)
+def test_mild_has_all_five_steps_in_canonical_order():
+    plan = map_skin_steps(50, "mild")
     assert isinstance(plan, SkinPlan)
     assert [s.category for s in plan.steps] == list(SKIN_CATEGORIES)
     assert [s.order for s in plan.steps] == [1, 2, 3, 4, 5]
@@ -58,24 +58,40 @@ def test_map_skin_steps_five_steps_in_canonical_order():
     assert all(s.state in ("recommend", "owned", "medical") for s in plan.steps)
 
 
+def test_trouble_none_skips_spot_bha_and_renumbers():
+    plan = map_skin_steps(50, "none")
+    cats = [s.category for s in plan.steps]
+    assert "spot_bha" not in cats  # §2.1: none -> spot 단계 자체를 뺀다
+    assert cats == ["cleansing", "soothing", "moisture", "suncream"]
+    assert [s.order for s in plan.steps] == [1, 2, 3, 4]  # 순차 재번호(빈 슬롯 없음)
+    assert plan.medical_routing is False
+
+
+def test_trouble_mild_recommends_spot_bha():
+    plan = map_skin_steps(50, "mild")
+    state = {s.category: s.state for s in plan.steps}
+    assert state["spot_bha"] == "recommend"
+    assert plan.medical_routing is False
+
+
+def test_trouble_severe_routes_spot_to_medical():
+    plan = map_skin_steps(40, "severe")
+    state = {s.category: s.state for s in plan.steps}
+    assert state["spot_bha"] == "medical"
+    assert plan.medical_routing is True
+
+
 def test_owned_categories_render_as_owned_state():
-    plan = map_skin_steps(50, "", lighting_ok=True, owned_categories=["cleansing", "moisture"])
+    plan = map_skin_steps(50, "mild", owned_categories=["cleansing", "moisture"])
     state = {s.category: s.state for s in plan.steps}
     assert state["cleansing"] == "owned"
     assert state["moisture"] == "owned"
     assert state["soothing"] == "recommend"
 
 
-def test_severe_trouble_routes_spot_to_medical():
-    plan = map_skin_steps(40, "심한 트러블이 보여요", lighting_ok=True)
-    state = {s.category: s.state for s in plan.steps}
-    assert state["spot_bha"] == "medical"
-    assert plan.medical_routing is True
-
-
 def test_band_threshold_two_bands():
-    assert map_skin_steps(80, "", lighting_ok=True).band == "관리 됨"
-    assert map_skin_steps(40, "", lighting_ok=True).band == "관리 필요"
+    assert map_skin_steps(80, "none").band == "관리 됨"
+    assert map_skin_steps(40, "none").band == "관리 필요"
 
 
 # --- /api/skin-routine (루틴 머지 저장/조회) -----------------------------

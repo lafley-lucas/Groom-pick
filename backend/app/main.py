@@ -135,6 +135,9 @@ class ScanRequest(BaseModel):
     image: str = Field(min_length=1, description="base64-encoded selfie, no data: prefix")
     media_type: str = Field(description="image/jpeg | image/png | image/webp")
     intake_id: Optional[str] = Field(default=None, description="optional originating intake")
+    # v2.1 §5.5: 트러블 자가보고(none|mild|severe). 엔진(analyze_selfie)엔 전달 안 됨 — 서버
+    # map_skin_steps 입력 + 관측성 영속에만 쓰인다(진단 아님, 유저 본인 선택 → #8 우회).
+    trouble_self_report: Optional[Literal["none", "mild", "severe"]] = Field(default=None)
 
 
 # --- Onboarding schemas (STAGE 2 step ③, §9-A). All enums are server-side whitelists;
@@ -385,13 +388,15 @@ def _resolve_product_card(session: Session, product_id: Optional[str]) -> Option
     return _product_card(p) if p is not None else None
 
 
-def _skin_plan_payload(session: Session, plan: SkinPlan) -> dict:
+def _skin_plan_payload(session: Session, plan: SkinPlan, observations: str = "") -> dict:
     """SkinPlan → 결과 화면 §7 직렬화. 제품은 카드로 해석(없으면 null/[]).
 
-    절대점수 비노출(M5): band 라벨만, 숫자 없음. state별(recommend/owned/medical) 렌더는 프론트(§5.3).
+    observations는 엔진이 본 것(표시 전용, §5.1 — 매핑 로직엔 미사용). 절대점수 비노출(M5):
+    band 라벨만, 숫자 없음. state별(recommend/owned/medical) 렌더는 프론트(§5.3).
     """
     return {
         "band": plan.band,
+        "observations": observations,
         "medical_routing": plan.medical_routing,
         "steps": [
             {
@@ -755,6 +760,9 @@ def create_app() -> FastAPI:
             result=result,
             prompt_version=outcome.prompt_version,
         )
+        # v2.1 §5.5: 트러블 자가보고를 같은 트랜잭션(C3)에 영속(관측성·재방문 재질문 방지).
+        # 요청에서 온 값이며 엔진엔 전달되지 않는다. 이미지/점수 불변식과 무관.
+        scan_row.trouble_self_report = req.trouble_self_report
 
         decision = decide_branch(
             result, is_first_scan=is_first_scan, prev_scan=prev_scan
@@ -826,13 +834,16 @@ def create_app() -> FastAPI:
         # Phase 3: 피부 B-full 플랜 (face-visible일 때만). map_skin_steps 본체는 mj 영역(현재 STUB).
         # 절대점수 비노출(M5) — band 라벨 + state만 직렬화, 숫자 없음. 엔진/스캔 seam 무수정.
         if result.is_face_visible:
+            # v2.1: 트러블은 자가보고(요청)로만 분기. 엔진 obs는 표시용으로만 payload에 실림.
+            trouble_level = req.trouble_self_report or "none"
             skin_plan = map_skin_steps(
                 result.skin.score,
-                result.skin.observations or "",
-                lighting_ok=not bool(result.lighting_note),
+                trouble_level,
                 owned_categories=get_owned_categories(user),
             )
-            payload["skin"] = _skin_plan_payload(session, skin_plan)
+            payload["skin"] = _skin_plan_payload(
+                session, skin_plan, observations=result.skin.observations or ""
+            )
         # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
         # server-side (POST /api/share re-checks ownership). It carries no image/PII.
         payload["scan_id"] = scan_row.id

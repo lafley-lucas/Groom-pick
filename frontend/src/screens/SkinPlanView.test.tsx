@@ -20,6 +20,7 @@ import SkinPlanView from "./SkinPlanView";
 function plan(): SkinPlan {
   return {
     band: "관리 필요",
+    observations: "전반적으로 균일한 편이에요.",
     medical_routing: false,
     steps: [
       {

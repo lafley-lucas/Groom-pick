@@ -159,7 +159,12 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
       <div style={{ marginBottom: 6 }}>
         <BandChip band={plan.band} />
       </div>
-      <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", margin: "0 0 14px" }}>
+      {plan.observations && (
+        <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", lineHeight: 1.6, margin: "0 0 10px" }}>
+          {plan.observations}
+        </p>
+      )}
+      <p style={{ fontSize: 13, color: "var(--nl-text-muted)", margin: "0 0 14px" }}>
         위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.
       </p>
 

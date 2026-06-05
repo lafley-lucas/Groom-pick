@@ -109,9 +109,13 @@ export interface SkinStep {
 
 export interface SkinPlan {
   band: string; // "관리 필요" | "관리 됨"
+  observations: string; // 엔진이 본 것 — 표시 전용(매핑 로직 미사용, §5.1). 절대점수 없음(M5).
   medical_routing: boolean;
   steps: SkinStep[];
 }
+
+// 트러블 자가보고(§5.5) — 진단 아님, 유저 본인 선택.
+export type TroubleLevel = "none" | "mild" | "severe";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -190,16 +194,18 @@ export function postConvert(intakeId: string): Promise<{ id: string; converted_t
 export function postScan(
   base64: string,
   mediaType: string,
-  opts?: { intakeId?: string; signal?: AbortSignal },
+  opts?: { intakeId?: string; troubleSelfReport?: TroubleLevel; signal?: AbortSignal },
 ): Promise<ScanResponse> {
   // #9/A5: the base64 lives in the request body only; it is never logged here, and the
   // thrown error in postJson carries only the HTTP status + path (never the body).
+  // trouble_self_report(§5.5)는 자가보고 — 엔진엔 안 가고 서버 map_skin_steps 입력으로만 쓰임.
   return postJson<ScanResponse>(
     "/api/scan",
     {
       image: base64,
       media_type: mediaType,
       ...(opts?.intakeId ? { intake_id: opts.intakeId } : {}),
+      ...(opts?.troubleSelfReport ? { trouble_self_report: opts.troubleSelfReport } : {}),
     },
     opts?.signal,
   );

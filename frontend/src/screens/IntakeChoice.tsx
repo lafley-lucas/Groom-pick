@@ -31,7 +31,9 @@ export default function IntakeChoice() {
         /* non-blocking */
       }
     }
-    nav("/capture", id ? { state: { intakeId: id } } : undefined);
+    const opts = id ? { state: { intakeId: id } } : undefined;
+    // 피부 축은 셀카 직전에 트러블 자가보고(§5.5, CP-6a)를 거친다. 눈썹은 바로 셀카.
+    nav(a === "skin" ? "/trouble" : "/capture", opts);
   }
 
   async function pick(choice: EntryChoice) {

@@ -23,6 +23,7 @@ function renderChoice(axis: string) {
       <Routes>
         <Route path="/intake/:axis" element={<IntakeChoice />} />
         <Route path="/capture" element={<div>capture-screen</div>} />
+        <Route path="/trouble" element={<div>trouble-screen</div>} />
         <Route path="/start" element={<div>start-screen</div>} />
       </Routes>
     </MemoryRouter>,
@@ -47,7 +48,7 @@ describe("IntakeChoice", () => {
     expect(screen.getByText("start-screen")).toBeTruthy();
   });
 
-  it("selfie choice creates an intake, marks conversion, then goes to capture", async () => {
+  it("skin selfie creates an intake, marks conversion, then goes to /trouble (CP-6a)", async () => {
     mockPostIntakeAxis.mockResolvedValue({
       id: "intake-9",
       inferred_axis: "skin",
@@ -59,8 +60,23 @@ describe("IntakeChoice", () => {
     renderChoice("skin");
     fireEvent.click(screen.getByText(/바로 사진 찍기/));
     await waitFor(() => expect(mockPostIntakeAxis).toHaveBeenCalledWith("skin", "selfie"));
-    await waitFor(() => expect(screen.getByText("capture-screen")).toBeTruthy());
+    // 피부 축은 셀카 전 트러블 자가보고를 거친다.
+    await waitFor(() => expect(screen.getByText("trouble-screen")).toBeTruthy());
     expect(mockPostConvert).toHaveBeenCalledWith("intake-9");
+  });
+
+  it("eyebrow selfie goes straight to capture (no trouble report)", async () => {
+    mockPostIntakeAxis.mockResolvedValue({
+      id: "intake-e",
+      inferred_axis: "eyebrow",
+      converted_to_selfie: false,
+      bridge_copy_key: "eyebrow",
+      entry_choice: "selfie",
+    });
+    mockPostConvert.mockResolvedValue({ id: "intake-e", converted_to_selfie: true });
+    renderChoice("eyebrow");
+    fireEvent.click(screen.getByText(/바로 사진 찍기/));
+    await waitFor(() => expect(screen.getByText("capture-screen")).toBeTruthy());
   });
 
   it("method choice shows a panel that still funnels to a selfie CTA", async () => {

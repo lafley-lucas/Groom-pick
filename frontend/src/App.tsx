@@ -4,6 +4,7 @@ import Home from "./screens/Home";
 import Profile from "./screens/Profile";
 import IntakeStart from "./screens/IntakeStart";
 import IntakeChoice from "./screens/IntakeChoice";
+import TroubleReport from "./screens/TroubleReport";
 import Capture from "./screens/Capture";
 import Analyzing from "./screens/Analyzing";
 import Result from "./screens/Result";
@@ -24,9 +25,10 @@ export default function App() {
       <Route path="/progress" element={<TabShell><Progress /></TabShell>} />
       <Route path="/profile" element={<TabShell><Profile /></TabShell>} />
 
-      {/* 축-먼저 인테이크 퍼널 */}
+      {/* 축-먼저 인테이크 퍼널 (피부 축은 셀카 직전 /trouble 자가보고 경유) */}
       <Route path="/start" element={<IntakeStart />} />
       <Route path="/intake/:axis" element={<IntakeChoice />} />
+      <Route path="/trouble" element={<TroubleReport />} />
 
       {/* 스캔/결과 플로우 (풀스크린, 탭바 없음) */}
       <Route path="/capture" element={<Capture />} />
