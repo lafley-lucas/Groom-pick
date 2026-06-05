@@ -78,7 +78,7 @@ export function ChoiceCard({
     borderRadius: "var(--nl-card-radius)",
     border: emphasis ? "none" : "1px solid var(--nl-border)",
     background: emphasis ? "var(--nl-accent)" : "var(--nl-surface)",
-    color: emphasis ? "#fff" : "var(--nl-text-primary)",
+    color: emphasis ? "var(--nl-accent-ink)" : "var(--nl-text-primary)",
     cursor: disabled ? "default" : "pointer",
     opacity: disabled ? 0.5 : 1,
     font: "inherit",
@@ -92,7 +92,7 @@ export function ChoiceCard({
             display: "block",
             fontSize: 13,
             marginTop: 4,
-            color: emphasis ? "rgba(255,255,255,0.85)" : "var(--nl-text-muted)",
+            color: emphasis ? "rgba(26,18,6,0.72)" : "var(--nl-text-muted)",
           }}
         >
           {sub}
@@ -123,7 +123,7 @@ export function PrimaryButton({
         borderRadius: "var(--nl-card-radius)",
         border: "none",
         background: disabled ? "var(--nl-border-strong)" : "var(--nl-accent)",
-        color: "#fff",
+        color: disabled ? "var(--nl-text-muted)" : "var(--nl-accent-ink)",
         fontSize: 16,
         fontWeight: 600,
         cursor: disabled ? "default" : "pointer",

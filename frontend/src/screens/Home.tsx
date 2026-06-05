@@ -1,0 +1,163 @@
+// 홈 탭 — 시안 ①. 인사 + 분석 시작 CTA + 오늘의 퀘스트 + 출석 스트릭.
+// 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest). 절대점수 비노출(M5).
+import { useEffect, useState, type CSSProperties } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  getProgress,
+  getCurrentQuest,
+  type ProgressResponse,
+  type CurrentQuestResponse,
+} from "../api";
+
+function Logo() {
+  return (
+    <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
+      groom<span style={{ color: "var(--nl-accent)" }}>·</span>pick
+    </div>
+  );
+}
+
+function LevelBadge({ level, xp }: { level: number; xp: number }) {
+  return (
+    <div
+      style={{
+        fontSize: 11,
+        fontWeight: 600,
+        color: "var(--nl-accent)",
+        background: "rgba(201,168,106,0.10)",
+        border: "1px solid var(--nl-accent-soft)",
+        padding: "4px 9px",
+        borderRadius: 99,
+      }}
+    >
+      Lv.{level} · {xp}XP
+    </div>
+  );
+}
+
+function questTitle(axis: string | null): string {
+  if (axis === "eyebrow") return "눈썹 정리하고 비포/애프터 남기기";
+  if (axis === "skin") return "내 피부 루틴 진단받기";
+  return "오늘의 관리 이어가기";
+}
+
+const card: CSSProperties = {
+  marginTop: 12,
+  padding: "var(--nl-card-pad)",
+  borderRadius: "var(--nl-card-radius)",
+  background: "var(--nl-surface)",
+  border: "1px solid var(--nl-border)",
+};
+
+const ctaCard: CSSProperties = {
+  display: "block",
+  width: "100%",
+  textAlign: "left",
+  marginTop: 18,
+  padding: "16px",
+  borderRadius: "var(--nl-card-radius)",
+  border: "none",
+  background: "var(--nl-accent)",
+  color: "var(--nl-accent-ink)",
+  cursor: "pointer",
+  fontFamily: "inherit",
+};
+
+const ghostCta: CSSProperties = {
+  marginTop: 12,
+  width: "100%",
+  padding: "11px",
+  borderRadius: "var(--nl-radius-sm)",
+  background: "transparent",
+  color: "var(--nl-text-primary)",
+  border: "1px solid var(--nl-border)",
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: "pointer",
+  fontFamily: "inherit",
+};
+
+export default function Home() {
+  const nav = useNavigate();
+  const [progress, setProgress] = useState<ProgressResponse | null>(null);
+  const [questData, setQuestData] = useState<CurrentQuestResponse | null>(null);
+
+  useEffect(() => {
+    getProgress()
+      .then(setProgress)
+      .catch(() => {});
+    getCurrentQuest()
+      .then(setQuestData)
+      .catch(() => {});
+  }, []);
+
+  const quest = questData?.quest ?? null;
+
+  return (
+    <div
+      style={{
+        maxWidth: "var(--nl-app-max)",
+        margin: "0 auto",
+        padding: "8px var(--nl-screen-pad-x) 24px",
+      }}
+    >
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "10px 0 18px",
+        }}
+      >
+        <Logo />
+        {progress && <LevelBadge level={progress.level} xp={progress.total_xp} />}
+      </header>
+
+      <h1
+        style={{
+          fontSize: 22,
+          fontWeight: 800,
+          lineHeight: 1.35,
+          letterSpacing: "-0.02em",
+          margin: 0,
+        }}
+      >
+        복잡한 거 싫지?
+        <br />
+        사진 한 장이면 돼.
+      </h1>
+      <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", lineHeight: 1.6, marginTop: 8 }}>
+        눈썹·피부, 사진 한 장으로 오늘 할 관리만 딱 골라줄게.
+      </p>
+
+      <button type="button" onClick={() => nav("/capture")} style={ctaCard}>
+        <span style={{ fontSize: 16, fontWeight: 700 }}>📸 사진으로 분석 시작</span>
+        <span style={{ display: "block", fontSize: 13, marginTop: 4, color: "rgba(26,18,6,0.72)" }}>
+          약 1분 · 눈썹+피부 한 번에
+        </span>
+      </button>
+
+      {quest && (
+        <div style={card}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{questTitle(quest.axis)}</div>
+          <button type="button" onClick={() => nav("/quest")} style={ghostCta}>
+            이어서 하기
+          </button>
+        </div>
+      )}
+
+      {progress && progress.streak_days > 0 && (
+        <div style={{ ...card, display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ fontSize: 22 }} aria-hidden>
+            🔥
+          </span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{progress.streak_days}일 연속 관리 중</div>
+            <div style={{ fontSize: 12, color: "var(--nl-text-muted)" }}>꾸준함이 제일 빨라.</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

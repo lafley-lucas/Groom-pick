@@ -1,0 +1,102 @@
+// 하단 고정 3탭 셸 (홈 / 기록 / 프로필). 핸드오프 §4 + 시안 그룸픽 다크.
+// 메인 3탭만 이 셸로 감싼다. 스캔 플로우(capture/result/quest 등)는 풀스크린(탭바 없음).
+import type { ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+type TabDef = { path: string; label: string; icon: ReactNode };
+
+const TABS: TabDef[] = [
+  {
+    path: "/",
+    label: "홈",
+    icon: <path d="M3 11l9-8 9 8M5 10v10h14V10" />,
+  },
+  {
+    path: "/progress",
+    label: "기록",
+    icon: <path d="M9 11l3 3 8-8M3 12a9 9 0 1018 0 9 9 0 00-18 0" />,
+  },
+  {
+    path: "/profile",
+    label: "프로필",
+    icon: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+      </>
+    ),
+  },
+];
+
+export function TabShell({ children }: { children: ReactNode }) {
+  const nav = useNavigate();
+  const { pathname } = useLocation();
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "var(--nl-bg)",
+        paddingBottom: "var(--nl-tabbar-h)",
+      }}
+    >
+      {children}
+      <nav
+        aria-label="주요 탭"
+        style={{
+          position: "fixed",
+          bottom: 0,
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "100%",
+          maxWidth: "var(--nl-app-max)",
+          height: "var(--nl-tabbar-h)",
+          background: "var(--nl-surface)",
+          borderTop: "1px solid var(--nl-border)",
+          display: "flex",
+          zIndex: 50,
+        }}
+      >
+        {TABS.map((t) => {
+          const active = pathname === t.path;
+          return (
+            <button
+              key={t.path}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => nav(t.path)}
+              style={{
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+                border: "none",
+                background: "transparent",
+                color: active ? "var(--nl-accent)" : "var(--nl-text-muted)",
+                fontSize: 10,
+                fontWeight: 600,
+                fontFamily: "inherit",
+                cursor: "pointer",
+              }}
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {t.icon}
+              </svg>
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

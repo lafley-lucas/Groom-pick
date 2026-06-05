@@ -1,44 +1,53 @@
-/* NewLook design tokens (design system v0.1 §2-§4).
-   Components MUST reference these variables — no hardcoded colors (handoff rule §9). */
+/* groom·pick design tokens (다크 네이비 · refined minimalism).
+   정본: docs/groompick_style.html. 컴포넌트는 반드시 이 변수를 참조 — 하드코딩 색 금지(핸드오프 §10).
+   Phase 2: --nl-* 이름은 유지하고 값만 다크 팔레트로 리맵 → 기존 컴포넌트가 자동으로 다크 전환됨. */
 :root {
-  /* Surfaces */
-  --nl-bg: #FBF8F3;
-  --nl-surface: #FFFFFF;
+  /* Surfaces (다크 네이비) */
+  --nl-bg: #0E1217;
+  --nl-surface: #161C24;
+  --nl-surface-2: #1E2630;       /* 상단/호버 카드, 픽업 카드, 탭바 */
 
-  /* Text (4-level hierarchy) */
-  --nl-text-primary: #1F1B16;
-  --nl-text-secondary: #6B5F52;
-  --nl-text-muted: #8A7D6D;
-  --nl-text-faint: #B5AB9C;
+  /* Text (4-level hierarchy, 오프화이트) */
+  --nl-text-primary: #F2F4F7;
+  --nl-text-secondary: #9AA6B2;
+  --nl-text-muted: #7C8896;
+  --nl-text-faint: #5C6470;
 
   /* Borders */
-  --nl-border: #E8E0D4;
-  --nl-border-strong: #D4CABA;
+  --nl-border: #2A3340;
+  --nl-border-strong: #3A4250;
 
-  /* Accent (single) */
-  --nl-accent: #C76842;
-  --nl-accent-soft: #F4E6DD;
+  /* Accent (베이지 골드 — 단일 핵심 액센트) */
+  --nl-accent: #C9A86A;
+  --nl-accent-soft: #3A4250;     /* 칩/마커 음영 (다크에선 짙은 슬레이트) */
+  --nl-accent-ink: #1A1206;      /* accent 배경 위 텍스트 (CTA 글자색) */
 
-  /* Score bands (kept distinct from accent) */
-  --nl-band-warn: #C76842;
-  --nl-band-amber: #D4A847;
-  --nl-band-teal: #5C8C7B;
+  /* 밴드/상태 (빨강 절대 금지 — 신호등 금지, 엔진 #4) */
+  --nl-band-warn: #C9A86A;       /* '관리 필요'도 베이지 — 긍정 프레임 */
+  --nl-band-amber: #D4A847;      /* 점수 추이 차트(기록 탭)용 */
+  --nl-band-teal: #7FA68A;       /* '관리 됨' 차분한 세이지 */
+  --nl-ok: #7FA68A;              /* 세이지 (의료 라우팅/관리됨) */
 
   /* Typography */
   --nl-font: 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
 
-  /* Spacing */
-  --nl-screen-pad-x: 28px;
-  --nl-card-pad: 20px;
+  /* Spacing / radius */
+  --nl-screen-pad-x: 20px;
+  --nl-card-pad: 16px;
   --nl-card-radius: 16px;
+  --nl-radius-sm: 10px;
+
+  /* 모바일 폭(웹에서도 모바일 폭 중앙정렬) + 하단 탭 높이 */
+  --nl-app-max: 420px;
+  --nl-tabbar-h: 62px;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* Calm analyzing pulse (F2.2, §6 — no flashy reveal). Gentle opacity/scale breath only. */
+/* Calm analyzing pulse (F2.2 — no flashy reveal). Gentle opacity/scale breath only. */
 @keyframes nl-pulse {
   0%,
   100% {
