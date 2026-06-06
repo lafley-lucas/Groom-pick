@@ -86,7 +86,12 @@ export default function Profile() {
     // 같은 출처(/profile)로 복귀 — Supabase Site URL/redirect 허용목록에 등록돼 있어야 함.
     await supabase.auth.signInWithOAuth({
       provider: "kakao",
-      options: { redirectTo: `${window.location.origin}/profile` },
+      options: {
+        redirectTo: `${window.location.origin}/profile`,
+        // 닉네임/프로필을 명시 요청(표시용). 이메일(account_email)은 GoTrue가 기본 포함하는데,
+        // 카카오 '개인 개발자 비즈니스 등록' 후 이메일 동의항목을 켜야 KOE205가 풀린다(콘솔 설정).
+        scopes: "profile_nickname profile_image",
+      },
     });
   }
 
