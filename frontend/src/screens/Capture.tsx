@@ -18,6 +18,7 @@ import { useFaceLandmarker } from "../camera/useFaceLandmarker";
 import { copy } from "../copy";
 import { processSelfieBase64, processSelfieFile } from "../imageGuard";
 import { setCapturedImage } from "../scan/capturedImage";
+import { rememberPhoto } from "../scan/localPhotos";
 import { Body, ChoiceCard, Head, Kicker, Notice, Screen } from "../ui";
 import CameraCapture, { type CameraErrorKind } from "./CameraCapture";
 
@@ -84,6 +85,9 @@ export default function Capture() {
         ...(intakeId ? { intakeId } : {}),
         ...(troubleSelfReport ? { troubleSelfReport } : {}),
       });
+      // 비포/애프터용으로 '기기에만' 사진 보관(성공 스캔에서만 회전). 서버 전송 0, router state 0(#9).
+      // 실패해도 무시 — 사진 비교는 보너스. 결과 화면이 IndexedDB에서 직접 읽는다.
+      await rememberPhoto(`data:${mediaType};base64,${base64}`);
       // The SERVER's branch is authoritative; /result renders whichever screen it names.
       navigate("/result", { state: { scan } });
     } catch (e) {
