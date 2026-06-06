@@ -24,6 +24,7 @@ from app.models.catalog import Product, Recommendation
 from app.models.guards import CostCounter, RateCounter
 from app.models.guide import Guide, GuideStep
 from app.models.notify import AxisNotifyRequest
+from app.models.product_action import UserProductAction
 from app.models.progress import RoutineCheckin
 from app.models.quest import Quest
 from app.models.rewards import AwardedReward, CollectionCard
@@ -51,4 +52,5 @@ __all__ = [
     "CostCounter",
     "AnalyticsEvent",
     "AxisNotifyRequest",
+    "UserProductAction",
 ]

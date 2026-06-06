@@ -22,6 +22,7 @@ import {
   completeQuest,
   markGuideViewed,
   postAxisNotify,
+  postProductAction,
   type CurrentQuestResponse,
   type GuideStep,
   type NotifiableAxis,
@@ -93,7 +94,11 @@ function Accordion({ questId, steps }: { questId: string; steps: GuideStep[] }) 
   );
 }
 
-function ProductCardView({ product }: { product: ProductCard }) {
+function ProductCardView({ product, axis }: { product: ProductCard; axis: string }) {
+  // 구매 루프(§6.1): 링크아웃 시 link_clicked 적재(fire-and-forget). 실패 무시(A5).
+  function onLinkOut() {
+    postProductAction({ productId: product.id, action: "link_clicked", axis }).catch(() => {});
+  }
   return (
     <li
       style={{
@@ -134,6 +139,7 @@ function ProductCardView({ product }: { product: ProductCard }) {
           href={product.source_url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={onLinkOut}
           style={{ fontSize: 14, color: "var(--nl-accent)" }}
         >
           {copy.quest.sourceLink}
@@ -282,7 +288,7 @@ export function Quest() {
           <Notice>{copy.quest.productsHint}</Notice>
           <ul style={{ padding: 0, margin: 0 }}>
             {quest.products.map((p) => (
-              <ProductCardView key={p.id} product={p} />
+              <ProductCardView key={p.id} product={p} axis={quest.axis ?? "eyebrow"} />
             ))}
           </ul>
         </section>

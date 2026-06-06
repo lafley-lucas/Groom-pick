@@ -19,6 +19,7 @@ vi.mock("../api", async () => {
         all_card_codes: [],
       }),
     getCurrentQuest: () => Promise.resolve({ quest: null, locked_axes: [] }),
+    getHomePickup: () => Promise.resolve({ card: null }),
   };
 });
 

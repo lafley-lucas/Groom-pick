@@ -60,6 +60,11 @@ from app.services.intake import (
 from app.models.catalog import Product, Recommendation
 from app.models.guide import Guide, GuideStep
 from app.models.notify import NOTIFIABLE_AXES, AxisNotifyRequest
+from app.models.product_action import (
+    ACTION_AXES,
+    PRODUCT_ACTIONS,
+    UserProductAction,
+)
 from app.models.quest import Quest
 from app.models.taxonomy import Axis
 from app.services.analytics import log_event
@@ -258,6 +263,20 @@ class NpsRequest(BaseModel):
     rating: int = Field(description="fun rating, bounded 0–10 (validated in handler)")
 
 
+class ProductActionRequest(BaseModel):
+    """POST /api/product-action body (핸드오프 v2.1 §6.3) — 구매 루프 한 이벤트.
+
+    action/axis는 핸들러에서 닫힌 집합(PRODUCT_ACTIONS / ACTION_AXES)으로 검증 → 그 외는 400
+    (모델 상수가 단일 출처로 남도록 Literal 대신 핸들러 검증). product_id는 실재해야 함(404).
+    scan_id는 선택(셀피 전 구매면 없음). 비전 호출·이미지·점수·자유 텍스트 0 (A5/#9).
+    """
+
+    product_id: str = Field(min_length=1, description="products.id (실재해야 함)")
+    action: str = Field(description="one of PRODUCT_ACTIONS")
+    axis: str = Field(description="one of ACTION_AXES (eyebrow|skin)")
+    scan_id: Optional[str] = Field(default=None, description="귀속 스캔(선택)")
+
+
 _NPS_MIN, _NPS_MAX = 0, 10
 
 
@@ -378,6 +397,61 @@ def get_owned_categories(user: User) -> list[str]:
     if not isinstance(raw, list):
         return []
     return [c for c in SKIN_CATEGORIES if c in set(raw)]
+
+
+def _compute_pickup(session: Session, user: User) -> Optional[dict]:
+    """재방문 픽업 카드 1개 계산(핸드오프 §6.2) — 없으면 None.
+
+    user_product_actions를 제품별로 묶어 '미완결' 단계를 찾는다(append-only 이벤트):
+      * delivery_confirmed 있음 → 완결(카드 없음)
+      * purchase_confirmed 있음 → stage="delivery" ("제품 왔어?")
+      * link_clicked 있음 → stage="purchase" ("주문했어?")
+      * skipped 있음 → 조용히 제외(#4 비난 0)
+    후보가 여럿이면 가장 최근 액션 제품 하나만 노출(홈 상단 1장). 비난 톤 0, 푸시 0(§6.2).
+    """
+    rows = list(
+        session.scalars(
+            select(UserProductAction)
+            .where(UserProductAction.user_id == user.id)
+            .order_by(UserProductAction.created_at.desc())
+        )
+    )
+    # 제품별 집계(rows는 최신순 → 첫 등장이 가장 최근 액션).
+    by_product: dict[str, dict] = {}
+    for r in rows:
+        agg = by_product.setdefault(
+            r.product_id, {"actions": set(), "latest": r.created_at, "axis": r.axis}
+        )
+        agg["actions"].add(r.action)
+
+    best: Optional[dict] = None
+    for product_id, agg in by_product.items():
+        actions = agg["actions"]
+        if "skipped" in actions or "delivery_confirmed" in actions:
+            continue  # 완결/스킵 → 카드 없음
+        if "purchase_confirmed" in actions:
+            stage = "delivery"
+        elif "link_clicked" in actions:
+            stage = "purchase"
+        else:
+            continue
+        if best is None or agg["latest"] > best["latest"]:
+            best = {"product_id": product_id, "stage": stage, "axis": agg["axis"], "latest": agg["latest"]}
+
+    if best is None:
+        return None
+    product = session.get(Product, best["product_id"])
+    if product is None:  # 제품이 삭제됐으면 카드도 없음(방어)
+        return None
+    # 카피는 프론트(copy)에서 stage로 조립 — 서버는 stage/제품명/축/확정 액션만 준다.
+    confirm_action = "purchase_confirmed" if best["stage"] == "purchase" else "delivery_confirmed"
+    return {
+        "product_id": product.id,
+        "product_name": product.name,
+        "axis": best["axis"],
+        "stage": best["stage"],  # "purchase" | "delivery"
+        "confirm_action": confirm_action,
+    }
 
 
 def _resolve_product_card(session: Session, product_id: Optional[str]) -> Optional[dict]:
@@ -732,6 +806,70 @@ def create_app() -> FastAPI:
         user.skin_routine_owned = owned
         session.commit()
         return JSONResponse(content={"owned": owned})
+
+    # --- 구매->재방문 픽업 루프 (핸드오프 v2.1 §6, CP-9) --------------------
+    @app.post("/api/product-action", dependencies=[Depends(enforce_write_rate_limit)])
+    async def product_action(
+        body: ProductActionRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """구매 루프 한 이벤트 적재(§6.3). 멱등 — 같은 (유저,제품,액션)은 중복 적재 안 함.
+
+        비전 호출 0, 이미지/점수/자유 텍스트 0(A5/#9). action/axis는 닫힌 집합으로 검증(그 외 400).
+        product_id는 실재해야 함(404). scan_id를 줬는데 본인 스캔이 아니면 조용히 null로 떨군다(귀속만).
+        """
+        if body.action not in PRODUCT_ACTIONS:
+            raise HTTPException(status_code=400, detail={"error": "unknown_action"})
+        if body.axis not in ACTION_AXES:
+            raise HTTPException(status_code=400, detail={"error": "unknown_axis"})
+
+        user = _upsert_user(session, device_id)
+        product = session.get(Product, body.product_id)
+        if product is None:
+            raise HTTPException(status_code=404, detail={"error": "product_not_found"})
+
+        # 귀속 스캔: 본인 것일 때만 연결(아니면 null — 위조 귀속 방지).
+        scan_id = None
+        if body.scan_id:
+            owned_scan = session.scalar(
+                select(Scan).where(Scan.id == body.scan_id, Scan.user_id == user.id)
+            )
+            scan_id = owned_scan.id if owned_scan is not None else None
+
+        # 멱등: 같은 (user, product, action)이 이미 있으면 새로 안 만든다(§2.3 UNIQUE).
+        existing = session.scalar(
+            select(UserProductAction).where(
+                UserProductAction.user_id == user.id,
+                UserProductAction.product_id == product.id,
+                UserProductAction.action == body.action,
+            )
+        )
+        if existing is None:
+            session.add(
+                UserProductAction(
+                    user_id=user.id,
+                    product_id=product.id,
+                    scan_id=scan_id,
+                    action=body.action,
+                    axis=body.axis,
+                )
+            )
+            session.commit()
+        return JSONResponse(content={"recorded": body.action, "product_id": product.id})
+
+    @app.get("/api/home-pickup")
+    async def home_pickup(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """홈 진입 시 재방문 픽업 카드 1개 계산(§6.2) — 없으면 {"card": null}.
+
+        Read-only — 유저 행이 없으면 생성하지 않고 null(GET이 쓰기 유발 안 함).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        card = _compute_pickup(session, user) if user is not None else None
+        return JSONResponse(content={"card": card})
 
     @app.post(
         "/api/scan",

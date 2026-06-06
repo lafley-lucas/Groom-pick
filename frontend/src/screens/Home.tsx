@@ -5,9 +5,12 @@ import { useNavigate } from "react-router-dom";
 import {
   getProgress,
   getCurrentQuest,
+  getHomePickup,
   type ProgressResponse,
   type CurrentQuestResponse,
+  type PickupCard as PickupCardData,
 } from "../api";
+import PickupCard from "./PickupCard";
 
 function Logo() {
   return (
@@ -81,6 +84,13 @@ export default function Home() {
   const nav = useNavigate();
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [questData, setQuestData] = useState<CurrentQuestResponse | null>(null);
+  const [pickup, setPickup] = useState<PickupCardData | null>(null);
+
+  function refetchPickup() {
+    getHomePickup()
+      .then((r) => setPickup(r.card))
+      .catch(() => setPickup(null));
+  }
 
   useEffect(() => {
     getProgress()
@@ -89,6 +99,7 @@ export default function Home() {
     getCurrentQuest()
       .then(setQuestData)
       .catch(() => {});
+    refetchPickup();
   }, []);
 
   const quest = questData?.quest ?? null;
@@ -112,6 +123,9 @@ export default function Home() {
         <Logo />
         {progress && <LevelBadge level={progress.level} xp={progress.total_xp} />}
       </header>
+
+      {/* 재방문 픽업 카드(§6.2, CP-9) — 홈 최상단. 응답 시 재조회로 다음 단계/소멸. */}
+      {pickup && <PickupCard card={pickup} onResolved={refetchPickup} />}
 
       <h1
         style={{

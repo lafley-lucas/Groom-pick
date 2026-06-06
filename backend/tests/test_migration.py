@@ -41,6 +41,8 @@ _EXPECTED_TABLES = {
     "analytics_events",
     # STAGE 2 F4.4 locked-axis demand signal (0006 migration)
     "axis_notify_requests",
+    # Phase 4-2 purchase->revisit pickup loop (0011 migration, handoff v2.1 §2.3)
+    "user_product_actions",
 }
 
 

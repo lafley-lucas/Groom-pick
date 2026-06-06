@@ -2,7 +2,7 @@
 // 절대점수 비노출(M5) — band 라벨만. state별: recommend=제품 / owned="보유중 ✓" / medical=피부과 카드.
 import { useEffect, useState, type CSSProperties } from "react";
 import type { ProductCard, SkinPlan, SkinStep } from "../api";
-import { getSkinRoutine, postSkinRoutine } from "../api";
+import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
   cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
@@ -47,11 +47,17 @@ function BandChip({ band }: { band: string }) {
 }
 
 function ProductMini({ p }: { p: ProductCard }) {
+  // 구매 루프(§6.1): '구매하러 가기' 클릭 시 link_clicked 적재(fire-and-forget). 새 탭이 떠도
+  // 현재 페이지는 남아 POST가 완료된다. 실패해도 무시(A5: 본문 로깅 0).
+  function onLinkOut() {
+    postProductAction({ productId: p.id, action: "link_clicked", axis: "skin" }).catch(() => {});
+  }
   return (
     <a
       href={p.source_url ?? "#"}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onLinkOut}
       style={{
         display: "block",
         textDecoration: "none",

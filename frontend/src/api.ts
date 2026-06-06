@@ -312,6 +312,47 @@ export function completeQuest(questId: string): Promise<CompleteQuestResponse> {
   return postJson<CompleteQuestResponse>(`/api/quest/${questId}/complete`, {});
 }
 
+// --- 구매->재방문 픽업 루프 (핸드오프 v2.1 §6, CP-9) ------------------------
+
+// 닫힌 집합(서버가 authoritative). link_clicked는 '구매하러 가기' 클릭 시 fire-and-forget,
+// purchase/delivery_confirmed는 픽업 카드에서, skipped는 조용한 이탈.
+export type ProductActionKind =
+  | "link_clicked"
+  | "purchase_confirmed"
+  | "delivery_confirmed"
+  | "skipped";
+
+export type PickupStage = "purchase" | "delivery";
+
+// 홈 상단 재방문 픽업 카드(§6.2). 카피는 stage로 프론트에서 조립 — 서버는 최소 정보만.
+export interface PickupCard {
+  product_id: string;
+  product_name: string;
+  axis: string; // eyebrow | skin
+  stage: PickupStage; // purchase("주문했어?") | delivery("배송 왔어?")
+  confirm_action: "purchase_confirmed" | "delivery_confirmed";
+}
+
+// 구매 루프 한 이벤트 적재(멱등). A5: 이미지/점수/PII 0 — 불투명 id + 닫힌 집합 문자열만.
+export function postProductAction(input: {
+  productId: string;
+  action: ProductActionKind;
+  axis: string;
+  scanId?: string;
+}): Promise<{ recorded: string; product_id: string }> {
+  return postJson("/api/product-action", {
+    product_id: input.productId,
+    action: input.action,
+    axis: input.axis,
+    ...(input.scanId ? { scan_id: input.scanId } : {}),
+  });
+}
+
+// 홈 진입 시 픽업 카드 1개(없으면 null). 읽기 전용(유저 행 생성 안 함).
+export function getHomePickup(): Promise<{ card: PickupCard | null }> {
+  return getJson<{ card: PickupCard | null }>("/api/home-pickup");
+}
+
 // --- ⑦ Fun mechanics (§6.2/§6.3, M3) ---------------------------------------
 
 // CHECKIN_TYPES mirror of the server's closed set (the server is authoritative; this is just
