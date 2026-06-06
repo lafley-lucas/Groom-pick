@@ -1052,8 +1052,12 @@ def create_app() -> FastAPI:
         # passing it, so generate_first_quest always defaulted to eyebrow). Scoped to THIS
         # device — req.intake_id only resolves when it belongs to the caller, else we fall
         # back to the user's most recent intake; selfie-only users have no intake (-> default).
+        # 매 face-visible 스캔마다 '열린 퀘스트가 없으면' 하나 생성(있으면 그대로 반환 — 멱등).
+        # 기존엔 is_first_scan에만 생성해, 첫 스캔 때 축 시드가 비어 퀘스트가 None이면 영영
+        # 퀘스트가 안 생기는 사각지대가 있었다. 이제 시드만 채워지면 다음 스캔에서 복구된다.
+        # generate_first_quest가 열린 퀘스트 유무를 검사하므로 중복 생성은 없다(M5 동시 1개 유지).
         quest_id = None
-        if result.is_face_visible and is_first_scan:
+        if result.is_face_visible:
             intake = _resolve_intake(session, user, req.intake_id)
             quest = generate_first_quest(session, user, scan_row, intake=intake)
             if quest is not None:

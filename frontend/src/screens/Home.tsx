@@ -97,10 +97,16 @@ export default function Home() {
   }
 
   function onPickupResolved(res: ProductActionResponse) {
+    // 배송확인(§6.2) → 해당 축 퀘스트 진입(가이드/재촬영). XP는 서버에 기록돼 기록탭에 반영됨.
+    if (res.recorded === "delivery_confirmed") {
+      nav("/quest");
+      return;
+    }
+    // 주문확인 등 → 홈에 머무르며 +XP 토스트 + 다음 단계 카드(배송 왔어?)로.
     if (res.xp_awarded > 0) {
       setXpToast({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
     }
-    refetchPickup(); // 다음 단계 카드 or 소멸
+    refetchPickup();
     getProgress().then(setProgress).catch(() => {}); // 레벨 뱃지 갱신
   }
 
