@@ -1,14 +1,13 @@
-import { useNavigate } from "react-router-dom";
 import type { ScanResponse } from "../api";
-import { Screen, Head, Body, Notice, Kicker, PrimaryButton, LinkButton } from "../ui";
+import { Screen, Head, Body, Notice, Kicker } from "../ui";
 import { copy } from "../copy";
-import { AxisList } from "./axisList";
+import AxisResults from "./AxisResults";
+import ResultActions from "./ResultActions";
 
 // S-Rescan-Hold (§9.1 row 5). The lighting differed from the last scan, so an honest
 // before/after isn't possible yet — we HOLD the comparison rather than show a misleading
 // delta (#6: only truthful comparison with the past self). The current read is still shown.
 export default function RescanHold({ scan }: { scan: ScanResponse }) {
-  const navigate = useNavigate();
   return (
     <Screen>
       <Kicker>NEWLOOK</Kicker>
@@ -17,16 +16,11 @@ export default function RescanHold({ scan }: { scan: ScanResponse }) {
       <Head>{copy.rescanHold.head}</Head>
       <Body>{copy.rescanHold.sub}</Body>
 
-      <AxisList axes={scan.axes} />
+      {/* 비교는 보류해도 '현재 읽기'는 보여준다 — 두 축 추천(눈썹 추천템 / 피부 B-full) 그대로. */}
+      <AxisResults scan={scan} />
 
-      {/* retake (same lighting) -> /capture for a comparable before/after. proceed = continue
-          to the quest as-is (/quest), not back to the camera. scan state -> quest F3 markers. */}
-      <PrimaryButton onClick={() => navigate("/capture")}>
-        {copy.rescanHold.retake}
-      </PrimaryButton>
-      <LinkButton onClick={() => navigate("/quest", { state: { scan } })}>
-        {copy.rescanHold.proceed}
-      </LinkButton>
+      {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
+      <ResultActions scan={scan} />
     </Screen>
   );
 }

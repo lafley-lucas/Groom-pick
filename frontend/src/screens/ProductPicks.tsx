@@ -1,0 +1,62 @@
+// 추천 제품 리스트 (재사용). 결과화면 인라인 + 추천템 모아보기(/picks) 공용.
+// "구매하러 가기" 클릭 시 link_clicked 적재(§6.1, fire-and-forget) → 재방문 픽업 루프(CP-9)에 합류.
+// 가격/판매처 표시(§2.1), 광고·유료노출 0(#5). 외부 링크아웃만(#7), 임베드 없음.
+import type { CSSProperties } from "react";
+import { postProductAction, type ProductCard } from "../api";
+
+const card: CSSProperties = {
+  display: "block",
+  textDecoration: "none",
+  color: "inherit",
+  padding: "12px 14px",
+  marginTop: 10,
+  borderRadius: "var(--nl-radius-sm)",
+  border: "1px solid var(--nl-border)",
+  background: "var(--nl-surface)",
+};
+
+function PickRow({ p, axis, scanId }: { p: ProductCard; axis: string; scanId?: string }) {
+  function onLinkOut() {
+    // 새 탭으로 열려도 현재 페이지는 남아 POST가 완료된다. 실패 무시(A5: 본문 로깅 0).
+    postProductAction({ productId: p.id, action: "link_clicked", axis, scanId }).catch(() => {});
+  }
+  return (
+    <a href={p.source_url ?? "#"} target="_blank" rel="noopener noreferrer" onClick={onLinkOut} style={card}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
+        {p.price_band && (
+          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
+            {p.price_band}
+          </span>
+        )}
+      </div>
+      {p.vendor && <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>}
+      {p.edu_note && (
+        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 3 }}>{p.edu_note}</div>
+      )}
+      <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 4 }}>구매하러 가기 ↗</div>
+    </a>
+  );
+}
+
+export default function ProductPicks({
+  title,
+  axis,
+  products,
+  scanId,
+}: {
+  title?: string;
+  axis: string;
+  products: ProductCard[];
+  scanId?: string;
+}) {
+  if (!products.length) return null;
+  return (
+    <section style={{ marginTop: 16 }}>
+      {title && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-text-primary)" }}>{title}</div>}
+      {products.map((p) => (
+        <PickRow key={p.id} p={p} axis={axis} scanId={scanId} />
+      ))}
+    </section>
+  );
+}

@@ -1,14 +1,13 @@
-import { useNavigate } from "react-router-dom";
 import type { ScanResponse } from "../api";
-import { Screen, Head, Body, Notice, Kicker, PrimaryButton, LinkButton } from "../ui";
+import { Screen, Head, Body, Notice, Kicker } from "../ui";
 import { copy } from "../copy";
-import { AxisList } from "./axisList";
+import AxisResults from "./AxisResults";
+import ResultActions from "./ResultActions";
 
 // S-LowConf (§9.1 row 2). A candor badge tells the user the read may be less accurate
 // (lighting/occlusion), offers a retake for a better read, but ALSO lets them proceed
 // as-is (the result was still computed). Additive tone, no blame (#4).
 export default function ResultLowConf({ scan }: { scan: ScanResponse }) {
-  const navigate = useNavigate();
   return (
     <Screen>
       <Kicker>NEWLOOK</Kicker>
@@ -18,17 +17,12 @@ export default function ResultLowConf({ scan }: { scan: ScanResponse }) {
       <Body>{copy.resultLowConf.sub}</Body>
       <Notice>{copy.resultLowConf.retakeHook}</Notice>
 
-      <AxisList axes={scan.axes} />
+      {/* 저조도여도 결과는 계산됨 — 두 축 모두 추천(눈썹 추천템 / 피부 B-full)을 그대로 보여준다.
+          candor 배지로 "재촬영하면 더 정확"만 덧붙일 뿐, 추천 경험을 통째로 숨기지 않는다. */}
+      <AxisResults scan={scan} />
 
-      {/* retake = a fresh scan (better read) -> /capture. proceed = accept this read as-is and
-          go to the first quest + recommendations (/quest), NOT back to the camera. scan state
-          is forwarded for the quest's opt-in F3 marker detail (#9: scores only, no image). */}
-      <PrimaryButton onClick={() => navigate("/capture")}>
-        {copy.resultLowConf.retake}
-      </PrimaryButton>
-      <LinkButton onClick={() => navigate("/quest", { state: { scan } })}>
-        {copy.resultLowConf.proceed}
-      </LinkButton>
+      {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
+      <ResultActions scan={scan} />
     </Screen>
   );
 }

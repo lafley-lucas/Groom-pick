@@ -37,7 +37,8 @@ describe("result screen branching (server-authoritative)", () => {
   it("S-First renders the 'start here' headline + first-quest CTA", () => {
     renderScan(base({ branch: "S-First" }));
     expect(screen.getByText(copy.resultFirst.kicker)).toBeInTheDocument();
-    expect(screen.getByText(copy.resultFirst.cta)).toBeInTheDocument();
+    // 공통 하단 네비(ResultActions): 이대로 진행하기 → /picks (추천템 모아보기).
+    expect(screen.getByText("이대로 진행하기")).toBeInTheDocument();
   });
 
   it("S-First does NOT render the raw overall score (55) as text (M5)", () => {
@@ -100,7 +101,8 @@ describe("result screen branching (server-authoritative)", () => {
     );
     // Nothing improved here, so the honest neutral headline (not "한 걸음") is shown (C2/#4).
     expect(screen.getByText(copy.rescanValid.headSteady)).toBeInTheDocument();
-    expect(screen.getByText(copy.rescanValid.cta)).toBeInTheDocument();
+    // 공통 하단 네비(ResultActions)도 rescan 화면에 노출.
+    expect(screen.getByText("이대로 진행하기")).toBeInTheDocument();
   });
 
   it("S-Rescan-Valid celebrates ONLY when an axis truly improved (up + comparable)", () => {

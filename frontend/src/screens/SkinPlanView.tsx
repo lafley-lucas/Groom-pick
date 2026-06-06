@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { ProductCard, SkinPlan, SkinStep } from "../api";
 import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
+import AxisSection from "./AxisSection";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
   cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
@@ -20,31 +21,6 @@ const card: CSSProperties = {
   marginTop: 10,
   overflow: "hidden",
 };
-
-function BandChip({ band }: { band: string }) {
-  const isOk = band === "관리 됨";
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        fontSize: 12,
-        fontWeight: 600,
-        padding: "5px 12px",
-        borderRadius: 99,
-        background: "var(--nl-accent-soft)",
-        color: isOk ? "var(--nl-ok)" : "var(--nl-accent)",
-      }}
-    >
-      <span
-        style={{ width: 6, height: 6, borderRadius: 99, background: "currentColor" }}
-        aria-hidden
-      />
-      {band}
-    </span>
-  );
-}
 
 function ProductMini({ p }: { p: ProductCard }) {
   // 구매 루프(§6.1): '구매하러 가기' 클릭 시 link_clicked 적재(fire-and-forget). 새 탭이 떠도
@@ -166,16 +142,8 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
   }
 
   return (
-    <section style={{ marginTop: 22 }}>
-      <div style={{ marginBottom: 6 }}>
-        <BandChip band={plan.band} />
-      </div>
-      {plan.observations && (
-        <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", lineHeight: 1.6, margin: "0 0 10px" }}>
-          {plan.observations}
-        </p>
-      )}
-      <p style={{ fontSize: 13, color: "var(--nl-text-muted)", margin: "0 0 14px" }}>
+    <AxisSection title="피부" band={plan.band} observations={plan.observations}>
+      <p style={{ fontSize: 13, color: "var(--nl-text-muted)", margin: "10px 0 14px" }}>
         위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.
       </p>
 
@@ -298,6 +266,6 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
           </div>
         );
       })}
-    </section>
+    </AxisSection>
   );
 }

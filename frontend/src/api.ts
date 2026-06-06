@@ -93,6 +93,8 @@ export interface ScanResponse {
   scan_id: string;
   // Phase 3 (피부 B-full §5/§7): face-visible 스캔에만 존재. 절대점수 없음(M5) — band 라벨 + 단계만.
   skin?: SkinPlan;
+  // 눈썹 추천 제품(피부와 대칭): 매 face-visible 스캔에 동봉. 카탈로그 비면 빈 배열.
+  eyebrow_products?: ProductCard[];
 }
 
 // 피부 5단계 플랜 (핸드오프 §7). product는 카탈로그 투입(Phase 4) 전엔 null/[] (UI가 '추천 준비중'으로 처리).

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ScanResponse, AxisDelta } from "../api";
 import { createShareCard } from "../api";
-import { Screen, Head, Body, Notice, Kicker, PrimaryButton, LinkButton } from "../ui";
+import { Screen, Head, Body, Notice, Kicker, LinkButton } from "../ui";
 import { copy } from "../copy";
-import { AxisList } from "./axisList";
+import AxisResults from "./AxisResults";
+import ResultActions from "./ResultActions";
 import FeltFeedback from "./FeltFeedback";
 
 // S-Rescan-Valid (§9.1 row 4, step ⑥). The rich before/after screen.
@@ -62,17 +63,14 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
       {/* Per-axis band-label transitions (시작 단계 → 관리 중). No numbers (M5). */}
       {comparable && ba && <DeltaList axes={ba.axes} />}
 
-      {/* The engine's additive observation + next-step quest per axis (#1/#3/#4). */}
-      <AxisList axes={scan.axes} />
+      {/* 두 축 추천(눈썹 추천템 / 피부 B-full)을 같은 형태로 — before/after 화면에서도 동일 노출. */}
+      <AxisResults scan={scan} />
 
       {/* ⑨ felt-accuracy feedback (C1) — rates OUR analysis, not the user (#1/#3). */}
       <FeltFeedback scanId={scan.scan_id} />
 
-      {/* "퀘스트 이어가기" continues to the quest + recommendations (/quest), not the camera.
-          scan state is forwarded for the quest's opt-in F3 marker detail (#9: scores only). */}
-      <PrimaryButton onClick={() => navigate("/quest", { state: { scan } })}>
-        {copy.rescanValid.cta}
-      </PrimaryButton>
+      {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
+      <ResultActions scan={scan} />
 
       {/* ⑧ opt-in (default OFF): offered ONLY on a real improvement — the card is an
           "개선 자랑" of your own progress, not a friend comparison (#6). */}

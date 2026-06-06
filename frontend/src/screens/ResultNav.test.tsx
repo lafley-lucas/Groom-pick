@@ -1,19 +1,16 @@
 /**
- * Result-screen CTA navigation audit (⑤/⑥ scan -> quest/recommendation).
+ * Result-screen CTA navigation audit (공통 하단 네비 ResultActions).
  *
- * Regression guard for a class of bug: every "proceed / continue to the quest" button on the
- * result screens used to navigate("/capture"), bouncing the user back to the photo-select
- * screen instead of the quest + product recommendations. The "retake / 다시 찍기" buttons
- * correctly go to /capture (a fresh scan); the "proceed / 이어가기" buttons must go to /quest.
- *
- * S-LowConf on a first scan still generates a quest (backend: is_face_visible && is_first_scan),
- * and the rescan branches reuse the existing open quest; Quest.tsx degrades gracefully if none.
+ * 새 계약(요청 반영): 모든 결과 분기 하단에 동일한 3버튼이 노출된다.
+ *   * [이대로 진행하기] -> /picks (추천템 모아보기), scan을 router state로 전달(#9: 점수만)
+ *   * [다시 찍기]       -> /capture (새 스캔)
+ *   * [홈으로 돌아가기] -> /
+ * (이전엔 '진행' 버튼이 /quest로 갔고 화면마다 라벨이 달랐다 — 이제 /picks로 통일.)
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ScanResponse } from "../api";
-import { copy } from "../copy";
 
 const navigateMock = vi.fn();
 vi.mock("react-router-dom", async () => {
@@ -50,34 +47,40 @@ function renderScreen(node: React.ReactNode) {
 
 beforeEach(() => navigateMock.mockReset());
 
-describe("result-screen proceed/continue CTAs go to /quest (not /capture)", () => {
-  it("ResultLowConf: '이대로 진행하기' -> /quest with scan state", () => {
+describe("result-screen 공통 네비(ResultActions)", () => {
+  it("ResultLowConf: '이대로 진행하기' -> /picks with scan state", () => {
     renderScreen(<ResultLowConf scan={base()} />);
-    fireEvent.click(screen.getByText(copy.resultLowConf.proceed));
+    fireEvent.click(screen.getByText("이대로 진행하기"));
     const [to, opts] = navigateMock.mock.calls[0];
-    expect(to).toBe("/quest");
+    expect(to).toBe("/picks");
     expect((opts as { state?: { scan?: ScanResponse } })?.state?.scan?.scan_id).toBe("scan-nav");
   });
 
-  it("ResultLowConf: '다시 찍기' still goes to /capture (fresh scan)", () => {
+  it("ResultLowConf: '다시 찍기' -> /capture (fresh scan)", () => {
     renderScreen(<ResultLowConf scan={base()} />);
-    fireEvent.click(screen.getByText(copy.resultLowConf.retake));
+    fireEvent.click(screen.getByText("다시 찍기"));
     expect(navigateMock.mock.calls[0][0]).toBe("/capture");
   });
 
-  it("RescanHold: '이번엔 그냥 진행하기' -> /quest", () => {
-    renderScreen(<RescanHold scan={base({ branch: "S-Rescan-Hold" })} />);
-    fireEvent.click(screen.getByText(copy.rescanHold.proceed));
-    expect(navigateMock.mock.calls[0][0]).toBe("/quest");
+  it("ResultLowConf: '홈으로 돌아가기' -> /", () => {
+    renderScreen(<ResultLowConf scan={base()} />);
+    fireEvent.click(screen.getByText("홈으로 돌아가기"));
+    expect(navigateMock.mock.calls[0][0]).toBe("/");
   });
 
-  it("RescanHold: '같은 조명에서 다시 찍기' still goes to /capture", () => {
+  it("RescanHold: '이대로 진행하기' -> /picks", () => {
     renderScreen(<RescanHold scan={base({ branch: "S-Rescan-Hold" })} />);
-    fireEvent.click(screen.getByText(copy.rescanHold.retake));
+    fireEvent.click(screen.getByText("이대로 진행하기"));
+    expect(navigateMock.mock.calls[0][0]).toBe("/picks");
+  });
+
+  it("RescanHold: '다시 찍기' -> /capture", () => {
+    renderScreen(<RescanHold scan={base({ branch: "S-Rescan-Hold" })} />);
+    fireEvent.click(screen.getByText("다시 찍기"));
     expect(navigateMock.mock.calls[0][0]).toBe("/capture");
   });
 
-  it("ResultRescan: '퀘스트 이어가기' -> /quest", () => {
+  it("ResultRescan: '이대로 진행하기' -> /picks", () => {
     const scan = base({
       branch: "S-Rescan-Valid",
       before_after: {
@@ -89,7 +92,7 @@ describe("result-screen proceed/continue CTAs go to /quest (not /capture)", () =
       },
     });
     renderScreen(<ResultRescan scan={scan} />);
-    fireEvent.click(screen.getByText(copy.rescanValid.cta));
-    expect(navigateMock.mock.calls[0][0]).toBe("/quest");
+    fireEvent.click(screen.getByText("이대로 진행하기"));
+    expect(navigateMock.mock.calls[0][0]).toBe("/picks");
   });
 });

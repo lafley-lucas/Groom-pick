@@ -79,11 +79,13 @@ from app.services.fun import (
 )
 from app.services.levels import level_name
 from app.services.progress import ProgressConflict, ProgressService
+from app.services.product_rank import rank_products
 from app.services.quest_gen import generate_first_quest
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
 from app.services.skin_step_mapping import SKIN_CATEGORIES, SkinPlan, map_skin_steps
 from app.services.share import build_share_payload, sign_payload, verify_token
+from newlook_engine.types import band_for_score
 
 logger = logging.getLogger("newlook_service")
 
@@ -1013,6 +1015,19 @@ def create_app() -> FastAPI:
             payload["skin"] = _skin_plan_payload(
                 session, skin_plan, observations=result.skin.observations or ""
             )
+            # 눈썹도 피부와 대칭으로: 매 face-visible 스캔 결과에 추천 제품을 실어 결과/모아보기에서
+            # 바로 보이게 한다. (기존엔 첫 스캔의 routed 퀘스트에만 들어가 눈썹이 비는 비대칭이었음.)
+            # rank_products는 결정적·비전 호출 0(#5: 광고/유료노출 컬럼 없음). 표시용이라 persist 안 함
+            # (Recommendation 영속은 퀘스트 경로가 담당 — 중복 적재 방지).
+            eb_score = result.eyebrow.score
+            eb_band = band_for_score(eb_score if eb_score is not None else 0)
+            eb_products = rank_products(
+                session,
+                axis_code="eyebrow",
+                band=eb_band,
+                observations=result.eyebrow.observations or "",
+            )
+            payload["eyebrow_products"] = [_product_card(p) for p in eb_products]
         # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
         # server-side (POST /api/share re-checks ownership). It carries no image/PII.
         payload["scan_id"] = scan_row.id

@@ -1,19 +1,13 @@
 /**
- * ResultFirst CTA navigation (⑤ scan -> first quest/recommendation).
+ * ResultFirst 하단 네비(ResultActions) — 새 계약.
  *
- * Regression guard: the "첫 퀘스트 시작하기" CTA must take the user to the QUEST screen
- * (/quest — where the first quest + product recommendations live), NOT back to /capture.
- * The old code navigated to /capture, so the user bounced back to the photo-select screen
- * instead of seeing recommendations.
- *
- * The scan is forwarded as router state so the quest screen's opt-in F3 marker detail has
- * the per-axis scores (Quest.tsx reads location.state.scan; #9: scores only, no image).
+ * '이대로 진행하기'는 추천템 모아보기(/picks)로 가고, scan을 router state로 넘긴다(#9: 점수만,
+ * 이미지 없음). /picks가 피부 5단계 픽 + 눈썹 픽을 모아 보여준다.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ScanResponse } from "../api";
-import { copy } from "../copy";
 
 const navigateMock = vi.fn();
 vi.mock("react-router-dom", async () => {
@@ -39,30 +33,29 @@ const scan: ScanResponse = {
   ],
 };
 
-describe("ResultFirst CTA", () => {
-  it("navigates to the quest screen (/quest), NOT back to /capture", () => {
+describe("ResultFirst 하단 네비", () => {
+  it("'이대로 진행하기' -> /picks (NOT /capture)", () => {
     navigateMock.mockReset();
     render(
       <MemoryRouter>
         <ResultFirst scan={scan} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByText(copy.resultFirst.cta));
+    fireEvent.click(screen.getByText("이대로 진행하기"));
 
-    expect(navigateMock).toHaveBeenCalledTimes(1);
     const [to] = navigateMock.mock.calls[0];
-    expect(to).toBe("/quest");
+    expect(to).toBe("/picks");
     expect(to).not.toBe("/capture");
   });
 
-  it("forwards the scan as router state so the quest marker detail has axis scores", () => {
+  it("forwards the scan as router state to /picks", () => {
     navigateMock.mockReset();
     render(
       <MemoryRouter>
         <ResultFirst scan={scan} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByText(copy.resultFirst.cta));
+    fireEvent.click(screen.getByText("이대로 진행하기"));
     const [, opts] = navigateMock.mock.calls[0];
     expect((opts as { state?: { scan?: ScanResponse } })?.state?.scan?.scan_id).toBe("scan-1");
   });
