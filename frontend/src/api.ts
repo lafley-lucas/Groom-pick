@@ -222,13 +222,31 @@ export function postScan(
 //               (VisionCallError/ResponseParseError/SchemaValidationError) all map to 502 in
 //               backend/app/main.py; size/media/guard rejects (400/403/413/429/503) also land
 //               here. All are "the server couldn't give us a result" -> retake.
-export type ScanErrorKind = "network" | "engine" | "timeout";
+// 원인별 분기(F2.4 확장). 같은 "다시 찍기"로 뭉뚱그리면 한도 초과 사용자가 재시도 악순환에 빠져
+// 이탈하므로, HTTP 상태로 원인을 구분해 다른 안내/CTA를 준다.
+//   rate_limited(429) = 하루 한도 초과 → 홈으로(재시도 무의미)
+//   overloaded(503)   = 일시 과부하/비용캡 → 잠시 후 재시도
+//   too_big(413/400)  = 사진 크기/형식 → 다른 사진
+//   engine(502 등)    = 분석 실패 → 다시 찍기 / network / timeout
+export type ScanErrorKind =
+  | "network"
+  | "engine"
+  | "timeout"
+  | "rate_limited"
+  | "overloaded"
+  | "too_big";
 
-// Classify a thrown scan error WITHOUT ever touching the request body (A5). An HttpError means
-// we got a response (engine/server-side); anything else that reached here is a fetch reject
-// (network). The caller resolves the timeout case from the abort signal BEFORE calling this.
+// Classify a thrown scan error WITHOUT ever touching the request body (A5). An HttpError carries
+// the server status so we can tell "한도 초과"(429) from "과부하"(503) from a real engine fail.
+// Anything that isn't an HttpError is a fetch reject (network). The caller resolves the timeout
+// case from the abort signal BEFORE calling this.
 export function classifyError(e: unknown): ScanErrorKind {
-  if (e instanceof HttpError) return "engine";
+  if (e instanceof HttpError) {
+    if (e.status === 429) return "rate_limited";
+    if (e.status === 503) return "overloaded";
+    if (e.status === 413 || e.status === 400) return "too_big";
+    return "engine";
+  }
   return "network";
 }
 

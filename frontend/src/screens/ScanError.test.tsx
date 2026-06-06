@@ -24,26 +24,39 @@ function renderView(kind: ScanErrorKind) {
   );
 }
 
-const KINDS: ScanErrorKind[] = ["network", "engine", "timeout"];
+const ALL_KINDS: ScanErrorKind[] = [
+  "network",
+  "engine",
+  "timeout",
+  "rate_limited",
+  "overloaded",
+  "too_big",
+];
+// 재촬영이 유효한 복구인 분기(CTA → /capture). 한도초과(rate_limited)는 제외(홈으로).
+const RETAKE_KINDS: ScanErrorKind[] = ["network", "engine", "timeout", "overloaded", "too_big"];
 
-describe("ScanError screen (F2.3) — three distinct error states", () => {
-  it.each(KINDS)("renders the %s-specific head/sub", (kind) => {
+describe("ScanError screen (F2.4) — 원인별 분기", () => {
+  it.each(ALL_KINDS)("renders the %s-specific head/sub", (kind) => {
     renderView(kind);
     expect(screen.getByText(copy.scanError[kind].head)).toBeInTheDocument();
     expect(screen.getByText(copy.scanError[kind].sub)).toBeInTheDocument();
   });
 
-  it("the three kinds show GENUINELY DIFFERENT headlines", () => {
-    const heads = KINDS.map((k) => copy.scanError[k].head);
-    expect(new Set(heads).size).toBe(KINDS.length);
+  it("every kind shows a GENUINELY DIFFERENT headline", () => {
+    const heads = ALL_KINDS.map((k) => copy.scanError[k].head);
+    expect(new Set(heads).size).toBe(ALL_KINDS.length);
   });
 
-  it.each(KINDS)("the %s CTA recovers via a fresh capture (no dead end, §9-A)", (kind) => {
+  it.each(RETAKE_KINDS)("the %s CTA recovers via a fresh capture (no dead end, §9-A)", (kind) => {
     renderView(kind);
     fireEvent.click(screen.getByText(copy.scanError[kind].cta));
-    // The image was already discarded (#9/A5) — every recovery routes to /capture, never a
-    // re-send of the old bytes and never a dead end.
     expect(navigateMock).toHaveBeenCalledWith("/capture");
+  });
+
+  it("rate_limited CTA goes HOME (다시 찍어도 또 막히는 악순환 방지)", () => {
+    renderView("rate_limited");
+    fireEvent.click(screen.getByText(copy.scanError.rate_limited.cta));
+    expect(navigateMock).toHaveBeenCalledWith("/");
   });
 
   it("falls back to /capture when navigated with no kind (refresh/deep-link)", () => {

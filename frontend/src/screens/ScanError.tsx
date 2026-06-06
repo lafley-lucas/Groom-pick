@@ -12,21 +12,33 @@ import { copy } from "../copy";
 // fresh capture, so all three CTAs route to /capture. Additive, blame-free tone (#4): the
 // user did nothing wrong. NO image/base64 is read or rendered here (A5) — the kind is the
 // only thing passed via router state.
+// 한도 초과(rate_limited)는 다시 찍어도 또 막히므로 홈으로 보낸다(재시도 악순환 방지).
+// 나머지는 재촬영이 유효한 복구라 /capture로(이미지는 이미 폐기 — #9, 그래서 항상 새 촬영).
+const HOME_KINDS = new Set<ScanErrorKind>(["rate_limited"]);
+
 export function ScanErrorView({ kind }: { kind: ScanErrorKind }) {
   const navigate = useNavigate();
   const c = copy.scanError[kind];
+  const to = HOME_KINDS.has(kind) ? "/" : "/capture";
   return (
     <Screen>
       <Kicker>{copy.scanError.kicker}</Kicker>
       <Head>{c.head}</Head>
       <Body>{c.sub}</Body>
-      {/* No dead end — recovery is always a fresh capture (#9: old image already discarded). */}
-      <PrimaryButton onClick={() => navigate("/capture")}>{c.cta}</PrimaryButton>
+      {/* No dead end — recovery is home(한도) or a fresh capture(나머지). */}
+      <PrimaryButton onClick={() => navigate(to)}>{c.cta}</PrimaryButton>
     </Screen>
   );
 }
 
-const VALID_KINDS: ScanErrorKind[] = ["network", "engine", "timeout"];
+const VALID_KINDS: ScanErrorKind[] = [
+  "network",
+  "engine",
+  "timeout",
+  "rate_limited",
+  "overloaded",
+  "too_big",
+];
 
 export default function ScanError() {
   const location = useLocation();

@@ -1,21 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { classifyError, HttpError, postScan } from "./api";
 
-// F2.4 error taxonomy unit tests. classifyError must map:
-//   - an HttpError (we got a non-2xx HTTP response) -> "engine"
-//   - anything else that reached the catch (a fetch reject) -> "network"
-// The timeout case is resolved by the CALLER from the abort signal BEFORE classifyError runs
-// (covered in Capture.test.tsx), so classifyError itself only distinguishes engine vs network.
+// F2.4 error taxonomy unit tests. classifyError maps the HTTP status to a specific cause so the
+// UI can show a distinct screen (한도초과/과부하/사진문제) instead of a generic "다시 찍기" loop:
+//   - 429 -> "rate_limited"  (하루 한도)
+//   - 503 -> "overloaded"    (일시 과부하/비용캡)
+//   - 413/400 -> "too_big"   (사진 크기/형식)
+//   - other HttpError (e.g. 502) -> "engine"
+//   - non-HttpError (fetch reject) -> "network"
+// The timeout case is resolved by the CALLER from the abort signal BEFORE classifyError runs.
 //
 // A5: none of these paths read or surface the request body / image — HttpError carries only
 // the path + status, and classifyError inspects the error SHAPE, never any payload.
 describe("classifyError (F2.4)", () => {
-  it("maps an HttpError (backend answered non-2xx) to 'engine'", () => {
-    // The engine hard failures (Vision/Parse/Schema) are all 502 in backend/app/main.py; the
-    // media/size/guard rejects are 4xx/5xx — all arrive here as an HttpError -> "engine".
+  it("maps HTTP status to a specific cause", () => {
+    expect(classifyError(new HttpError("/api/scan", 429))).toBe("rate_limited");
+    expect(classifyError(new HttpError("/api/scan", 503))).toBe("overloaded");
+    expect(classifyError(new HttpError("/api/scan", 413))).toBe("too_big");
+    expect(classifyError(new HttpError("/api/scan", 400))).toBe("too_big");
+    // 502 engine hard failures (Vision/Parse/Schema) -> generic engine.
     expect(classifyError(new HttpError("/api/scan", 502))).toBe("engine");
-    expect(classifyError(new HttpError("/api/scan", 413))).toBe("engine");
-    expect(classifyError(new HttpError("/api/scan", 503))).toBe("engine");
   });
 
   it("maps a fetch reject (no HTTP response) to 'network'", () => {
