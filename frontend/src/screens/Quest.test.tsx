@@ -42,8 +42,9 @@ const QUEST_FIXTURE = {
         id: "p1",
         name: "전동 눈썹 트리머",
         category: "trimmer",
-        price_band: "budget",
+        price_band: "₩9,900",
         source_url: "https://example.com/item",
+        vendor: "올리브영",
         edu_note: "첫 승리의 도구예요",
         is_starter: true,
       },
@@ -116,21 +117,20 @@ describe("Quest screen", () => {
     expect(mockMarkGuideViewed).toHaveBeenCalledTimes(1);
   });
 
-  it("shows product edu_note + price band label + link-out, never an exact price (§7.3)", async () => {
+  it("shows product edu_note + display price + vendor + link-out (v2.1)", async () => {
     mockGetCurrentQuest.mockResolvedValue(QUEST_FIXTURE);
     const { container } = renderQuest();
 
     expect(await screen.findByText("첫 승리의 도구예요")).toBeTruthy();
-    // Price BAND label, not a number.
-    expect(screen.getByText(copy.priceBand.budget)).toBeTruthy();
+    // v2.1: 표시 가격(₩9,900) + 판매처를 그대로 노출(가격 표시 ON, 시안과 일치).
+    expect(screen.getByText("₩9,900")).toBeTruthy();
+    expect(screen.getByText("올리브영")).toBeTruthy();
     // Link-out to the real product page.
     const link = container.querySelector('a[href="https://example.com/item"]');
     expect(link).toBeTruthy();
     expect(link?.getAttribute("target")).toBe("_blank");
     // No iframe / embed (#7).
     expect(container.querySelector("iframe")).toBeNull();
-    // No exact-price digits leaked in the rendered card (§7.3) — e.g. "9,900" / "12000".
-    expect(container.textContent).not.toMatch(/\d{1,3}[,.]?\d{3}\s*원?/);
   });
 
   it("renders exactly one quest and locks the other axis (M5)", async () => {

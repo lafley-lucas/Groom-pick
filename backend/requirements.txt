@@ -21,6 +21,9 @@ psycopg2-binary>=2.9
 # scan. Swap/add `anthropic` here if VISION_CLIENT is ever pointed at that backend.
 google-genai>=0.3.0
 
+# Catalog loader (seed/admin script: xlsx -> products). Not on the request path.
+openpyxl>=3.1
+
 # test-only
 pytest>=8.0
 pytest-asyncio>=0.23

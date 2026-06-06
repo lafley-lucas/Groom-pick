@@ -62,10 +62,15 @@ function ProductMini({ p }: { p: ProductCard }) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 600 }}>{p.name}</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
-          {p.price_band}
-        </span>
+        {p.price_band && (
+          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
+            {p.price_band}
+          </span>
+        )}
       </div>
+      {p.vendor && (
+        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>
+      )}
       {p.edu_note && (
         <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 3 }}>{p.edu_note}</div>
       )}

@@ -242,9 +242,10 @@ export interface ProductCard {
   id: string;
   name: string;
   category: string;
-  // §7.3: a coarse band ONLY — there is deliberately no exact-price field on this type.
-  price_band: string;
+  // v2.1: display price ("₩900"). nullable when a product has no listed price.
+  price_band: string | null;
   source_url: string | null;
+  vendor?: string | null; // 판매처 표시용
   edu_note: string | null;
   is_starter: boolean;
 }

@@ -31,13 +31,24 @@ class Product(PkMixin, TimestampMixin, Base):
     __tablename__ = "products"
 
     name: Mapped[str] = mapped_column(String(128), nullable=False)
-    # Category matches recommendation_rules.json target categories.
+    # v2.1 §2.1: axis(eyebrow|skin) + tier(T1|T2|T3) drive catalog selection (call-site resolves
+    # products by category+tier for the skin plan; eyebrow uses the recommendation service).
+    axis: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # Category matches recommendation_rules.json + SKIN_CATEGORIES.
     category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    price_band: Mapped[str] = mapped_column(String(16), nullable=False)  # §7.3 — band only
+    tier: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)  # T1 | T2 | T3
+    # v2.1 §2.1: price_band is now a DISPLAY string ("₩900"); price_krw is the sort/filter int.
+    # (mj v2.1 spec + style mockups show prices — supersedes the old band-only §7.3. The
+    # load-bearing #5 "no paid rank / no sponsorship" column stays absent.)
+    price_band: Mapped[Optional[str]] = mapped_column(String(48), nullable=True)
+    price_krw: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     source_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # link-out
+    vendor: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # 판매처 표시용
+    review_signal: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # '★4.5/2,375'
     rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     is_starter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     edu_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # 30s why/how
+    score100: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # 큐레이션 점수
 
     # NOTE: intentionally no ad_weight / sponsored / paid_rank column (#5).
 

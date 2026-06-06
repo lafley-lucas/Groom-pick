@@ -106,11 +106,18 @@ function ProductCardView({ product }: { product: ProductCard }) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <span style={{ fontWeight: 600 }}>{product.name}</span>
-        {/* §7.3: price BAND only — never an exact price. */}
-        <span style={{ fontSize: 13, color: "var(--nl-text-muted)" }}>
-          {copy.priceBand[product.price_band] ?? product.price_band}
-        </span>
+        {/* v2.1: 표시 가격(₩900). 없으면 생략. */}
+        {product.price_band && (
+          <span
+            style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}
+          >
+            {product.price_band}
+          </span>
+        )}
       </div>
+      {product.vendor && (
+        <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 2 }}>{product.vendor}</div>
+      )}
       {product.is_starter && (
         <span style={{ fontSize: 12, color: "var(--nl-accent)", fontWeight: 600 }}>
           {copy.quest.starterBadge}

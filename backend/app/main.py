@@ -388,31 +388,61 @@ def _resolve_product_card(session: Session, product_id: Optional[str]) -> Option
     return _product_card(p) if p is not None else None
 
 
-def _skin_plan_payload(session: Session, plan: SkinPlan, observations: str = "") -> dict:
-    """SkinPlan → 결과 화면 §7 직렬화. 제품은 카드로 해석(없으면 null/[]).
+_TIER_ORDER = {"T1": 0, "T2": 1, "T3": 2}
 
-    observations는 엔진이 본 것(표시 전용, §5.1 — 매핑 로직엔 미사용). 절대점수 비노출(M5):
-    band 라벨만, 숫자 없음. state별(recommend/owned/medical) 렌더는 프론트(§5.3).
+
+def _resolve_skin_products(session: Session, category: str):
+    """카탈로그에서 (axis=skin, category) 제품을 tier 순으로 → (primary, alt, rest) 카드.
+
+    노출 슬롯은 edu_note 필수(핸드오프 §2.1 — '왜 골랐나'가 신뢰의 근거). T1→primary,
+    T2→alt, 나머지→더보기. map_skin_steps가 DB를 못 보므로 제품 선택은 여기(호출부)서 한다.
+    """
+    rows = list(
+        session.scalars(
+            select(Product).where(Product.axis == "skin", Product.category == category)
+        )
+    )
+    shown = [p for p in rows if (p.edu_note or "").strip()]
+    shown.sort(key=lambda p: (_TIER_ORDER.get(p.tier or "T3", 3), -(p.score100 or 0), p.name))
+    primary = _product_card(shown[0]) if len(shown) >= 1 else None
+    alt = _product_card(shown[1]) if len(shown) >= 2 else None
+    rest = [_product_card(p) for p in shown[2:]]
+    return primary, alt, rest
+
+
+def _skin_step_payload(session: Session, s) -> dict:
+    """한 SkinStep 직렬화. recommend면 제품을 채운다(map_skin_steps가 명시 id를 줬으면 우선,
+    아니면 category로 카탈로그에서 자동 해석). owned/medical은 제품 없음(§5.3)."""
+    primary = alt = None
+    rest: list[dict] = []
+    if s.state == "recommend":
+        if s.product_primary_id or s.product_alt_id or s.rest_ids:
+            primary = _resolve_product_card(session, s.product_primary_id)
+            alt = _resolve_product_card(session, s.product_alt_id)
+            rest = [c for c in (_resolve_product_card(session, p) for p in s.rest_ids) if c]
+        else:
+            primary, alt, rest = _resolve_skin_products(session, s.category)
+    return {
+        "category": s.category,
+        "order": s.order,
+        "state": s.state,
+        "product_primary": primary,
+        "product_alt": alt,
+        "rest": rest,
+    }
+
+
+def _skin_plan_payload(session: Session, plan: SkinPlan, observations: str = "") -> dict:
+    """SkinPlan → 결과 화면 §7 직렬화. 절대점수 비노출(M5): band 라벨만, 숫자 없음.
+
+    observations는 엔진이 본 것(표시 전용, §5.1 — 매핑 로직엔 미사용). state별
+    (recommend=제품/owned=보유중/medical=피부과) 렌더는 프론트(§5.3).
     """
     return {
         "band": plan.band,
         "observations": observations,
         "medical_routing": plan.medical_routing,
-        "steps": [
-            {
-                "category": s.category,
-                "order": s.order,
-                "state": s.state,
-                "product_primary": _resolve_product_card(session, s.product_primary_id),
-                "product_alt": _resolve_product_card(session, s.product_alt_id),
-                "rest": [
-                    card
-                    for card in (_resolve_product_card(session, pid) for pid in s.rest_ids)
-                    if card is not None
-                ],
-            }
-            for s in plan.steps
-        ],
+        "steps": [_skin_step_payload(session, s) for s in plan.steps],
     }
 
 
@@ -428,8 +458,9 @@ def _product_card(product: Product) -> dict:
         "id": product.id,
         "name": product.name,
         "category": product.category,
-        "price_band": product.price_band,  # §7.3 — band only, never an exact price
+        "price_band": product.price_band,  # v2.1: display price ("₩900")
         "source_url": product.source_url,  # link-out (#7: external link, not an embed)
+        "vendor": product.vendor,  # 판매처 표시용
         "edu_note": product.edu_note,
         "is_starter": product.is_starter,
     }
