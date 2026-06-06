@@ -35,6 +35,35 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function XpBar({ data }: { data: ProgressResponse }) {
+  const span = data.xp_per_level || 100;
+  const pct = Math.max(0, Math.min(100, Math.round((data.xp_into_level / span) * 100)));
+  const toNext = Math.max(0, span - data.xp_into_level);
+  return (
+    <section style={{ marginTop: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--nl-text-muted)" }}>
+        <span>{data.total_xp} XP</span>
+        <span>다음 레벨까지 {toNext} XP</span>
+      </div>
+      <div
+        style={{
+          marginTop: 6,
+          height: 8,
+          borderRadius: 99,
+          background: "var(--nl-surface-2)",
+          overflow: "hidden",
+        }}
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div style={{ width: `${pct}%`, height: "100%", background: "var(--nl-accent)" }} />
+      </div>
+    </section>
+  );
+}
+
 function Collection({ data }: { data: ProgressResponse }) {
   const earned = new Map(data.collection.map((c) => [c.code, c]));
   return (
@@ -100,6 +129,9 @@ export default function Progress() {
           value={`${data.streak_days}${copy.progress.streakUnit}`}
         />
       </div>
+
+      {/* XP 바(핸드오프 §8) — 현재 레벨 내 진척. XP는 행동(퀘스트·출석·구매확인)으로 오른다(점수와 별개). */}
+      <XpBar data={data} />
 
       {/* §6.3: the absolute groomed-state score — allowed HERE and only here. */}
       <section style={{ marginTop: 16 }}>

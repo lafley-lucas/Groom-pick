@@ -303,6 +303,8 @@ export function postAxisNotify(
 export interface CompleteQuestResponse {
   quest_id: string;
   status: string;
+  // ⑦ XP 토스트용: 실제 완료 전환에만 +50, 재완료는 0.
+  xp_awarded: number;
   total_xp: number;
   // ⑦ level-up surfacing (§6.2 진급 의식). leveled_up gates the positive 진급 card.
   level: number;
@@ -335,13 +337,24 @@ export interface PickupCard {
   confirm_action: "purchase_confirmed" | "delivery_confirmed";
 }
 
+// 구매 루프 한 이벤트 적재 결과. 구매/배송 확인이 '신규'면 xp_awarded>0 (XP 토스트용, 핸드오프 §8).
+export interface ProductActionResponse {
+  recorded: string;
+  product_id: string;
+  xp_awarded: number;
+  total_xp: number;
+  level: number;
+  level_name: string;
+  leveled_up: boolean;
+}
+
 // 구매 루프 한 이벤트 적재(멱등). A5: 이미지/점수/PII 0 — 불투명 id + 닫힌 집합 문자열만.
 export function postProductAction(input: {
   productId: string;
   action: ProductActionKind;
   axis: string;
   scanId?: string;
-}): Promise<{ recorded: string; product_id: string }> {
+}): Promise<ProductActionResponse> {
   return postJson("/api/product-action", {
     product_id: input.productId,
     action: input.action,
@@ -398,6 +411,9 @@ export interface ProgressResponse {
   level: number;
   level_name: string;
   total_xp: number;
+  // XP 바(핸드오프 §8): 현재 레벨 내 진척 / 레벨 폭.
+  xp_into_level: number;
+  xp_per_level: number;
   // §6.3: the absolute groomed-state score — present ONLY on this surface.
   total_score: number;
   streak_days: number;

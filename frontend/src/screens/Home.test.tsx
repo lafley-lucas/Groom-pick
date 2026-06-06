@@ -12,6 +12,8 @@ vi.mock("../api", async () => {
         level: 3,
         level_name: "관리 입문",
         total_xp: 240,
+        xp_into_level: 40,
+        xp_per_level: 100,
         total_score: 77,
         streak_days: 0,
         collection: [],

@@ -175,3 +175,47 @@ def test_action_requires_device_id(client):
     pid = _seed_product(S)
     r = c.post("/api/product-action", json={"product_id": pid, "action": "link_clicked", "axis": "skin"})
     assert r.status_code == 400
+
+
+# --- 구매 루프 마일스톤 XP (핸드오프 §8, CP-11) -------------------------
+
+
+def test_purchase_and_delivery_confirm_award_xp_once(client):
+    c, S = client
+    pid = _seed_product(S)
+    # link_clicked는 0 XP
+    assert _act(c, pid, "link_clicked").json()["xp_awarded"] == 0
+
+    # purchase_confirmed = +20 (신규)
+    r1 = _act(c, pid, "purchase_confirmed")
+    assert r1.json()["xp_awarded"] == 20
+    total_after_purchase = r1.json()["total_xp"]
+
+    # 같은 액션 재호출(멱등) → 0 XP, total 그대로
+    r1b = _act(c, pid, "purchase_confirmed")
+    assert r1b.json()["xp_awarded"] == 0
+    assert r1b.json()["total_xp"] == total_after_purchase
+
+    # delivery_confirmed = +30 (신규)
+    r2 = _act(c, pid, "delivery_confirmed")
+    assert r2.json()["xp_awarded"] == 30
+    assert r2.json()["total_xp"] == total_after_purchase + 30
+
+
+def test_link_clicked_awards_no_xp(client):
+    c, S = client
+    pid = _seed_product(S)
+    r = _act(c, pid, "link_clicked")
+    assert r.json()["xp_awarded"] == 0
+    assert r.json()["total_xp"] == 0
+
+
+def test_progress_exposes_xp_bar_fields(client):
+    c, S = client
+    pid = _seed_product(S)
+    _act(c, pid, "purchase_confirmed")  # +20 XP
+    g = c.get("/api/progress", headers={"X-Device-Id": "dev-pa"})
+    body = g.json()
+    assert body["total_xp"] == 20
+    assert body["xp_per_level"] == 100
+    assert body["xp_into_level"] == 20  # 레벨 내 진척

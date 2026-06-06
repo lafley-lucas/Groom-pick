@@ -31,6 +31,7 @@ import {
 } from "../api";
 import LockedAxisCard from "./LockedAxisCard";
 import FaceMarkerOverlay from "./FaceMarkerOverlay";
+import XpToast from "./XpToast";
 
 // F4.4: the locked (not-yet-validated) axes the engine does not have yet. The backend does NOT
 // surface these in locked_axes (only VALIDATED axes go there), so the cards are driven from this
@@ -193,6 +194,8 @@ export function Quest() {
   const scan = (location.state as { scan?: ScanResponse } | null)?.scan ?? null;
   const [data, setData] = useState<CurrentQuestResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  // ⑦ 퀘스트 완료 XP 토스트(§8). 토스트가 끝나면 재촬영(/capture)으로 이동.
+  const [celebrate, setCelebrate] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
   // F4.4: which locked axes have had their "알림 받기" tapped (local dedup so a re-tap is inert;
   // the server is also idempotent per device+axis). A5: only the axis enum is involved.
   const [notified, setNotified] = useState<Record<string, boolean>>({});
@@ -239,9 +242,14 @@ export function Quest() {
     if (!quest) return;
     setBusy(true);
     try {
-      await completeQuest(quest.id);
-      // Close the loop: send the user to re-capture to see the change (critical path).
-      navigate("/capture");
+      const res = await completeQuest(quest.id);
+      // XP를 실제로 받았으면 토스트를 띄우고, 토스트가 끝난 뒤 재촬영으로(critical path).
+      // 재완료(0 XP)면 토스트 없이 바로 이동.
+      if ((res.xp_awarded ?? 0) > 0) {
+        setCelebrate({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
+      } else {
+        navigate("/capture");
+      }
     } catch {
       setBusy(false);
     }
@@ -249,6 +257,14 @@ export function Quest() {
 
   return (
     <Screen>
+      {celebrate && (
+        <XpToast
+          xp={celebrate.xp}
+          leveledUp={celebrate.leveledUp}
+          levelName={celebrate.levelName}
+          onDone={() => navigate("/capture")}
+        />
+      )}
       <Kicker>{copy.quest.kicker}</Kicker>
       <Head>{copy.quest.headline}</Head>
       <Body>{copy.quest.intro}</Body>

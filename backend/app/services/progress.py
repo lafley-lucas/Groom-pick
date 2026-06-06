@@ -31,8 +31,21 @@ from app.models.user import User
 # Tunable game constants (kept here, not in the engine — XP is decoupled from score).
 XP_PER_CHECKIN = 10
 XP_PER_QUEST = 50
+# 구매 루프 마일스톤 XP (핸드오프 §8: "구매확인·배송확인으로 XP는 오름" — 4주 죽은구간 대응).
+# 각 (유저,제품,액션)은 UNIQUE라 한 번만 적재 → XP도 자연히 1회만(파밍 불가).
+XP_PER_PURCHASE_CONFIRM = 20
+XP_PER_DELIVERY_CONFIRM = 30
 # Level curve: every 100 XP-equivalent (xp + 50*completed_quests) = +1 level, from 1.
 _XP_PER_LEVEL = 100
+
+
+def level_progress(total_xp: int, completed_quests: int) -> tuple[int, int]:
+    """현재 레벨 안에서의 XP 진척 (XP 바용): (레벨 내 누적 XP, 레벨 폭). 순수 함수.
+
+    level_for와 같은 points 정의(total_xp + 50*완료퀘스트)를 써서 바와 레벨이 어긋나지 않게 한다.
+    """
+    points = total_xp + XP_PER_QUEST * completed_quests
+    return points % _XP_PER_LEVEL, _XP_PER_LEVEL
 
 
 class ProgressConflict(RuntimeError):
@@ -143,6 +156,21 @@ class ProgressService:
         self._flush()
         self._recompute_level(user)
         self._commit()
+        return user
+
+    def award_action_xp(self, user: User, *, xp: int, commit: bool = True) -> User:
+        """행동 마일스톤 XP 지급(구매/배송 확인 등). 점수(total_score)와 무관, 액션 XP만 올린다.
+
+        호출부가 '새 이벤트일 때만'(멱등 UNIQUE 신규 적재) 호출해 1회만 지급되게 보장한다.
+        commit=False면 호출부가 같은 트랜잭션(C3)에서 단일 commit을 소유한다.
+        """
+        if xp <= 0:
+            return user
+        user.total_xp += xp
+        self._flush()
+        self._recompute_level(user)
+        if commit:
+            self._commit()
         return user
 
     def record_checkin(

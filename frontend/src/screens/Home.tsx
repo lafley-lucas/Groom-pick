@@ -9,8 +9,10 @@ import {
   type ProgressResponse,
   type CurrentQuestResponse,
   type PickupCard as PickupCardData,
+  type ProductActionResponse,
 } from "../api";
 import PickupCard from "./PickupCard";
+import XpToast from "./XpToast";
 
 function Logo() {
   return (
@@ -85,11 +87,21 @@ export default function Home() {
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [questData, setQuestData] = useState<CurrentQuestResponse | null>(null);
   const [pickup, setPickup] = useState<PickupCardData | null>(null);
+  // ⑦ 픽업 확인(주문/배송) 시 XP 토스트(§8). 새 확인이면 xp_awarded>0.
+  const [xpToast, setXpToast] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
 
   function refetchPickup() {
     getHomePickup()
       .then((r) => setPickup(r.card))
       .catch(() => setPickup(null));
+  }
+
+  function onPickupResolved(res: ProductActionResponse) {
+    if (res.xp_awarded > 0) {
+      setXpToast({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
+    }
+    refetchPickup(); // 다음 단계 카드 or 소멸
+    getProgress().then(setProgress).catch(() => {}); // 레벨 뱃지 갱신
   }
 
   useEffect(() => {
@@ -124,8 +136,17 @@ export default function Home() {
         {progress && <LevelBadge level={progress.level} xp={progress.total_xp} />}
       </header>
 
-      {/* 재방문 픽업 카드(§6.2, CP-9) — 홈 최상단. 응답 시 재조회로 다음 단계/소멸. */}
-      {pickup && <PickupCard card={pickup} onResolved={refetchPickup} />}
+      {xpToast && (
+        <XpToast
+          xp={xpToast.xp}
+          leveledUp={xpToast.leveledUp}
+          levelName={xpToast.levelName}
+          onDone={() => setXpToast(null)}
+        />
+      )}
+
+      {/* 재방문 픽업 카드(§6.2, CP-9) — 홈 최상단. 응답 시 재조회로 다음 단계/소멸 + XP 토스트. */}
+      {pickup && <PickupCard card={pickup} onResolved={onPickupResolved} />}
 
       <h1
         style={{

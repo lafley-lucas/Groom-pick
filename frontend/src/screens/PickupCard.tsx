@@ -2,7 +2,11 @@
 // 푸시 없이 리텐션: 구매링크 클릭 후 다시 들어오면 "주문했어?" → "응" → "배송 왔어?" → "왔어".
 // 절대 제약 #4: "아직"을 눌러도 압박·비난 0. "아직"은 서버에 안 쓰고 다음 방문에 재노출.
 import { useState, type CSSProperties } from "react";
-import { postProductAction, type PickupCard as PickupCardData } from "../api";
+import {
+  postProductAction,
+  type PickupCard as PickupCardData,
+  type ProductActionResponse,
+} from "../api";
 
 const wrap: CSSProperties = {
   marginTop: 12,
@@ -45,7 +49,8 @@ export default function PickupCard({
   onResolved,
 }: {
   card: PickupCardData;
-  onResolved: () => void;
+  // 확인 결과(XP 포함)를 부모(Home)에 넘겨 재조회 + XP 토스트를 띄우게 한다.
+  onResolved: (res: ProductActionResponse) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -64,12 +69,12 @@ export default function PickupCard({
   async function confirm() {
     setBusy(true);
     try {
-      await postProductAction({
+      const res = await postProductAction({
         productId: card.product_id,
         action: card.confirm_action,
         axis: card.axis,
       });
-      onResolved(); // 부모가 픽업 재조회 → 다음 단계 카드 or 없음
+      onResolved(res); // 부모가 픽업 재조회 + XP 토스트(신규 확인이면 xp_awarded>0)
     } catch {
       setBusy(false); // 비차단: 실패해도 카드 유지(다음에 다시 시도)
     }

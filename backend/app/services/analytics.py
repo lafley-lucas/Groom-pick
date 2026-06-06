@@ -34,6 +34,7 @@ EVENT_TYPES = (
     "share_created",
     "nps_submitted",
     "axis_notify_requested",
+    "product_action",  # 구매 루프 이벤트(link_clicked/purchase/delivery/skipped) — CP-12 관측성
 )
 
 # Keys that must NEVER appear in `meta` — a defensive A5 backstop so no caller can smuggle

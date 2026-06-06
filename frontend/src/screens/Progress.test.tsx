@@ -24,6 +24,8 @@ const FIXTURE: ProgressResponse = {
   level: 2,
   level_name: "관리 입문",
   total_xp: 120,
+  xp_into_level: 20,
+  xp_per_level: 100,
   total_score: 73,
   streak_days: 5,
   collection: [{ code: "first_scan", earned_at: "2026-01-01T00:00:00Z" }],

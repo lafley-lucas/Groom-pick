@@ -24,7 +24,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -78,9 +78,17 @@ from app.services.fun import (
     grant_collection_card,
 )
 from app.services.levels import level_name
-from app.services.progress import ProgressConflict, ProgressService
+from app.services.progress import (
+    XP_PER_DELIVERY_CONFIRM,
+    XP_PER_PURCHASE_CONFIRM,
+    XP_PER_QUEST,
+    ProgressConflict,
+    ProgressService,
+    level_progress,
+)
 from app.services.product_rank import rank_products
 from app.services.quest_gen import generate_first_quest
+from app.services.recommendation import categories_for
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
 from app.services.skin_step_mapping import SKIN_CATEGORIES, SkinPlan, map_skin_steps
@@ -847,6 +855,15 @@ def create_app() -> FastAPI:
                 UserProductAction.action == body.action,
             )
         )
+        # 구매 루프 마일스톤 XP(핸드오프 §8): 구매확인/배송확인은 '신규' 적재일 때만 1회 지급
+        # (UNIQUE라 중복 적재가 없어 파밍 불가). link_clicked/skipped은 0 XP.
+        xp_for_action = {
+            "purchase_confirmed": XP_PER_PURCHASE_CONFIRM,
+            "delivery_confirmed": XP_PER_DELIVERY_CONFIRM,
+        }.get(body.action, 0)
+
+        xp_awarded = 0
+        leveled_up = False
         if existing is None:
             session.add(
                 UserProductAction(
@@ -857,8 +874,41 @@ def create_app() -> FastAPI:
                     axis=body.axis,
                 )
             )
-            session.commit()
-        return JSONResponse(content={"recorded": body.action, "product_id": product.id})
+            # ⑨ CP-12 관측성: 구매 루프 이벤트도 analytics_events에 남긴다(scan_complete 등과 동일 패턴).
+            # A5: meta는 짧은 닫힌 집합 문자열(action)만 — 점수/이미지/PII 없음.
+            log_event(
+                session,
+                event_type="product_action",
+                user_id=user.id,
+                scan_id=scan_id,
+                axis=body.axis,
+                meta={"action": body.action},
+            )
+            try:
+                if xp_for_action > 0:
+                    level_before = user.level
+                    # 같은 트랜잭션(C3): 액션행 + 이벤트 + XP를 한 번에 commit.
+                    ProgressService(session).award_action_xp(
+                        user, xp=xp_for_action, commit=False
+                    )
+                    xp_awarded = xp_for_action
+                    leveled_up = user.level > level_before
+                session.commit()
+            except ProgressConflict:
+                return JSONResponse(status_code=409, content={"error": "progress_conflict"})
+
+        return JSONResponse(
+            content={
+                "recorded": body.action,
+                "product_id": product.id,
+                # ⑦ XP 토스트용(핸드오프 §8). 신규 구매/배송 확인일 때만 >0.
+                "xp_awarded": xp_awarded,
+                "total_xp": user.total_xp,
+                "level": user.level,
+                "level_name": level_name(user.level),
+                "leveled_up": leveled_up,
+            }
+        )
 
     @app.get("/api/home-pickup")
     async def home_pickup(
@@ -977,14 +1027,31 @@ def create_app() -> FastAPI:
                 grant_collection_card(session, user, CARD_FIRST_EYEBROW_QUEST)
 
         # ⑨ Retention/edu logging: one scan_complete event in the SAME transaction (C3). A5:
-        # meta carries ONLY the branch enum + the is_face_visible boolean — never a score,
-        # never the observation text, never the image. scan_id is the opaque row id.
+        # meta carries ONLY closed-set flags — never a score, never the observation text, never
+        # the image. scan_id is the opaque row id.
+        # CP-12 관측성(match_reason): 추천이 '왜' 매치됐는지 짧은 코드로 남긴다 — 눈썹은 룰테이블이
+        # 고른 top 카테고리(band 기준), 피부는 트러블 자가보고가 분기 동인. 점수/원문 텍스트는 안 남김.
+        scan_meta: dict[str, object] = {
+            "branch": decision.branch,
+            "is_face_visible": result.is_face_visible,
+        }
+        if result.is_face_visible:
+            eb_band = band_for_score(
+                result.eyebrow.score if result.eyebrow.score is not None else 0
+            )
+            eb_cats = categories_for(
+                "eyebrow", eb_band, observations=result.eyebrow.observations or ""
+            )
+            scan_meta["match_reason"] = (
+                f"eyebrow:{eb_band}:{eb_cats[0]}" if eb_cats else f"eyebrow:{eb_band}"
+            )
+            scan_meta["skin_trouble"] = req.trouble_self_report or "none"
         log_event(
             session,
             event_type="scan_complete",
             user_id=user.id,
             scan_id=scan_row.id,
-            meta={"branch": decision.branch, "is_face_visible": result.is_face_visible},
+            meta=scan_meta,
         )
 
         # Mirror the engine score into progress ONLY when a face was actually read (C3 single
@@ -1125,6 +1192,8 @@ def create_app() -> FastAPI:
             content={
                 "quest_id": quest.id,
                 "status": quest.status,
+                # ⑦ XP 토스트용: 실제 완료 전환(was_done=False)에만 +50, 재완료는 0(중복 XP 없음).
+                "xp_awarded": 0 if was_done else XP_PER_QUEST,
                 "total_xp": user.total_xp,
                 "level": user.level,
                 "level_name": level_name(user.level),
@@ -1229,6 +1298,9 @@ def create_app() -> FastAPI:
                     "level": 1,
                     "level_name": level_name(1),
                     "total_xp": 0,
+                    # XP 바(핸드오프 §8): 현재 레벨 내 진척 / 레벨 폭.
+                    "xp_into_level": 0,
+                    "xp_per_level": level_progress(0, 0)[1],
                     "total_score": 0,
                     "streak_days": 0,
                     "collection": [],
@@ -1248,11 +1320,21 @@ def create_app() -> FastAPI:
             .order_by(AwardedReward.awarded_at)
         ).all()
 
+        completed_quests = session.scalar(
+            select(func.count())
+            .select_from(Quest)
+            .where(Quest.user_id == user.id, Quest.status == "done")
+        )
+        xp_into_level, xp_per_level = level_progress(user.total_xp, completed_quests or 0)
+
         return JSONResponse(
             content={
                 "level": user.level,
                 "level_name": level_name(user.level),
                 "total_xp": user.total_xp,
+                # XP 바(핸드오프 §8): 현재 레벨 내 진척 / 레벨 폭(레벨 공식과 동일 points 기준).
+                "xp_into_level": xp_into_level,
+                "xp_per_level": xp_per_level,
                 # §6.3: the absolute groomed-state score is allowed HERE and only here.
                 "total_score": user.total_score,
                 "streak_days": user.streak_days,
