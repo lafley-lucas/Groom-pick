@@ -93,6 +93,8 @@ from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
 from app.services.skin_step_mapping import SKIN_CATEGORIES, SkinPlan, map_skin_steps
 from app.services.share import build_share_payload, sign_payload, verify_token
+from app.services.supabase_auth import AuthNotConfigured
+from app.services.supabase_auth import verify_token as verify_auth_token
 from newlook_engine.types import band_for_score
 
 logger = logging.getLogger("newlook_service")
@@ -285,6 +287,16 @@ class ProductActionRequest(BaseModel):
     action: str = Field(description="one of PRODUCT_ACTIONS")
     axis: str = Field(description="one of ACTION_AXES (eyebrow|skin)")
     scan_id: Optional[str] = Field(default=None, description="귀속 스캔(선택)")
+
+
+class AuthLinkRequest(BaseModel):
+    """POST /api/auth/link — 카카오(Supabase) 로그인 후 access_token으로 계정 연결.
+
+    access_token 은 Supabase로 검증만 하고 버린다(저장/로깅 0, A5). 검증되면 이 기기 유저에
+    Supabase user id를 도장찍어 익명 진행을 계정에 귀속한다.
+    """
+
+    access_token: str = Field(min_length=10, description="Supabase access token (JWT)")
 
 
 _NPS_MIN, _NPS_MAX = 0, 10
@@ -922,6 +934,37 @@ def create_app() -> FastAPI:
         user = session.scalar(select(User).where(User.device_id == device_id))
         card = _compute_pickup(session, user) if user is not None else None
         return JSONResponse(content={"card": card})
+
+    # --- 카카오 로그인 계정 연결 (Phase 2, Supabase Auth) ---------------------
+    @app.post("/api/auth/link", dependencies=[Depends(enforce_write_rate_limit)])
+    async def auth_link(
+        body: AuthLinkRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """카카오(Supabase) 로그인 후 토큰을 검증하고 이 기기 유저를 계정에 연결.
+
+        토큰은 Supabase로 검증만 하고 버린다(A5: 저장/로깅 0). 성공 시 User.auth_user_id 도장.
+        설정 미입력(키 없음) → 503, 토큰 무효/네트워크 실패 → 401. 닉네임/아바타는 표시용으로만 반환
+        (DB엔 불투명 user id만 남김).
+        """
+        try:
+            auth_user = await verify_auth_token(body.access_token)
+        except AuthNotConfigured:
+            raise HTTPException(status_code=503, detail={"error": "auth_not_configured"})
+        if auth_user is None:
+            raise HTTPException(status_code=401, detail={"error": "invalid_token"})
+
+        user = _upsert_user(session, device_id)
+        user.auth_user_id = auth_user.id
+        session.commit()
+        return JSONResponse(
+            content={
+                "linked": True,
+                "nickname": auth_user.nickname,
+                "avatar_url": auth_user.avatar_url,
+            }
+        )
 
     @app.post(
         "/api/scan",

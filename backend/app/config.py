@@ -97,6 +97,12 @@ class Settings(BaseSettings):
     # weak and is rejected at startup in production (audit_guard_config + the lifespan).
     share_signing_secret: str = DEV_SHARE_SECRET_DEFAULT
 
+    # --- Supabase Auth (Phase 2 카카오 로그인). 백엔드는 anon 키로 토큰만 검증한다.
+    # service_role 은 여기서 안 쓴다(토큰 검증엔 불필요; DB는 직접 SQLAlchemy로 접근).
+    # 비어 있으면 /api/auth/link 가 503(auth_not_configured) — 키 넣기 전엔 로그인 비활성. ---
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

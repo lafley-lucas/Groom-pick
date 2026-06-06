@@ -45,6 +45,11 @@ class User(PkMixin, TimestampMixin, Base):
     # account-linking just attaches another identity to this same row.
     device_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
 
+    # Phase 2 카카오 로그인(Supabase Auth): 로그인 시 이 기기 유저에 Supabase user id를 도장찍어
+    # 익명 진행/XP를 계정에 귀속(데이터 유실 방지). 비로그인은 null. 같은 계정이 다른 기기로
+    # 로그인하는 병합(merge)은 후속 — 지금은 '연결 기록'만(nullable, indexed).
+    auth_user_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+
     entry_mode: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     entry_path: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
 

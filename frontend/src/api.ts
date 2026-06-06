@@ -503,3 +503,17 @@ export function markGuideViewed(questId: string): Promise<{ guide_viewed: boolea
 export function postNps(rating: number): Promise<{ ok: boolean }> {
   return postJson<{ ok: boolean }>("/api/nps", { rating });
 }
+
+// --- 카카오 로그인 계정 연결 (Phase 2, Supabase Auth) -----------------------
+
+// 카카오(Supabase) 로그인 후 access_token으로 이 기기 유저를 계정에 연결. 닉네임은 표시용(서버는
+// 불투명 user id만 영속). A5: access_token 은 헤더가 아니라 본문으로 보내며 postJson이 본문을 로깅 안 함.
+export interface AuthLinkResponse {
+  linked: boolean;
+  nickname: string | null;
+  avatar_url: string | null;
+}
+
+export function postAuthLink(accessToken: string): Promise<AuthLinkResponse> {
+  return postJson<AuthLinkResponse>("/api/auth/link", { access_token: accessToken });
+}
