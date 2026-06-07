@@ -77,6 +77,8 @@ export const copy = {
     head: "얼굴 정면을 밝은 곳에서",
     reassure: "외모를 평가하지 않아요. 관리 상태의 시작점만 봐요.",
     guide: "정면을 보고, 밝은 곳에서 찍어주세요.",
+    // 눈썹 분석 정확도 팁: 이마/눈썹이 가려지지 않게.
+    foreheadTip: "앞머리를 올려 이마와 눈썹이 잘 보이게 찍으면 눈썹 분석이 더 정확해요.",
     // #10 hard line — must be shown; analysis below the neck is never offered.
     faceOnly: "얼굴만 촬영해주세요. 목 아래 부위는 분석하지 않아요.",
     pick: "사진 고르기",

@@ -167,6 +167,8 @@ export default function Capture() {
       <Body>{copy.capture.reassure}</Body>
 
       <Notice>{copy.capture.guide}</Notice>
+      {/* 눈썹 정확도 팁: 앞머리 올리고 이마/눈썹 노출. */}
+      <Notice>{copy.capture.foreheadTip}</Notice>
       {/* #10 hard line: face only, never below the neck. */}
       <Notice tone="warn">{copy.capture.faceOnly}</Notice>
 
