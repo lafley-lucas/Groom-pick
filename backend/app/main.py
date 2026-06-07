@@ -360,6 +360,8 @@ def _before_after_payload(ba: BeforeAfter) -> dict:
     return {
         "comparable": ba.comparable,
         "any_improvement": ba.any_improvement,
+        # 애프터 '관리 완료'(관대/상대 기준) — 변화 체감용. 어느 축이든 완료면 긍정 헤드라인 트리거.
+        "any_managed": any(d.managed for d in ba.axes),
         "axes": [
             {
                 "axis": d.axis,
@@ -367,6 +369,7 @@ def _before_after_payload(ba: BeforeAfter) -> dict:
                 "band_after": d.band_after,
                 "direction": d.direction,  # "up" | "same" | "down"
                 "improvement": d.improvement,
+                "managed": d.managed,  # 재촬영 '관리 완료' 판정(eyebrow>=65 / skin>=before-5)
                 # NOTE: score_before/score_after are intentionally NOT serialized (M5/§6.3).
             }
             for d in ba.axes

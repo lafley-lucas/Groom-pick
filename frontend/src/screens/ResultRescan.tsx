@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { ScanResponse, AxisDelta } from "../api";
+import type { ScanResponse } from "../api";
 import { createShareCard } from "../api";
 import { Screen, Head, Body, Notice, Kicker, LinkButton } from "../ui";
 import { copy } from "../copy";
-import AxisResults from "./AxisResults";
+import AxisSection from "./AxisSection";
 import ResultActions from "./ResultActions";
 import FeltFeedback from "./FeltFeedback";
 import LocalBeforeAfter from "./LocalBeforeAfter";
@@ -29,6 +29,9 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
   // fall back to a plain read (band labels via AxisList) and claim no delta.
   const comparable = ba?.comparable ?? false;
   const anyImprovement = comparable && (ba?.any_improvement ?? false);
+  // 애프터 '관리 완료'(관대/상대 기준, eyebrow>=65 / skin>=before-5) — 변화 체감용 긍정 신호.
+  const anyManaged = ba?.any_managed ?? false;
+  const positive = anyImprovement || anyManaged;
 
   // ⑧ share card is OPT-IN (default OFF): no auto-share. Only offered on a real improvement
   // ("개선 자랑만") — minting POSTs the scan id; the server signs the card (B5) and re-checks
@@ -49,13 +52,12 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
   return (
     <Screen>
       <Kicker>{copy.rescanValid.kicker}</Kicker>
-      {/* Honest headline (C2): "한 걸음" only when something truly improved; otherwise a
-          neutral "나란히" so the headline never implies progress the body doesn't show (#4). */}
-      <Head>{anyImprovement ? copy.rescanValid.head : copy.rescanValid.headSteady}</Head>
+      {/* Honest headline (C2): 긍정(개선 OR 관리완료)일 때만 "한 걸음", 아니면 중립 "나란히"(#4). */}
+      <Head>{positive ? copy.rescanValid.head : copy.rescanValid.headSteady}</Head>
       <Body>{copy.rescanValid.sub}</Body>
 
-      {/* Celebration ONLY on a true improvement; otherwise a neutral "유지" note (#4). */}
-      {anyImprovement ? (
+      {/* 개선/관리완료면 축하, 아니면 중립 "유지" 노트(#4). */}
+      {positive ? (
         <Notice tone="warn">{copy.rescanValid.celebrate}</Notice>
       ) : (
         comparable && <Notice>{copy.rescanValid.steadyNote}</Notice>
@@ -64,11 +66,34 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
       {/* 사진 비포/애프터(기기에만 저장). 직전·방금 사진이 둘 다 있을 때만 렌더(없으면 null). */}
       <LocalBeforeAfter />
 
-      {/* Per-axis band-label transitions (시작 단계 → 관리 중). No numbers (M5). */}
-      {comparable && ba && <DeltaList axes={ba.axes} />}
-
-      {/* 두 축 추천(눈썹 추천템 / 피부 B-full)을 같은 형태로 — before/after 화면에서도 동일 노출. */}
-      <AxisResults scan={scan} />
+      {/* 비포/애프터 화면은 '코멘트 + 관리 여부'만(제품 추천은 생략 — 화면 정돈, mj 요청).
+          밴드는 애프터 관대 기준(managed)이면 '관리 됨'으로 — 변화 체감. 절대점수 비노출(M5). */}
+      {(ba?.axes ?? []).map((d) => {
+        const view = scan.axes.find((a) => a.axis === d.axis);
+        const afterBand = d.managed
+          ? copy.bandLabel.well_groomed // "관리 됨"
+          : view
+            ? copy.bandLabel[view.band_label_key]
+            : d.band_after
+              ? copy.bandLabel[d.band_after]
+              : "—";
+        const beforeBand = d.band_before ? copy.bandLabel[d.band_before] : "—";
+        return (
+          <AxisSection
+            key={d.axis}
+            title={copy.resultCommon.axisName[d.axis as "eyebrow" | "skin"] ?? d.axis}
+            band={afterBand}
+            observations={view?.observations}
+          >
+            <p style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 8 }}>
+              전 {beforeBand} → 후 {afterBand}
+              {d.managed && (
+                <strong style={{ marginLeft: 6, color: "var(--nl-accent)" }}>· 관리 완료 ✓</strong>
+              )}
+            </p>
+          </AxisSection>
+        );
+      })}
 
       {/* ⑨ felt-accuracy feedback (C1) — rates OUR analysis, not the user (#1/#3). */}
       <FeltFeedback scanId={scan.scan_id} />
@@ -76,8 +101,7 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
       {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
       <ResultActions scan={scan} />
 
-      {/* ⑧ opt-in (default OFF): offered ONLY on a real improvement — the card is an
-          "개선 자랑" of your own progress, not a friend comparison (#6). */}
+      {/* ⑧ opt-in(기본 OFF): '실제 개선'일 때만 공유 카드 제안(서버가 any_improvement로 422 가드). */}
       {anyImprovement && (
         <LinkButton onClick={handleMakeShareCard}>{copy.shareCard.makeCta}</LinkButton>
       )}
@@ -85,52 +109,5 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
       {/* #6: comparison only with past self; friend-share defaults OFF. */}
       <Notice>{copy.rescanValid.shareOffNote}</Notice>
     </Screen>
-  );
-}
-
-// Band-label transition list (before → after). A coarse direction word is appended
-// NEUTRALLY ("올라감" / "유지 중") — a dip is never phrased as a loss/blame (#4).
-function DeltaList({ axes }: { axes: AxisDelta[] }) {
-  if (axes.length === 0) return null;
-  return (
-    <div style={{ marginTop: 20 }}>
-      {axes.map((d) => {
-        const before = d.band_before ? copy.bandLabel[d.band_before] : "—";
-        const after = d.band_after ? copy.bandLabel[d.band_after] : "—";
-        return (
-          <div
-            key={d.axis}
-            style={{
-              marginTop: 12,
-              padding: "var(--nl-card-pad)",
-              borderRadius: "var(--nl-card-radius)",
-              border: "1px solid var(--nl-border)",
-              background: "var(--nl-surface)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "baseline",
-            }}
-          >
-            <span style={{ fontSize: 14, fontWeight: 600 }}>
-              {copy.resultCommon.axisName[d.axis as "eyebrow" | "skin"] ?? d.axis}
-            </span>
-            <span style={{ fontSize: 13, color: "var(--nl-text-secondary)" }}>
-              {/* band-label transition only — never a number */}
-              {before} → {after}
-              {d.improvement && (
-                <strong style={{ marginLeft: 8, color: "var(--nl-accent)" }}>
-                  {copy.rescanValid.dir.up}
-                </strong>
-              )}
-              {!d.improvement && (
-                <span style={{ marginLeft: 8, color: "var(--nl-text-muted)" }}>
-                  {copy.rescanValid.dir[d.direction]}
-                </span>
-              )}
-            </span>
-          </div>
-        );
-      })}
-    </div>
   );
 }

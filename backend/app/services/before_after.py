@@ -33,6 +33,24 @@ _BAND_ORDER = {"start": 0, "ongoing": 1, "well_groomed": 2}
 # The two v0 axes (D1). Kept explicit, not magic.
 _AXES = ("eyebrow", "skin")
 
+# 애프터(재촬영) 판독의 '관리 완료' 기준 — 첫 판독보다 관대하게 잡아 변화를 체감하게 한다(mj 요청).
+# 일반 밴드(band_for_score, 75 컷)와 별개로, 재촬영 화면에서만 쓰는 성취 판정. 숫자는 쉽게 조절.
+EYEBROW_MANAGED_MIN = 65  # 눈썹: 65점 이상이면 '관리 됨'
+SKIN_MANAGED_TOLERANCE = 5  # 피부: 첫 점수 -5점 이상 유지면 '관리 됨'(소폭 하락도 유지로 인정)
+SKIN_MANAGED_FALLBACK = 70  # 피부 첫 점수가 없을 때(이론상) 폴백 컷
+
+
+def _managed(axis: str, before_score: Optional[int], after_score: Optional[int]) -> bool:
+    """재촬영 판독에서 이 축이 '관리 완료'로 볼 만한가(관대한/상대 기준). after 점수 없으면 False."""
+    if after_score is None:
+        return False
+    if axis == "eyebrow":
+        return after_score >= EYEBROW_MANAGED_MIN
+    if axis == "skin":
+        base = (before_score - SKIN_MANAGED_TOLERANCE) if before_score is not None else SKIN_MANAGED_FALLBACK
+        return after_score >= base
+    return False
+
 
 def _scan_clean(scan: Scan) -> bool:
     """C2/D2 predicate: this scan was shot under comparable ('clean') conditions."""
@@ -61,6 +79,8 @@ class AxisDelta:
     band_after: Optional[str]
     direction: str
     improvement: bool
+    # 재촬영 '관리 완료' 판정(관대/상대 기준, 첫 판독보다 너그럽게 — 변화 체감용).
+    managed: bool = False
     score_before: Optional[int] = None
     score_after: Optional[int] = None
 
@@ -115,6 +135,7 @@ def build_before_after(prev_scan: Scan, new_scan: Scan) -> BeforeAfter:
                 band_after=band_after,
                 direction=direction,
                 improvement=improvement,
+                managed=_managed(axis, before_score, after_score),
                 score_before=before_score,
                 score_after=after_score,
             )

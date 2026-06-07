@@ -121,10 +121,28 @@ describe("result screen branching (server-authoritative)", () => {
     );
     // celebration present on a real improvement
     expect(screen.getByText(copy.rescanValid.celebrate)).toBeInTheDocument();
-    // 2밴드(핸드오프 §7): start·ongoing 모두 "관리 필요"라 라벨은 동일 — 개선은 방향 표시(올라감)로 전달.
-    expect(screen.getByText(copy.rescanValid.dir.up)).toBeInTheDocument();
     // the steady "유지" note must NOT show when something improved
     expect(screen.queryByText(copy.rescanValid.steadyNote)).not.toBeInTheDocument();
+  });
+
+  it("S-Rescan-Valid shows '관리 완료' when the after-read meets the lenient managed bar", () => {
+    renderScan(
+      base({
+        branch: "S-Rescan-Valid",
+        before_after: {
+          comparable: true,
+          any_improvement: false,
+          any_managed: true,
+          axes: [
+            { axis: "eyebrow", band_before: "ongoing", band_after: "ongoing", direction: "same", improvement: false, managed: true },
+            { axis: "skin", band_before: "ongoing", band_after: "ongoing", direction: "same", improvement: false, managed: false },
+          ],
+        },
+      }),
+    );
+    // managed(관대 기준 통과) → 긍정 축하 + '관리 완료' 배지가 보인다(변화 체감).
+    expect(screen.getByText(copy.rescanValid.celebrate)).toBeInTheDocument();
+    expect(screen.getByText(/관리 완료/)).toBeInTheDocument();
   });
 
   it("S-Rescan-Valid renders a non-up axis NEUTRALLY with no blame and no number (#4/M5)", () => {
@@ -147,8 +165,6 @@ describe("result screen branching (server-authoritative)", () => {
     expect(screen.getByText(copy.rescanValid.steadyNote)).toBeInTheDocument();
     // #4: no blame wording anywhere.
     expect(container.textContent).not.toMatch(/나빠|떨어|하락|감점|나쁨/);
-    // both a 'down' and a 'same' axis read as the neutral "유지 중" label.
-    expect(screen.getAllByText(copy.rescanValid.dir.same).length).toBeGreaterThanOrEqual(2);
     // M5: no raw number is rendered on the rescan screen (the payload carries none).
     expect(container.textContent).not.toMatch(/\d/);
   });

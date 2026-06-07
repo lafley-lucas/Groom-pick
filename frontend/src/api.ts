@@ -66,12 +66,15 @@ export interface AxisDelta {
   band_after: BandKey | null;
   direction: Direction;
   improvement: boolean;
+  // 재촬영 '관리 완료' 판정(애프터 관대/상대 기준: eyebrow>=65 / skin>=before-5). 변화 체감용.
+  managed?: boolean;
 }
 
 export interface BeforeAfter {
   // C2: false => lighting/occlusion differed; do NOT claim a true before/after.
   comparable: boolean;
   any_improvement: boolean;
+  any_managed?: boolean;
   axes: AxisDelta[];
 }
 
