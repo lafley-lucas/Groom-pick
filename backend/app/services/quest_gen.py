@@ -84,6 +84,11 @@ def _choose_axis(scan: Scan, intake: Optional[Intake]) -> str:
         # A stated concern routes through the validated-axis allow-list (gate ①).
         return route_concern(intake.q1_concern)
 
+    # 축-먼저 퍼널(핸드오프 §3): 유저가 고른 축이 inferred_axis 로 들어온다(q1_concern은 None).
+    # 이걸 존중해야 피부를 골랐는데 눈썹으로 빠지는 일이 없다. validated 축일 때만.
+    if intake is not None and intake.inferred_axis in _VALIDATED_AXES:
+        return intake.inferred_axis
+
     # Selfie-only (no questionnaire): prefer the axis in the "관리 시작" band, else default.
     skin_score = scan.skin_score
     eyebrow_score = scan.eyebrow_score
@@ -93,6 +98,30 @@ def _choose_axis(scan: Scan, intake: Optional[Intake]) -> str:
         return "skin"
     # eyebrow_low (or both / neither) -> eyebrow, the instant win (§6.2 default).
     return DEFAULT_FIRST_QUEST_AXIS
+
+
+def _completed_axes(session: Session, user_id: str) -> set[str]:
+    """이미 '완료(done)' 퀘스트가 있는 축 코드 집합."""
+    rows = session.scalars(
+        select(Axis.code)
+        .join(Quest, Quest.axis_id == Axis.id)
+        .where(Quest.user_id == user_id, Quest.status == "done")
+    )
+    return set(rows)
+
+
+def _rotate_axis(session: Session, user_id: str, preferred: str) -> str:
+    """선호 축을 이미 완료했으면 아직 안 한 validated 축으로 회전(눈썹 완료→다음은 피부).
+
+    모든 축을 완료했으면 선호 축 그대로(재도전 허용). 한 번에 한 퀘스트(M5)는 유지된다.
+    """
+    done = _completed_axes(session, user_id)
+    if preferred not in done:
+        return preferred
+    for axis in _VALIDATED_AXES:
+        if axis not in done:
+            return axis
+    return preferred  # 모든 축 완료 → 선호 축 재도전
 
 
 def generate_first_quest(
@@ -115,7 +144,8 @@ def generate_first_quest(
     if existing is not None:
         return existing
 
-    axis_code = _choose_axis(scan, intake)
+    # 선호 축(인테이크/점수/기본값)을 고르되, 이미 완료한 축이면 안 한 축으로 회전 → 축 진행감.
+    axis_code = _rotate_axis(session, user.id, _choose_axis(scan, intake))
 
     # Gate ① final clamp: only a SEEDED, is_validated axis can become a quest. If the routed
     # axis isn't validated (or isn't seeded), defensively fall back rather than leak it.

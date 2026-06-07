@@ -139,3 +139,46 @@ def test_generate_is_idempotent():
     finally:
         s.close()
         cm.__exit__(None, None, None)
+
+
+def test_inferred_axis_skin_is_honored():
+    # 축-먼저 퍼널: inferred_axis=skin(q1_concern 없음)이면 첫 퀘스트는 피부.
+    cm, s, user, scan = _setup()
+    try:
+        from app.models.user import Intake
+
+        intake = Intake(user_id=user.id, inferred_axis="skin", entry_choice="products")
+        s.add(intake)
+        s.flush()
+        quest = generate_first_quest(s, user, scan, intake=intake)
+        skin = s.scalars(select(Axis).where(Axis.code == "skin")).first()
+        assert quest is not None and quest.axis_id == skin.id
+    finally:
+        s.close()
+        cm.__exit__(None, None, None)
+
+
+def test_rotates_to_skin_after_eyebrow_done():
+    # 눈썹 퀘스트 완료 후 다시 생성하면 안 한 축(피부)으로 회전한다.
+    cm, s, user, scan = _setup()
+    try:
+        eyebrow = s.scalars(select(Axis).where(Axis.code == "eyebrow")).first()
+        skin = s.scalars(select(Axis).where(Axis.code == "skin")).first()
+
+        q1 = generate_first_quest(s, user, scan)
+        assert q1.axis_id == eyebrow.id
+        q1.status = "done"  # 완료 처리
+        s.flush()
+
+        scan2 = Scan(
+            user_id=user.id, is_face_visible=True, prompt_version="v",
+            eyebrow_score=70, skin_score=60,
+        )
+        s.add(scan2)
+        s.flush()
+        q2 = generate_first_quest(s, user, scan2)
+        assert q2 is not None and q2.id != q1.id
+        assert q2.axis_id == skin.id  # 눈썹 완료했으니 피부로 회전
+    finally:
+        s.close()
+        cm.__exit__(None, None, None)
