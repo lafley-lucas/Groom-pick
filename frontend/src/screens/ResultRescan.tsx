@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ScanResponse, AxisDelta } from "../api";
 import { createShareCard } from "../api";
@@ -7,7 +7,7 @@ import { copy } from "../copy";
 import AxisResults from "./AxisResults";
 import ResultActions from "./ResultActions";
 import FeltFeedback from "./FeltFeedback";
-import { getBeforeAfter, clearLocalPhotos } from "../scan/localPhotos";
+import LocalBeforeAfter from "./LocalBeforeAfter";
 
 // S-Rescan-Valid (§9.1 row 4, step ⑥). The rich before/after screen.
 //
@@ -29,20 +29,6 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
   // fall back to a plain read (band labels via AxisList) and claim no delta.
   const comparable = ba?.comparable ?? false;
   const anyImprovement = comparable && (ba?.any_improvement ?? false);
-
-  // 사진 비포/애프터: '기기에만' 저장된 직전/방금 사진을 IndexedDB에서 직접 읽는다(서버/라우터 state 0, #9).
-  const [photos, setPhotos] = useState<{ before: string | null; after: string | null }>({
-    before: null,
-    after: null,
-  });
-  useEffect(() => {
-    getBeforeAfter().then(setPhotos).catch(() => {});
-  }, []);
-  async function removePhotos() {
-    await clearLocalPhotos();
-    setPhotos({ before: null, after: null });
-  }
-  const hasPhotoPair = !!photos.before && !!photos.after;
 
   // ⑧ share card is OPT-IN (default OFF): no auto-share. Only offered on a real improvement
   // ("개선 자랑만") — minting POSTs the scan id; the server signs the card (B5) and re-checks
@@ -75,10 +61,8 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
         comparable && <Notice>{copy.rescanValid.steadyNote}</Notice>
       )}
 
-      {/* 사진 비포/애프터(기기에만 저장). 직전·방금 사진이 둘 다 있을 때만. */}
-      {hasPhotoPair && (
-        <BeforeAfterPhotos before={photos.before!} after={photos.after!} onRemove={removePhotos} />
-      )}
+      {/* 사진 비포/애프터(기기에만 저장). 직전·방금 사진이 둘 다 있을 때만 렌더(없으면 null). */}
+      <LocalBeforeAfter />
 
       {/* Per-axis band-label transitions (시작 단계 → 관리 중). No numbers (M5). */}
       {comparable && ba && <DeltaList axes={ba.axes} />}
@@ -101,68 +85,6 @@ export default function ResultRescan({ scan }: { scan: ScanResponse }) {
       {/* #6: comparison only with past self; friend-share defaults OFF. */}
       <Notice>{copy.rescanValid.shareOffNote}</Notice>
     </Screen>
-  );
-}
-
-// 사진 비포/애프터 (기기에만 저장된 사진). #9: 서버/라우터 state가 아니라 IndexedDB(로컬)에서 옴.
-// 톤은 비난 0(#4) — '전/후'를 나란히 보여줄 뿐 우열을 매기지 않는다. 명시 고지 + 삭제 버튼 필수.
-function BeforeAfterPhotos({
-  before,
-  after,
-  onRemove,
-}: {
-  before: string;
-  after: string;
-  onRemove: () => void;
-}) {
-  const fig: CSSProperties = { flex: 1, margin: 0, minWidth: 0 };
-  const cap: CSSProperties = {
-    fontSize: 11,
-    color: "var(--nl-text-muted)",
-    textAlign: "center",
-    marginTop: 4,
-  };
-  const im: CSSProperties = {
-    width: "100%",
-    aspectRatio: "1 / 1",
-    objectFit: "cover",
-    borderRadius: "var(--nl-radius-sm)",
-    border: "1px solid var(--nl-border)",
-    display: "block",
-  };
-  return (
-    <section style={{ marginTop: 20 }}>
-      <div style={{ display: "flex", gap: 10 }}>
-        <figure style={fig}>
-          {/* alt 비움(A5: 의미있는 텍스트 불필요). */}
-          <img src={before} alt="" style={im} />
-          <figcaption style={cap}>전</figcaption>
-        </figure>
-        <figure style={fig}>
-          <img src={after} alt="" style={im} />
-          <figcaption style={cap}>후</figcaption>
-        </figure>
-      </div>
-      <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 8, lineHeight: 1.5 }}>
-        이 사진은 <strong>이 기기에만</strong> 저장돼요. 서버엔 올라가지 않아요.{" "}
-        <button
-          type="button"
-          onClick={onRemove}
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "var(--nl-accent)",
-            fontSize: 11,
-            cursor: "pointer",
-            padding: 0,
-            textDecoration: "underline",
-            fontFamily: "inherit",
-          }}
-        >
-          기기에서 삭제
-        </button>
-      </div>
-    </section>
   );
 }
 
