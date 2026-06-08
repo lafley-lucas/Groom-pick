@@ -232,8 +232,13 @@ def _upsert_product(s: Session, data: dict) -> Product:
     return obj
 
 
-def seed(session: Session | None = None) -> dict[str, int]:
-    """Load all reference data. Returns counts for reporting. Idempotent."""
+def seed(session: Session | None = None, *, include_products: bool = True) -> dict[str, int]:
+    """Load all reference data. Returns counts for reporting. Idempotent.
+
+    include_products=False면 제품 카탈로그(하드코딩 7개)를 건너뛴다 — 프로덕션은 엑셀 로더
+    (seed_catalog.load_category_sheets)를 단일 출처로 쓰므로 중복 적재를 피한다. 기본값 True는
+    기존 테스트/동작 보존(자체 완결 참조 데이터셋).
+    """
     own = session is None
     s = session or SessionLocal()
     try:
@@ -247,15 +252,16 @@ def seed(session: Session | None = None) -> dict[str, int]:
         for g in GUIDES:
             _upsert_guide(s, g, axis_by_code[g["axis_code"]].id)
 
-        for p in PRODUCTS:
-            _upsert_product(s, p)
+        if include_products:
+            for p in PRODUCTS:
+                _upsert_product(s, p)
 
         s.commit()
         return {
             "sectors": len(SECTORS),
             "axes": len(AXES),
             "guides": len(GUIDES),
-            "products": len(PRODUCTS),
+            "products": len(PRODUCTS) if include_products else 0,
         }
     finally:
         if own:
