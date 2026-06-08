@@ -15,18 +15,20 @@
    미수행 상태.
 2. **스키마 미적용** — 로컬 dev DB(`backend/data/newlook.db`)가 alembic `0006`에 머물러,
    `0010_product_catalog_fields`(tier/score100/axis/price_krw/vendor/review_signal)가 미적용.
-3. **프론트 미구현** — `RecommendSummary`(/picks)는 각 단계의 `product_primary ?? product_alt`만
-   취하고 `rest`를 무시한다. 대안을 펼치는 UI가 없다.
+3. **눈썹만 미구현** — 피부는 `/picks`에 "다른 추천템 보기" 펼침 UI가 **이미 구현**돼 있으나,
+   눈썹은 대안 경로가 프론트·백엔드 모두 없다.
 
 조사로 확인된 **이미 구현된 부분**(중요):
 
-- 피부는 `main.py::_resolve_skin_products(category)`가 카탈로그에서 tier 순으로
-  `primary(T1)/alt(T2)/rest(T3+)`를 채워 응답에 싣는다. 즉 **피부 백엔드 대안 경로는 완성**돼
-  있고, 카테고리당 제품이 1개뿐이라 alt/rest가 비어 있을 뿐이다.
+- 피부 백엔드: `main.py::_resolve_skin_products(category)`가 카탈로그에서 tier 순으로
+  `primary(T1)/alt(T2)/rest(T3+)`를 채워 응답(`skin.steps[].rest`)에 싣는다. **완성**.
+- 피부 프론트: `RecommendSummary`(/picks)에 `skinCandidates()`(alt+rest, 카테고리별 최대 2개) +
+  "다른 추천템 보기" 토글이 **이미 구현**돼 있고 테스트도 통과한다. **완성**.
 - `SkinStep`(프론트 타입)에는 이미 `rest: ProductCard[]` 필드가 있다.
+- **즉 피부는 데이터(카테고리당 T2/T3)만 채우면 이미 완성된 UI가 곧바로 살아난다.**
 
-따라서 이 작업은 신규 기능이라기보다 **(a) 데이터 채우기 + (b) 눈썹을 피부와 같은 tier 경로로
-맞추기 + (c) /picks에 펼침 UI 추가**다.
+따라서 남은 작업은 **(a) 데이터 채우기(피부·눈썹 공통, 최대 효과) + (b) 눈썹을 피부와 같은 tier
+경로로 맞추기(백엔드 `eyebrow_alternatives` + 프론트 펼침에 눈썹 포함)**다.
 
 ## 2. 절대 제약 (불변)
 
@@ -41,12 +43,19 @@
 ### 3.1 마이그레이션 + 시드 단일화
 
 - `alembic upgrade head`로 0007–0012 적용(신규 마이그레이션 불필요 — 모델·마이그레이션에 이미 존재).
-- **제품의 단일 출처를 `seed_catalog.py`(엑셀 로더)로 통일**한다.
-  - `seed.py`는 참조 데이터(sector/axis/guide)만 시드하고 **하드코딩 `PRODUCTS` 제거**.
-  - 이유: seed.py는 이름 기반 upsert, seed_catalog.py는 `sha1(axis|category|name)` id 기반.
-    둘 다 제품을 넣으면 같은 이름이 다른 id로 **중복** 적재된다. 출처를 하나로 둔다.
-  - `seed.py`의 `seed()`가 제품을 시드한다고 가정하는 기존 테스트는, 참조데이터만 검증하도록
-    조정하거나 카탈로그 적재는 별도 테스트(`test_catalog_loader.py`)에서 검증한다.
+- **제품의 단일 출처는 `seed_catalog.py`(엑셀 로더). 단 기존 테스트는 깨지 않는다.**
+  - 다수 테스트(`test_models`는 `products: 7`을 단언, `test_product_rank`는 seed 제품에 의존,
+    `test_quest_*`/`test_fun_endpoint`는 seed를 픽스처로 사용)가 `seed.py`의 7개 T1 제품에 의존한다.
+    제거하면 이들이 모두 깨진다.
+  - **방법: `seed(session, *, include_products: bool = True)` 파라미터 추가.**
+    - 기본값 `True` → 기존 동작 그대로(7개 시드). **모든 기존 테스트 무변경 통과.**
+    - 프로덕션/dev 시딩 경로는 `seed(s, include_products=False)` 후 `load_category_sheets(s)`를
+      호출 → 엑셀 카탈로그만 적재되어 **중복 없음**(seed.py의 7개와 안 겹침).
+  - `seed_catalog.py`의 `__main__`을 `seed(s, include_products=False)` + `load_category_sheets(s)`
+    순으로 바꿔 `python -m app.seed_catalog` 한 번에 참조데이터+전체 카탈로그가 적재되게 한다.
+  - 기존 `load_catalog`(확정카탈로그 시트, 카테고리 어휘가 rules와 불일치: cleansing 등)은
+    `test_catalog_loader.py` 호환 위해 **남겨두되 프로덕션 경로에서는 쓰지 않는다**(신규
+    `load_category_sheets`가 올바른 어휘로 대체).
 
 ### 3.2 엑셀 카테고리 시트 로더 (`seed_catalog.py` 확장)
 
@@ -103,16 +112,15 @@
 > band)`의 첫 카테고리를 써도 되지만, 결과가 항상 `["trimmer"]`이므로 v0에서는 `"trimmer"`를 직접
 > 쓰고 주석으로 근거를 남긴다(룰 변경 시 한 곳만 손보면 됨).
 
-### 3.4 프론트 — `/picks`(`RecommendSummary`)만 수정
+### 3.4 프론트 — `/picks`(`RecommendSummary`)에 눈썹 대안만 추가
 
-- `ProductPicks`에 선택적 prop 추가:
-  - 카드별 대안을 받는 형태로 확장. 한 "픽"(기본 제품)마다 그 아래 **"다른 옵션 보기 ▾"** 토글을
-    두고, 누르면 해당 픽의 대안 목록을 인라인으로 펼친다(접기 ▴ 가능). 대안이 0개면 토글 미표시.
-  - 대안 카드도 동일한 `PickRow`(가격/판매처/edu_note/구매 링크 + `link_clicked` 적재) 재사용.
-- `RecommendSummary`:
-  - 피부: `skinPicks()`를 픽+대안 쌍으로 확장 — recommend 단계의 `product_primary`(없으면 alt)를
-    기본으로, 대안 = `[product_alt, ...rest]` 중 기본과 다른 것들.
-  - 눈썹: 기본 = `eyebrow_products`, 대안 = `eyebrow_alternatives`.
+피부 경로(`skinCandidates()` + "다른 추천템 보기" 토글 + 카테고리별 `ProductPicks`)는 **이미
+구현·테스트 완료**다. 변경은 그 기존 "다른 추천템" 섹션에 **눈썹 후보를 합류**시키는 것뿐:
+
+- 눈썹 후보 = `scan.eyebrow_alternatives`(기본 `eyebrow_products` id 제외는 백엔드에서 처리).
+  카테고리별 최대 2개 규칙과 일관되게 `slice(0, 2)` 적용.
+- 토글 노출 조건을 `skin 후보 > 0 || 눈썹 후보 > 0`으로 확장. 눈썹 후보는 `눈썹 · 다른 후보`
+  제목의 `ProductPicks`(axis="eyebrow")로 렌더 — 기존 `PickRow`(link_clicked 적재) 재사용.
 - `AxisResults`, `SkinPlanView`, 결과 스크린들은 **무변경**.
 
 ### 3.5 API 타입(`api.ts`)
@@ -148,8 +156,9 @@ POST /api/scan (face-visible)                                 |
   - 피부 단계 `rest`가 채워지는지(카테고리에 T2/T3가 있을 때).
   - #5 회귀: 정렬 입력에 ad/sponsor 없음(기존 결정성 테스트 유지).
 - **프론트(`RecommendSummary.test.tsx` 확장)**:
-  - 대안이 있을 때 "다른 옵션 보기" 토글이 보이고, 클릭 시 대안 카드가 렌더되는지.
-  - 대안 0개면 토글 미표시.
+  - 피부 후보 토글 테스트는 **이미 통과 중**(회귀로 유지).
+  - 신규: `eyebrow_alternatives`가 있으면 "다른 추천템 보기"에 눈썹 후보가 포함돼 펼쳐지는지.
+  - 신규: 피부 후보 0 + 눈썹 후보 >0 이어도 토글이 보이는지(눈썹 단독 후보).
   - 기본 픽(피부 primary/눈썹 eyebrow_products) 렌더는 기존대로.
 
 ## 6. 비범위 (YAGNI)
