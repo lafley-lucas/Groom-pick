@@ -110,6 +110,36 @@ def test_no_score_on_quest_screen(client_and_factory):
     assert "overall_score" not in quest
 
 
+def test_completed_axis_is_marked_completed_not_locked(client_and_factory):
+    """BUG6: a finished axis must read as 완료(✓), not a generic 🔒 lock. After completing the
+    eyebrow quest, /api/quest/current's locked_axes carries completed=True for eyebrow."""
+    client, _factory = client_and_factory
+    device_id = "dev-q-completed-flag"
+    _scan(client, device_id)
+    quest_id = _current(client, device_id).json()["quest"]["id"]
+    client.post(f"/api/quest/{quest_id}/complete", headers={"X-Device-Id": device_id})
+
+    locked = {a["axis"]: a for a in _current(client, device_id).json()["locked_axes"]}
+    assert locked["eyebrow"]["completed"] is True   # finished -> 완료
+    assert locked["skin"]["completed"] is False      # untouched -> still 🔒
+
+
+def test_scan_payload_reports_completed_axes_and_rotates(client_and_factory):
+    """BUG3/BUG5: once an axis is done, the scan payload lists it in completed_axes (so the
+    result screen hides that axis's products) AND the next quest rotates to the other axis."""
+    client, _factory = client_and_factory
+    device_id = "dev-q-completed-axes"
+    _scan(client, device_id)
+    quest_id = _current(client, device_id).json()["quest"]["id"]
+    client.post(f"/api/quest/{quest_id}/complete", headers={"X-Device-Id": device_id})
+
+    # A fresh scan after completing eyebrow.
+    body = _scan(client, device_id).json()
+    assert "eyebrow" in body["completed_axes"]        # BUG3: result screen will hide eyebrow products
+    # BUG5: the new quest rotates off the finished eyebrow to skin.
+    assert _current(client, device_id).json()["quest"]["axis"] == "skin"
+
+
 def test_complete_awards_xp_and_is_idempotent(client_and_factory):
     client, factory = client_and_factory
     device_id = "dev-q-complete"

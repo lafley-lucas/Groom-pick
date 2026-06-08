@@ -30,22 +30,28 @@ export default function Capture() {
   const [busy, setBusy] = useState(false);
   const [errKey, setErrKey] = useState<keyof typeof copy.guardReject | null>(null);
   const [livenessKey, setLivenessKey] = useState<keyof typeof copy.liveness | null>(null);
+  // 카메라가 안 열려 앨범으로 폴백한 '이유'를 사용자에게 보여준다(이전엔 조용히 폴백해 '안 열림'처럼 보였음).
+  const [camNotice, setCamNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   // F4: the intake path forwards its intake id here via router state. The selfie-only path
   // arrives with no state -> intakeId stays undefined and the scan routes the default (eyebrow)
   // first quest, exactly as before. Read once; it's stable for this screen.
   const navState = location.state as
-    | { intakeId?: string; troubleSelfReport?: TroubleLevel }
+    | { intakeId?: string; troubleSelfReport?: TroubleLevel; checkAxis?: string }
     | null;
   const intakeId = navState?.intakeId;
   // v2.1 §5.5: 피부 트랙이면 직전 /trouble 화면이 자가보고를 state로 넘긴다(이미지 아님 → #9 안전).
   const troubleSelfReport = navState?.troubleSelfReport;
+  // #3: 퀘스트 완료 직후 '관리한 축 확인' 재촬영이면 그 축 코드가 넘어온다. 결과화면이 이 축에서만
+  // before/after를 띄운다(관리 안 한 축엔 안 뜸). 그 외 경로(첫 스캔/일반 재촬영)는 undefined.
+  const checkAxis = navState?.checkAxis;
   const { status: detectorStatus, countFaces } = useFaceLandmarker();
 
   function resetNotices() {
     setErrKey(null);
     setLivenessKey(null);
+    setCamNotice(null);
   }
 
   // Shared tail for BOTH paths: guarded base64 -> analyze -> route on the server's branch.
@@ -89,7 +95,8 @@ export default function Capture() {
       // 실패해도 무시 — 사진 비교는 보너스. 결과 화면이 IndexedDB에서 직접 읽는다.
       await rememberPhoto(`data:${mediaType};base64,${base64}`);
       // The SERVER's branch is authoritative; /result renders whichever screen it names.
-      navigate("/result", { state: { scan } });
+      // #3: checkAxis를 함께 전달 — 결과화면이 '관리한 축'에서만 before/after를 띄우게.
+      navigate("/result", { state: { scan, checkAxis } });
     } catch (e) {
       // A5: classify WITHOUT touching the image. An aborted signal => our 20s timeout; an
       // HttpError => the backend answered non-2xx (engine/server); anything else => network.
@@ -149,10 +156,19 @@ export default function Capture() {
     await analyze(processed.base64, processed.mediaType);
   }
 
-  function onCameraError(_kind: CameraErrorKind) {
-    // A5: we surface only fixed, non-image copy. The fallback (file path) is wired separately.
+  function onCameraError(kind: CameraErrorKind) {
+    // A5: we surface only fixed, non-image copy (never the raw error). The fallback (file path)
+    // is wired separately; here we tell the user WHY the camera couldn't open so the auto-switch
+    // to album isn't a silent, confusing "카메라가 안 열림".
     setLivenessKey(null);
     setErrKey(null);
+    const msg =
+      kind === "insecure_context"
+        ? copy.camera.insecure
+        : kind === "no_device"
+          ? copy.camera.noDevice
+          : copy.camera.permissionDenied; // permission_denied / unknown
+    setCamNotice(msg);
   }
 
   function fallbackToFile() {
@@ -184,6 +200,7 @@ export default function Capture() {
 
       {errKey && <Notice tone="warn">{copy.guardReject[errKey]}</Notice>}
       {livenessKey && <Notice tone="warn">{copy.liveness[livenessKey]}</Notice>}
+      {camNotice && <Notice tone="warn">{camNotice}</Notice>}
 
       {mode === "camera" ? (
         <CameraCapture

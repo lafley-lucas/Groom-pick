@@ -213,4 +213,39 @@ describe("Quest screen", () => {
     await screen.findByText(copy.quest.headline);
     expect(screen.queryByText(copy.quickWin.title)).toBeNull();
   });
+
+  // --- BUG: a skin quest reached AFTER finishing eyebrow must NOT keep promoting the eyebrow
+  //     "빠른 첫 승리" card — the user already did eyebrow, so the promo reads as stale/wrong. ---
+  it("does NOT show the eyebrow quick-win card when eyebrow is already completed", async () => {
+    mockGetCurrentQuest.mockResolvedValue({
+      ...SKIN_QUEST_FIXTURE,
+      locked_axes: [{ axis: "eyebrow", display_name: "눈썹·인상", completed: true }],
+    });
+    renderQuest();
+    await screen.findByText(copy.quest.byAxis.skin.headline);
+    expect(screen.queryByText(copy.quickWin.title)).toBeNull();
+  });
+
+  // --- BUG5: the headline/intro must follow the quest's axis (skin quest must not say
+  //     "눈썹부터 시작해볼까요?"). ---
+  it("shows the SKIN headline for a skin quest, not the eyebrow copy (BUG5)", async () => {
+    mockGetCurrentQuest.mockResolvedValue(SKIN_QUEST_FIXTURE);
+    renderQuest();
+    expect(await screen.findByText(copy.quest.byAxis.skin.headline)).toBeTruthy();
+    // the eyebrow default headline must NOT appear on a skin quest.
+    expect(screen.queryByText(copy.quest.byAxis.eyebrow.headline)).toBeNull();
+  });
+
+  // --- BUG6: a completed axis in locked_axes reads as 완료(✓), not a 🔒 lock. ---
+  it("renders a completed locked axis as 완료, not 🔒 (BUG6)", async () => {
+    mockGetCurrentQuest.mockResolvedValue({
+      ...SKIN_QUEST_FIXTURE,
+      locked_axes: [{ axis: "eyebrow", display_name: "눈썹·인상", completed: true }],
+    });
+    renderQuest();
+    await screen.findByText(copy.quest.byAxis.skin.headline);
+    // completed -> "✓ … · 완료"; must not be the locked "🔒 눈썹" form.
+    expect(screen.getByText(/✓.*완료/)).toBeTruthy();
+    expect(screen.queryByText(/🔒\s*눈썹/)).toBeNull();
+  });
 });

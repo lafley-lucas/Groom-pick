@@ -98,6 +98,9 @@ export interface ScanResponse {
   skin?: SkinPlan;
   // 눈썹 추천 제품(피부와 대칭): 매 face-visible 스캔에 동봉. 카탈로그 비면 빈 배열.
   eyebrow_products?: ProductCard[];
+  // 퀘스트를 완료(done)한 축 코드들. 결과화면은 이 축엔 제품 대신 비포/애프터·관리상태만 보인다
+  // (완료 안 한 축만 화장품 노출). 매 스캔에 동봉(빈 배열 가능).
+  completed_axes?: string[];
 }
 
 // 피부 5단계 플랜 (핸드오프 §7). product는 카탈로그 투입(Phase 4) 전엔 null/[] (UI가 '추천 준비중'으로 처리).
@@ -287,6 +290,8 @@ export interface Quest {
 export interface LockedAxis {
   axis: string;
   display_name: string;
+  // true면 이미 완료한 축 — UI는 🔒(잠금) 대신 '완료 ✓'로 표시한다.
+  completed?: boolean;
 }
 
 export interface CurrentQuestResponse {

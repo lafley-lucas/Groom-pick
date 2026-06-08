@@ -8,7 +8,13 @@ import LocalBeforeAfter from "./LocalBeforeAfter";
 // S-LowConf (§9.1 row 2). A candor badge tells the user the read may be less accurate
 // (lighting/occlusion), offers a retake for a better read, but ALSO lets them proceed
 // as-is (the result was still computed). Additive tone, no blame (#4).
-export default function ResultLowConf({ scan }: { scan: ScanResponse }) {
+export default function ResultLowConf({
+  scan,
+  checkAxis,
+}: {
+  scan: ScanResponse;
+  checkAxis?: string;
+}) {
   return (
     <Screen>
       <Kicker>NEWLOOK</Kicker>
@@ -22,8 +28,8 @@ export default function ResultLowConf({ scan }: { scan: ScanResponse }) {
           candor 배지로 "재촬영하면 더 정확"만 덧붙일 뿐, 추천 경험을 통째로 숨기지 않는다. */}
       <AxisResults scan={scan} />
 
-      {/* 재촬영이면 전/후 사진(기기에만 저장, 2장 있을 때만). */}
-      <LocalBeforeAfter />
+      {/* #3: '관리한 축 확인'으로 들어온 경우에만 전/후 노출(기기에만 저장, 2장 있을 때만). */}
+      {checkAxis && <LocalBeforeAfter axisLabel={copy.resultCommon.axisName[checkAxis as "eyebrow" | "skin"]} />}
 
       {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
       <ResultActions scan={scan} />

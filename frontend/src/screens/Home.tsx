@@ -1,6 +1,6 @@
 // 홈 탭 — 시안 ①. 인사 + 분석 시작 CTA + 오늘의 퀘스트 + 출석 스트릭.
 // 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest). 절대점수 비노출(M5).
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getProgress,
@@ -89,6 +89,20 @@ export default function Home() {
   const [pickup, setPickup] = useState<PickupCardData | null>(null);
   // ⑦ 픽업 확인(주문/배송) 시 XP 토스트(§8). 새 확인이면 xp_awarded>0.
   const [xpToast, setXpToast] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
+  // BUG4: 배송확인은 '포인트 토스트 → 다음 화면 이동' 둘 다 해야 한다. 토스트가 끝난 뒤 이동할
+  // 목적지(+state)를 담아두고 XpToast.onDone에서 실제 이동한다(토스트 없이 즉시 이동하면 포인트가 안 보임).
+  const pendingNav = useRef<{ to: string; state?: unknown } | null>(null);
+
+  function go(to: string, state?: unknown) {
+    if (state) nav(to, { state });
+    else nav(to);
+  }
+
+  function runPendingNav() {
+    const dest = pendingNav.current;
+    pendingNav.current = null;
+    if (dest) go(dest.to, dest.state);
+  }
 
   function refetchPickup() {
     getHomePickup()
@@ -97,9 +111,24 @@ export default function Home() {
   }
 
   function onPickupResolved(res: ProductActionResponse) {
-    // 배송확인(§6.2) → 해당 축 퀘스트 진입(가이드/재촬영). XP는 서버에 기록돼 기록탭에 반영됨.
+    // 배송확인(§6.2) → 포인트 토스트 후, '사용법 → 변화 기록(재촬영)'으로 잇는다.
+    //  - 받은 제품 '그 축'의 퀘스트가 열려 있으면 /quest(거기 가이드가 사용법) → 완료/재촬영 시 전/후 기록.
+    //  - 그 축 퀘스트가 없으면(이미 완료 등) 막다른 빈 퀘스트 대신 바로 /capture로 가서 전/후를 기록한다
+    //    (checkAxis로 결과화면이 그 축 비포/애프터를 띄움 — #3).
     if (res.recorded === "delivery_confirmed") {
-      nav("/quest");
+      const axis = pickup?.axis;
+      const sameAxisQuestOpen = !!(quest?.axis && axis && quest.axis === axis);
+      const dest: { to: string; state?: unknown } = sameAxisQuestOpen
+        ? { to: "/quest" }
+        : { to: "/capture", state: { checkAxis: axis } };
+      if (res.xp_awarded > 0) {
+        // 토스트를 띄우고, 끝나면(onDone) 목적지로 이동.
+        pendingNav.current = dest;
+        setXpToast({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
+      } else {
+        // 재확인 등 신규 XP가 없으면 토스트 없이 바로 이동.
+        go(dest.to, dest.state);
+      }
       return;
     }
     // 주문확인 등 → 홈에 머무르며 +XP 토스트 + 다음 단계 카드(배송 왔어?)로.
@@ -147,7 +176,10 @@ export default function Home() {
           xp={xpToast.xp}
           leveledUp={xpToast.leveledUp}
           levelName={xpToast.levelName}
-          onDone={() => setXpToast(null)}
+          onDone={() => {
+            setXpToast(null);
+            runPendingNav(); // BUG4: 배송확인이면 토스트 종료 후 /quest로 이동
+          }}
         />
       )}
 

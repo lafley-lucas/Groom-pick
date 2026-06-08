@@ -100,7 +100,9 @@ export const copy = {
     permissionDenied:
       "카메라를 쓸 수 없어요. 앨범에서 사진을 골라도 똑같이 시작할 수 있어요.",
     insecure:
-      "이 환경에선 카메라가 안 열려요. 앨범에서 사진을 골라 시작해주세요.",
+      "이 환경에선 카메라가 안 열려요(HTTPS·localhost에서만 가능). 앨범에서 사진을 골라 시작해주세요.",
+    noDevice:
+      "카메라(웹캠)를 찾지 못했어요. 앨범에서 사진을 골라도 똑같이 시작할 수 있어요.",
   },
 
   // Camera/album choice on the capture entry (F1.4). Camera is the default (primary).
@@ -286,6 +288,20 @@ export const copy = {
     kicker: "첫 퀘스트",
     headline: "눈썹부터 시작해볼까요?",
     intro: "가장 빠르게 달라지는 곳이에요. 천천히 따라 해봐요.",
+    // 축별 헤드라인/인트로/키커 — 피부 퀘스트인데 '눈썹부터…'로 보이던 버그(BUG5) 방지.
+    // quest.axis로 분기; 없거나 모르는 축이면 위 기본값(눈썹)으로 폴백.
+    byAxis: {
+      eyebrow: {
+        kicker: "눈썹 퀘스트",
+        headline: "눈썹부터 시작해볼까요?",
+        intro: "가장 빠르게 달라지는 곳이에요. 천천히 따라 해봐요.",
+      },
+      skin: {
+        kicker: "피부 퀘스트",
+        headline: "내 피부 루틴, 오늘부터 시작해요",
+        intro: "매일 작은 단계가 쌓여요. 1번부터 천천히 따라 해봐요.",
+      },
+    } as Record<string, { kicker: string; headline: string; intro: string }>,
     guideTitle: "이렇게 해보세요",
     productsTitle: "이런 검증템이 도움 돼요",
     productsHint: "광고 아니에요. 입문자가 자주 쓰는 검증된 아이템만 골랐어요.",

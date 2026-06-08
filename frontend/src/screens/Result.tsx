@@ -12,16 +12,16 @@ import Reject from "./Reject";
 //
 // S-Rescan-Valid renders the rich before/after screen (step ⑥). The branch decision and
 // the before/after delta are both computed server-side; the client only renders them.
-export function pickResultScreen(scan: ScanResponse) {
+export function pickResultScreen(scan: ScanResponse, checkAxis?: string) {
   switch (scan.branch) {
     case "S-Reject":
       return <Reject />;
     case "S-LowConf":
-      return <ResultLowConf scan={scan} />;
+      return <ResultLowConf scan={scan} checkAxis={checkAxis} />;
     case "S-Rescan-Hold":
-      return <RescanHold scan={scan} />;
+      return <RescanHold scan={scan} checkAxis={checkAxis} />;
     case "S-Rescan-Valid":
-      return <ResultRescan scan={scan} />;
+      return <ResultRescan scan={scan} checkAxis={checkAxis} />;
     case "S-First":
     default:
       return <ResultFirst scan={scan} />;
@@ -30,8 +30,10 @@ export function pickResultScreen(scan: ScanResponse) {
 
 export default function Result() {
   const location = useLocation();
-  const scan = (location.state as { scan?: ScanResponse } | null)?.scan;
+  const state = location.state as { scan?: ScanResponse; checkAxis?: string } | null;
+  const scan = state?.scan;
   // Direct navigation with no scan state (refresh/deep-link) -> back to capture.
   if (!scan) return <Navigate to="/capture" replace />;
-  return pickResultScreen(scan);
+  // #3: 결과화면은 '관리한 축'(완료 직후 재촬영)에서만 before/after를 띄운다.
+  return pickResultScreen(scan, state?.checkAxis);
 }

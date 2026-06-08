@@ -248,12 +248,24 @@ export function Quest() {
       if ((res.xp_awarded ?? 0) > 0) {
         setCelebrate({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
       } else {
-        navigate("/capture");
+        // 완료 직후 재촬영 — '이 축을 관리하고 확인하러 간다'는 신호로 checkAxis 전달(#3 before/after).
+        navigate("/capture", { state: { checkAxis: quest.axis } });
       }
     } catch {
       setBusy(false);
     }
   }
+
+  // BUG5: 축별 카피(피부 퀘스트인데 '눈썹부터…'로 뜨던 문제). 모르는 축이면 기본값 폴백.
+  const axisCopy = (quest.axis && copy.quest.byAxis[quest.axis]) || {
+    kicker: copy.quest.kicker,
+    headline: copy.quest.headline,
+    intro: copy.quest.intro,
+  };
+
+  // BUG: 눈썹을 이미 완료(축 회전으로 지금은 피부 퀘스트)한 유저에겐 눈썹 '빠른 첫 승리' 카드를
+  // 띄우면 안 된다 — 끝낸 일을 다시 권하는 꼴이라 혼란스럽다. locked_axes의 completed 플래그로 판정.
+  const eyebrowDone = locked_axes.some((a) => a.axis === "eyebrow" && a.completed);
 
   return (
     <Screen>
@@ -262,18 +274,19 @@ export function Quest() {
           xp={celebrate.xp}
           leveledUp={celebrate.leveledUp}
           levelName={celebrate.levelName}
-          onDone={() => navigate("/capture")}
+          onDone={() => navigate("/capture", { state: { checkAxis: quest.axis } })}
         />
       )}
-      <Kicker>{copy.quest.kicker}</Kicker>
-      <Head>{copy.quest.headline}</Head>
-      <Body>{copy.quest.intro}</Body>
+      <Kicker>{axisCopy.kicker}</Kicker>
+      <Head>{axisCopy.headline}</Head>
+      <Body>{axisCopy.intro}</Body>
 
       {/* F4.2: when the first quest is the SLOW skin (tracking) track, offer the eyebrow
           "5분 빠른 승리" supplementary card EQUALLY (never forced — a fast dopamine path stays
           open). Backend `offer_quick_win` isn't on this response, so we fall back to quest.axis
           === 'skin' (per spec F4 step 5). No score (#8/M5); additive tone (#4). */}
-      {quest.axis === "skin" && (
+      {/* 눈썹을 이미 완료한 유저(eyebrowDone)에겐 숨긴다 — 끝낸 축을 다시 권하지 않는다. */}
+      {quest.axis === "skin" && !eyebrowDone && (
         <section
           style={{
             marginTop: 20,
@@ -320,21 +333,29 @@ export function Quest() {
           <h2 style={{ fontSize: 16, fontWeight: 700 }}>{copy.quest.lockedTitle}</h2>
           <Notice>{copy.quest.lockedHint}</Notice>
           <ul style={{ padding: 0, margin: "8px 0 0" }}>
-            {locked_axes.map((a) => (
-              <li
-                key={a.axis}
-                style={{
-                  listStyle: "none",
-                  padding: "14px 16px",
-                  marginTop: 8,
-                  border: "1px dashed var(--nl-border-strong)",
-                  borderRadius: "var(--nl-card-radius)",
-                  color: "var(--nl-text-muted)",
-                }}
-              >
-                🔒 {copy.resultCommon.axisName[a.axis as "eyebrow" | "skin"] ?? a.display_name}
-              </li>
-            ))}
+            {locked_axes.map((a) => {
+              // BUG6: 완료한 축은 잠금(🔒)이 아니라 '완료 ✓'로 — 끝낸 축이 잠긴 듯 보이던 문제.
+              const name =
+                copy.resultCommon.axisName[a.axis as "eyebrow" | "skin"] ?? a.display_name;
+              return (
+                <li
+                  key={a.axis}
+                  style={{
+                    listStyle: "none",
+                    padding: "14px 16px",
+                    marginTop: 8,
+                    border: a.completed
+                      ? "1px solid var(--nl-ok)"
+                      : "1px dashed var(--nl-border-strong)",
+                    borderRadius: "var(--nl-card-radius)",
+                    color: a.completed ? "var(--nl-ok)" : "var(--nl-text-muted)",
+                    fontWeight: a.completed ? 600 : 400,
+                  }}
+                >
+                  {a.completed ? `✓ ${name} · 완료` : `🔒 ${name}`}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

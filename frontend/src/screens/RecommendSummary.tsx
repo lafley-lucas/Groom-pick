@@ -1,10 +1,21 @@
 // 추천템 모아보기 (/picks). 결과 → "이대로 진행하기"로 진입.
 // 피부 5단계 추천 픽 + 눈썹 추천을 한 화면에 모아 각각 "구매하러 가기"(link_clicked 적재, CP-9).
-// 눈썹 '따라하기 가이드'로 가는 링크 + [홈으로 돌아가기]. 절대점수 비노출(M5).
+// 눈썹 '따라하기 가이드'로 가는 링크 + [홈으로 돌아가기] + [다른 추천템 보기](후보군 더보기).
+// 절대점수 비노출(M5).
+import { useState } from "react";
 import { Navigate, useLocation, useNavigate, type Location } from "react-router-dom";
 import { Screen, Head, Body, Notice, PrimaryButton, LinkButton } from "../ui";
 import type { ProductCard, ScanResponse } from "../api";
 import ProductPicks from "./ProductPicks";
+
+// 카테고리 코드 → 표시 이름(후보군 섹션 제목용).
+const CATEGORY_NAME: Record<string, string> = {
+  cleansing: "클렌징",
+  soothing: "진정",
+  spot_bha: "스팟 케어",
+  moisture: "보습",
+  suncream: "선크림",
+};
 
 // 피부 플랜의 'recommend' 단계에서 대표 제품(primary, 없으면 alt)을 모은다. owned/medical은 제외.
 function skinPicks(scan: ScanResponse): ProductCard[] {
@@ -17,16 +28,33 @@ function skinPicks(scan: ScanResponse): ProductCard[] {
   return out;
 }
 
+// 후보군: 위에서 '대표'로 보여준 제품을 뺀 나머지를 카테고리별 최대 2개씩 모은다(alt + rest).
+// 카탈로그가 작으면(카테고리당 1개) 비어 있을 수 있다 — 제품이 늘면 자동으로 채워진다.
+function skinCandidates(scan: ScanResponse): { category: string; products: ProductCard[] }[] {
+  const out: { category: string; products: ProductCard[] }[] = [];
+  for (const step of scan.skin?.steps ?? []) {
+    if (step.state !== "recommend") continue;
+    const primaryId = (step.product_primary ?? step.product_alt)?.id;
+    const extras = [step.product_alt, ...step.rest]
+      .filter((p): p is ProductCard => !!p && p.id !== primaryId)
+      .slice(0, 2);
+    if (extras.length) out.push({ category: step.category, products: extras });
+  }
+  return out;
+}
+
 export default function RecommendSummary() {
   const nav = useNavigate();
   const loc = useLocation() as Location;
   const scan = (loc.state as { scan?: ScanResponse } | null)?.scan;
+  const [showMore, setShowMore] = useState(false);
   // 직접 진입/새로고침으로 scan state가 없으면 홈으로(결과 흐름에서만 의미 있는 화면).
   if (!scan) return <Navigate to="/" replace />;
 
   const skin = skinPicks(scan);
   const eyebrow = scan.eyebrow_products ?? [];
   const hasAny = skin.length > 0 || eyebrow.length > 0;
+  const candidates = skinCandidates(scan);
 
   return (
     <Screen>
@@ -46,6 +74,28 @@ export default function RecommendSummary() {
       <LinkButton onClick={() => nav("/quest", { state: { scan } })}>눈썹 따라하기 가이드 보기</LinkButton>
 
       <PrimaryButton onClick={() => nav("/")}>홈으로 돌아가기</PrimaryButton>
+
+      {/* 후보군 더보기 — '홈으로 돌아가기' 밑. 우리 대표 추천 외의 다른 검증템을 카테고리별로 본다. */}
+      {candidates.length > 0 && (
+        <>
+          <LinkButton onClick={() => setShowMore((v) => !v)}>
+            {showMore ? "다른 추천템 닫기" : "다른 추천템 보기"}
+          </LinkButton>
+          {showMore && (
+            <div style={{ marginTop: 4 }}>
+              {candidates.map((c) => (
+                <ProductPicks
+                  key={c.category}
+                  title={`${CATEGORY_NAME[c.category] ?? c.category} · 다른 후보`}
+                  axis="skin"
+                  products={c.products}
+                  scanId={scan.scan_id}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
       {/* #5: 광고/유료노출 아님 — 검증된 템만. #7: 외부 링크아웃(임베드 없음). */}
       <Notice>광고가 아니야. 검증된 템만 모아 보여주는 거야.</Notice>

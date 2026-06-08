@@ -87,7 +87,7 @@ from app.services.progress import (
     level_progress,
 )
 from app.services.product_rank import rank_products
-from app.services.quest_gen import generate_first_quest
+from app.services.quest_gen import _completed_axes, generate_first_quest
 from app.services.recommendation import categories_for
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
@@ -489,16 +489,30 @@ def _resolve_product_card(session: Session, product_id: Optional[str]) -> Option
 
 _TIER_ORDER = {"T1": 0, "T2": 1, "T3": 2}
 
+# 스킨 단계 카테고리(SKIN_CATEGORIES, 프론트/엔진 계약)와 제품 카탈로그 카테고리 어휘가 다르다:
+# 단계는 cleansing/moisture/suncream을 쓰는데 카탈로그는 gentle_cleanser/moisturizer/sunscreen.
+# 이 별칭이 없으면 _resolve_skin_products가 매칭에 실패해 클렌징·보습·선크림 단계가 전부 '준비중'으로
+# 비어버린다(피부 제품이 안 뜸). soothing/spot_bha는 양쪽이 동일하므로 매핑 불필요.
+_SKIN_STEP_TO_CATALOG_CATEGORY = {
+    "cleansing": "gentle_cleanser",
+    "moisture": "moisturizer",
+    "suncream": "sunscreen",
+}
+
 
 def _resolve_skin_products(session: Session, category: str):
     """카탈로그에서 (axis=skin, category) 제품을 tier 순으로 → (primary, alt, rest) 카드.
 
     노출 슬롯은 edu_note 필수(핸드오프 §2.1 — '왜 골랐나'가 신뢰의 근거). T1→primary,
     T2→alt, 나머지→더보기. map_skin_steps가 DB를 못 보므로 제품 선택은 여기(호출부)서 한다.
+    단계 카테고리는 카탈로그 어휘로 별칭 변환(cleansing→gentle_cleanser 등) 후 조회한다.
     """
+    catalog_category = _SKIN_STEP_TO_CATALOG_CATEGORY.get(category, category)
     rows = list(
         session.scalars(
-            select(Product).where(Product.axis == "skin", Product.category == category)
+            select(Product).where(
+                Product.axis == "skin", Product.category == catalog_category
+            )
         )
     )
     shown = [p for p in rows if (p.edu_note or "").strip()]
@@ -548,16 +562,20 @@ def _skin_plan_payload(session: Session, plan: SkinPlan, observations: str = "")
 def _product_card(product: Product) -> dict:
     """Serialize a recommended product for the quest screen.
 
-    §7.3: `price_band` (a coarse bracket) ONLY — the exact price is NEVER included; the
-    real price lives behind `source_url` (link-out). #5: no sponsored/ad fields exist to
-    leak. `edu_note` is the 30-second "why/how" the recommendation is educational, not a
-    push to buy.
+    §2.1(v2.1): `price_band` is the DISPLAY price string ("₩19,810"). The real numeric
+    price lives in `price_krw` (sort/filter only). Older seed rows left a coarse-band WORD
+    ("budget"/"mid"/"premium") in `price_band`; that is NOT a user-facing string, so we
+    derive the display from `price_krw` whenever it exists and only fall back to the raw
+    `price_band` when no numeric price is stored. #5: no sponsored/ad fields exist to leak.
+    `edu_note` is the 30-second "why/how" the recommendation is educational, not a push to buy.
     """
+    # 가격 표시(₩): price_krw가 있으면 거기서 만든다(레거시 'mid'/'budget' 단어 누출 방지).
+    price_display = f"₩{product.price_krw:,}" if product.price_krw else product.price_band
     return {
         "id": product.id,
         "name": product.name,
         "category": product.category,
-        "price_band": product.price_band,  # v2.1: display price ("₩900")
+        "price_band": price_display,  # v2.1: display price ("₩19,810")
         "source_url": product.source_url,  # link-out (#7: external link, not an embed)
         "vendor": product.vendor,  # 판매처 표시용
         "edu_note": product.edu_note,
@@ -606,15 +624,18 @@ def _quest_payload(session: Session, quest: Quest) -> dict:
     }
 
 
-def _locked_axes(session: Session, *, active_axis_id) -> list[dict]:
+def _locked_axes(session: Session, *, active_axis_id, user_id: Optional[str] = None) -> list[dict]:
     """Validated axes other than the active quest's axis — "다음에 도전" teasers (M5).
 
     Only ONE quest is active at a time; the rest show as locked cards so the beginner is
-    not handed parallel commitments. Returns code + display name only (no score).
+    not handed parallel commitments. Returns code + display name (no score). `completed`
+    marks an axis whose quest the user already finished, so the UI shows '완료 ✓' instead of
+    a generic 🔒 lock (a finished axis must not read as still-locked).
     """
+    completed = _completed_axes(session, user_id) if user_id is not None else set()
     rows = session.scalars(select(Axis).where(Axis.is_validated.is_(True))).all()
     return [
-        {"axis": a.code, "display_name": a.display_name}
+        {"axis": a.code, "display_name": a.display_name, "completed": a.code in completed}
         for a in rows
         if a.id != active_axis_id
     ]
@@ -1145,6 +1166,10 @@ def create_app() -> FastAPI:
                 observations=result.eyebrow.observations or "",
             )
             payload["eyebrow_products"] = [_product_card(p) for p in eb_products]
+        # 완료(done)한 축 목록 — 결과화면이 '관리된 영역'엔 제품 대신 비포/애프터만 보이게
+        # 분기하는 데 쓴다(완료 안 한 축만 화장품 노출). 매 스캔 응답에 동봉(빈 배열 가능).
+        payload["completed_axes"] = sorted(_completed_axes(session, user.id))
+
         # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
         # server-side (POST /api/share re-checks ownership). It carries no image/PII.
         payload["scan_id"] = scan_row.id
@@ -1176,7 +1201,9 @@ def create_app() -> FastAPI:
         quest = session.scalar(
             select(Quest).where(Quest.user_id == user.id, Quest.status == "open")
         )
-        locked = _locked_axes(session, active_axis_id=quest.axis_id if quest else None)
+        locked = _locked_axes(
+            session, active_axis_id=quest.axis_id if quest else None, user_id=user.id
+        )
         if quest is None:
             return JSONResponse(content={"quest": None, "locked_axes": locked})
 

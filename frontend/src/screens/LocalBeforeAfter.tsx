@@ -15,7 +15,7 @@ const im: CSSProperties = {
   display: "block",
 };
 
-export default function LocalBeforeAfter() {
+export default function LocalBeforeAfter({ axisLabel }: { axisLabel?: string }) {
   const [photos, setPhotos] = useState<{ before: string | null; after: string | null }>({
     before: null,
     after: null,
@@ -33,7 +33,9 @@ export default function LocalBeforeAfter() {
 
   return (
     <section style={{ marginTop: 20 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>전 / 후</div>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+        {axisLabel ? `${axisLabel} 전 / 후` : "전 / 후"}
+      </div>
       <div style={{ display: "flex", gap: 10 }}>
         <figure style={fig}>
           {/* alt 비움(A5). */}

@@ -11,9 +11,22 @@ import SkinPlanView from "./SkinPlanView";
 
 const questLine: CSSProperties = { fontSize: 13, marginTop: 10, color: "var(--nl-text-primary)" };
 
+// 완료(관리)한 축이면 제품 추천 대신 보여줄 안내. 비포/애프터 사진은 재촬영(S-Rescan-Valid)
+// 화면에서 따로 노출되므로, 여기선 '이미 관리 중'이라는 짧은 긍정 신호만 둔다(#4).
+const managedNote: CSSProperties = {
+  fontSize: 13,
+  color: "var(--nl-ok)",
+  marginTop: 10,
+  fontWeight: 600,
+};
+
 export default function AxisResults({ scan }: { scan: ScanResponse }) {
   const eyebrow = scan.axes.find((a) => a.axis === "eyebrow");
   const skinAxis = scan.axes.find((a) => a.axis === "skin");
+  // 완료한 축은 제품을 숨긴다(관리된 영역엔 화장품 대신 관리상태만). 완료 안 한 축만 제품 노출.
+  const completed = new Set(scan.completed_axes ?? []);
+  const eyebrowManaged = completed.has("eyebrow");
+  const skinManaged = completed.has("skin");
 
   return (
     <div>
@@ -27,18 +40,32 @@ export default function AxisResults({ scan }: { scan: ScanResponse }) {
             <strong>{copy.resultCommon.questLabel}: </strong>
             {eyebrow.quest}
           </p>
-          {/* 눈썹 추천템 — 눈썹 카드 바로 밑(피부 추천이 단계 안에 붙는 것과 같은 위치감). */}
-          <ProductPicks
-            title="눈썹 추천템"
-            axis="eyebrow"
-            products={scan.eyebrow_products ?? []}
-            scanId={scan.scan_id}
-          />
+          {eyebrowManaged ? (
+            <p style={managedNote}>관리 완료 ✓ — 비포/애프터로 변화를 확인해요.</p>
+          ) : (
+            /* 눈썹 추천템 — 눈썹 카드 바로 밑(피부 추천이 단계 안에 붙는 것과 같은 위치감). */
+            <ProductPicks
+              title="눈썹 추천템"
+              axis="eyebrow"
+              products={scan.eyebrow_products ?? []}
+              scanId={scan.scan_id}
+            />
+          )}
         </AxisSection>
       )}
 
       {scan.skin ? (
-        <SkinPlanView plan={scan.skin} />
+        skinManaged ? (
+          <AxisSection
+            title={copy.resultCommon.axisName.skin}
+            band={scan.skin.band}
+            observations={scan.skin.observations}
+          >
+            <p style={managedNote}>관리 완료 ✓ — 비포/애프터로 변화를 확인해요.</p>
+          </AxisSection>
+        ) : (
+          <SkinPlanView plan={scan.skin} />
+        )
       ) : (
         skinAxis && (
           <AxisSection

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { getProgress, postAuthLink, type ProgressResponse } from "../api";
 import { getDeviceId } from "../device";
 import { supabase } from "../supabase";
+import { KAKAO_CHANNEL_CHAT_URL, openContactChannel } from "../config/contact";
 
 const card: CSSProperties = {
   marginTop: 12,
@@ -16,13 +17,29 @@ function Row({
   label,
   hint,
   disabled = false,
+  onClick,
 }: {
   label: string;
   hint?: string;
   disabled?: boolean;
+  onClick?: () => void;
 }) {
+  const clickable = !!onClick && !disabled;
   return (
     <div
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={clickable ? onClick : undefined}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick?.();
+              }
+            }
+          : undefined
+      }
       style={{
         display: "flex",
         alignItems: "center",
@@ -30,6 +47,7 @@ function Row({
         padding: "13px var(--nl-card-pad)",
         borderBottom: "1px solid var(--nl-border)",
         opacity: disabled ? 0.55 : 1,
+        cursor: clickable ? "pointer" : "default",
       }}
     >
       <span style={{ fontSize: 14, color: "var(--nl-text-primary)" }}>{label}</span>
@@ -201,7 +219,12 @@ export default function Profile() {
       <div style={{ ...card, padding: 0, overflow: "hidden" }}>
         <Row label="알림" hint="준비중" disabled />
         <Row label="데이터·개인정보" />
-        <Row label="문의하기" />
+        {/* 문의하기 → 카카오톡 채널 채팅(설정 시). URL 미설정이면 '준비중'으로 안전 폴백. */}
+        {KAKAO_CHANNEL_CHAT_URL ? (
+          <Row label="문의하기" hint="카톡 ›" onClick={() => openContactChannel()} />
+        ) : (
+          <Row label="문의하기" hint="준비중" disabled />
+        )}
       </div>
 
       <p style={{ fontSize: 11, color: "var(--nl-text-faint)", marginTop: 18, textAlign: "center" }}>

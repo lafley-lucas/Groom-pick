@@ -82,4 +82,40 @@ describe("RecommendSummary (/picks)", () => {
     renderAt(undefined);
     expect(screen.getByText(/HOME at \//)).toBeTruthy();
   });
+
+  // --- #6: '다른 추천템 보기' — 후보군(대표 외 제품)을 카테고리별로 펼친다 ---
+  it("shows '다른 추천템 보기' and reveals candidate products on click", () => {
+    const withCandidates = scan({
+      skin: {
+        band: "관리 필요",
+        observations: "",
+        medical_routing: false,
+        steps: [
+          {
+            category: "suncream",
+            order: 1,
+            state: "recommend",
+            product_primary: prod("p-base", "베이스 선크림", "suncream"),
+            product_alt: prod("p-stick", "선스틱 후보", "suncream"),
+            rest: [prod("p-rest", "세번째 선크림", "suncream")],
+          },
+        ],
+      },
+    });
+    renderAt({ scan: withCandidates });
+
+    // 대표(베이스)는 바로 보이고, 후보(선스틱/세번째)는 펼치기 전엔 숨겨져 있다.
+    expect(screen.getByText("베이스 선크림")).toBeTruthy();
+    expect(screen.queryByText("선스틱 후보")).toBeNull();
+
+    fireEvent.click(screen.getByText("다른 추천템 보기"));
+    // 펼치면 후보 2개(카테고리별 최대 2개)가 나타난다.
+    expect(screen.getByText("선스틱 후보")).toBeTruthy();
+    expect(screen.getByText("세번째 선크림")).toBeTruthy();
+  });
+
+  it("hides the '다른 추천템' button when there are no extra candidates", () => {
+    renderAt({ scan: scan() }); // 기본 픽스처는 alt/rest가 없음
+    expect(screen.queryByText("다른 추천템 보기")).toBeNull();
+  });
 });
