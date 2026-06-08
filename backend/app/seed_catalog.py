@@ -166,6 +166,7 @@ def load_category_sheets(session: Session, xlsx_path: Path | str = DEFAULT_XLSX)
         c_review = _find_col(header, "리뷰수", "평점")
         c_vendor = _find_col(header, "판매처")
         c_edu = _find_col(header, "edu_note")
+        c_link = _find_col(header, "링크", "url", "URL")  # 실제 구매 URL(있으면 검색링크보다 우선)
 
         def cell(row: list, j: int | None):
             return row[j] if (j is not None and j < len(row)) else None
@@ -185,6 +186,10 @@ def load_category_sheets(session: Session, xlsx_path: Path | str = DEFAULT_XLSX)
             review_signal = str(review_raw).strip() if review_raw is not None else None
             edu_raw = cell(row, c_edu)
             vendor_raw = cell(row, c_vendor)
+            # 실제 구매 링크(엑셀 '링크' 칸)가 http(s)면 그걸 쓰고, 없으면 제품명 네이버쇼핑 검색으로 폴백.
+            link_raw = cell(row, c_link)
+            real_link = str(link_raw).strip() if link_raw is not None else ""
+            source_url = real_link if real_link.startswith("http") else _search_url(name)
             pid = _pid(axis, category, name)
             fields = dict(
                 axis=axis,
@@ -199,7 +204,7 @@ def load_category_sheets(session: Session, xlsx_path: Path | str = DEFAULT_XLSX)
                 rating=_rating(review_raw),
                 score100=_score100(cell(row, c_score)),
                 edu_note=(str(edu_raw).strip() if edu_raw else None),
-                source_url=_search_url(name),
+                source_url=source_url,
             )
             existing = session.get(Product, pid)
             if existing is None:

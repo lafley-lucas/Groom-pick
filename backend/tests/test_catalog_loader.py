@@ -125,6 +125,27 @@ def _make_category_xlsx(tmp_path):
     return path
 
 
+def test_load_category_sheets_uses_link_column_when_present(tmp_path, session):
+    """엑셀에 '링크' 칸의 실제 URL이 있으면 source_url로 쓰고, 비면 네이버 검색으로 폴백."""
+    openpyxl = pytest.importorskip("openpyxl")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "눈썹"
+    ws.append(["눈썹", None, None, None, None])
+    ws.append(["설명", None, None, None, None])
+    ws.append(["#", "제품명", "티어", "edu_note (직접 작성)", "링크"])
+    ws.append([1, "링크있음칼", "T1", "메모", "https://shop.example.com/real"])
+    ws.append([2, "링크없음칼", "T2", "메모", None])
+    path = tmp_path / "link.xlsx"
+    wb.save(path)
+
+    load_category_sheets(session, path)
+    with_link = session.scalar(select(Product).where(Product.name == "링크있음칼"))
+    no_link = session.scalar(select(Product).where(Product.name == "링크없음칼"))
+    assert with_link.source_url == "https://shop.example.com/real"  # 실제 URL 우선
+    assert "search.shopping.naver.com" in no_link.source_url          # 빈 칸은 검색 폴백
+
+
 def test_load_category_sheets_loads_all_tiers_with_correct_vocab(tmp_path, session):
     path = _make_category_xlsx(tmp_path)
     res = load_category_sheets(session, path)
