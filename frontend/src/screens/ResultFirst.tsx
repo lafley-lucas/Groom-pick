@@ -4,6 +4,7 @@ import { copy } from "../copy";
 import AxisResults from "./AxisResults";
 import ResultActions from "./ResultActions";
 import FeltFeedback from "./FeltFeedback";
+import LoginPrompt from "./LoginPrompt";
 
 // S-First (§6.1, M5). The headline is the START + the first quest CTA — NEVER a big
 // absolute score (that lives only on /progress, §6.3). If the overall band is "start"
@@ -27,6 +28,9 @@ export default function ResultFirst({ scan }: { scan: ScanResponse }) {
 
       {/* ⑨ felt-accuracy feedback (C1) — rates OUR analysis, not the user (#1/#3). */}
       <FeltFeedback scanId={scan.scan_id} />
+
+      {/* 첫 분석 결과 직후 카카오 로그인 권유(비로그인일 때만). 키 미설정/로그인 상태면 자동 숨김. */}
+      <LoginPrompt />
 
       {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
       <ResultActions scan={scan} />
