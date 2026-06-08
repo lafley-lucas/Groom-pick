@@ -87,7 +87,7 @@ from app.services.progress import (
     level_progress,
 )
 from app.services.product_rank import rank_products
-from app.services.quest_gen import _completed_axes, generate_first_quest
+from app.services.quest_gen import _completed_axes, generate_first_quest, next_locked_axis
 from app.services.recommendation import categories_for
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
@@ -1207,7 +1207,7 @@ def create_app() -> FastAPI:
         """
         user = session.scalar(select(User).where(User.device_id == device_id))
         if user is None:
-            return JSONResponse(content={"quest": None, "locked_axes": []})
+            return JSONResponse(content={"quest": None, "locked_axes": [], "next_locked": None})
 
         quest = session.scalar(
             select(Quest).where(Quest.user_id == user.id, Quest.status == "open")
@@ -1216,9 +1216,20 @@ def create_app() -> FastAPI:
             session, active_axis_id=quest.axis_id if quest else None, user_id=user.id
         )
         if quest is None:
-            return JSONResponse(content={"quest": None, "locked_axes": locked})
+            # 열린 퀘스트가 없고 validated 축(눈썹·피부)을 모두 완료했으면, 다음 출시예정 축(털정리)을
+            # '오늘의 퀘스트'(출시 알림 받기)로 띄우도록 신호를 준다.
+            next_locked = next_locked_axis(_completed_axes(session, user.id))
+            return JSONResponse(
+                content={"quest": None, "locked_axes": locked, "next_locked": next_locked}
+            )
 
-        return JSONResponse(content={"quest": _quest_payload(session, quest), "locked_axes": locked})
+        return JSONResponse(
+            content={
+                "quest": _quest_payload(session, quest),
+                "locked_axes": locked,
+                "next_locked": None,
+            }
+        )
 
     @app.post(
         "/api/quest/{quest_id}/complete",

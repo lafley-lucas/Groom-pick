@@ -299,6 +299,9 @@ export interface LockedAxis {
 export interface CurrentQuestResponse {
   quest: Quest | null;
   locked_axes: LockedAxis[];
+  // 눈썹·피부를 모두 완료하면 다음 출시예정(잠금) 축을 '오늘의 퀘스트'(출시 알림 받기)로 띄운다.
+  // 활성 퀘스트가 있으면 null. v0의 다음 축은 털정리(shave).
+  next_locked?: { axis: string; display_name: string } | null;
 }
 
 async function getJson<T>(path: string): Promise<T> {

@@ -182,3 +182,13 @@ def test_rotates_to_skin_after_eyebrow_done():
     finally:
         s.close()
         cm.__exit__(None, None, None)
+
+
+def test_next_locked_axis_after_validated_done():
+    """눈썹·피부를 모두 완료하면 다음 출시예정(잠금) 축=털정리(shave), 아니면 None."""
+    from app.services.quest_gen import next_locked_axis
+
+    assert next_locked_axis(set()) is None
+    assert next_locked_axis({"eyebrow"}) is None
+    assert next_locked_axis({"skin"}) is None
+    assert next_locked_axis({"eyebrow", "skin"}) == {"axis": "shave", "display_name": "털정리"}

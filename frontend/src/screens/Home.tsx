@@ -6,10 +6,12 @@ import {
   getProgress,
   getCurrentQuest,
   getHomePickup,
+  postAxisNotify,
   type ProgressResponse,
   type CurrentQuestResponse,
   type PickupCard as PickupCardData,
   type ProductActionResponse,
+  type NotifiableAxis,
 } from "../api";
 import PickupCard from "./PickupCard";
 import XpToast from "./XpToast";
@@ -87,6 +89,8 @@ export default function Home() {
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [questData, setQuestData] = useState<CurrentQuestResponse | null>(null);
   const [pickup, setPickup] = useState<PickupCardData | null>(null);
+  // 다음 출시예정 축(털정리) '출시 알림 받기' 신청 완료 표시.
+  const [notifiedAxis, setNotifiedAxis] = useState<string | null>(null);
   // ⑦ 픽업 확인(주문/배송) 시 XP 토스트(§8). 새 확인이면 xp_awarded>0.
   const [xpToast, setXpToast] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
   // BUG4: 배송확인은 '포인트 토스트 → 다음 화면 이동' 둘 다 해야 한다. 토스트가 끝난 뒤 이동할
@@ -102,6 +106,16 @@ export default function Home() {
     const dest = pendingNav.current;
     pendingNav.current = null;
     if (dest) go(dest.to, dest.state);
+  }
+
+  async function requestNotify(axis: string) {
+    // F4.4 수요 신호 — 멱등(서버). 실패해도 신청완료로 표시(다음 방문에 재신청 가능).
+    try {
+      await postAxisNotify(axis as NotifiableAxis);
+    } catch {
+      /* non-blocking */
+    }
+    setNotifiedAxis(axis);
   }
 
   function refetchPickup() {
@@ -217,6 +231,32 @@ export default function Home() {
           <button type="button" onClick={() => nav("/quest")} style={ghostCta}>
             이어서 하기
           </button>
+        </div>
+      )}
+
+      {/* 눈썹·피부 완료 후: 다음 출시예정 축(털정리)을 '오늘의 퀘스트'로 — 이어서 하기가 아니라 출시 알림 받기. */}
+      {!quest && questData?.next_locked && (
+        <div style={card}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>
+            {questData.next_locked.display_name} · 곧 만나요
+          </div>
+          <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 4, lineHeight: 1.5 }}>
+            눈썹·피부 완료! 다음은 {questData.next_locked.display_name}. 출시되면 제일 먼저 알려줄게.
+          </div>
+          {notifiedAxis === questData.next_locked.axis ? (
+            <div style={{ ...ghostCta, textAlign: "center", color: "var(--nl-ok)", cursor: "default" }}>
+              알림 신청 완료 ✓
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => questData.next_locked && requestNotify(questData.next_locked.axis)}
+              style={ghostCta}
+            >
+              출시 알림 받기
+            </button>
+          )}
         </div>
       )}
 
