@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401  register on Base.metadata
 from app.db import Base
 from app.models.catalog import Product
-from app.seed_catalog import _pid, _price_krw, _truthy, load_catalog
+from app.seed_catalog import _pid, _price_krw, _truthy, load_catalog, _tier, _rating, load_category_sheets
 
 
 def test_price_krw_extracts_first_number():
@@ -87,4 +87,68 @@ def test_load_catalog_inserts_then_upserts(tmp_path, session):
     # 두 번째 적재 = 멱등(업데이트), 행 수 그대로
     r2 = load_catalog(session, path)
     assert r2 == {"created": 0, "updated": 2}
+    assert session.scalar(select(func.count()).select_from(Product)) == 2
+
+
+def test_tier_extracts_T_code():
+    assert _tier("T2(전동 입문)") == "T2"
+    assert _tier("베이스 T1(디폴트·선크림)") == "T1"
+    assert _tier("T3(남성용)") == "T3"
+    assert _tier(None) is None
+    assert _tier("디폴트") is None
+
+
+def test_rating_extracts_first_decimal():
+    assert _rating("★4.5 / 2,375") == 4.5
+    assert _rating("올영4.8/리뷰28만↑") == 4.8
+    assert _rating("리뷰 40") is None
+    assert _rating(None) is None
+
+
+def _make_category_xlsx(tmp_path):
+    """카테고리 시트(눈썹) 레이아웃을 흉내낸 합성 워크북: 제목/설명/헤더/데이터/푸터."""
+    openpyxl = pytest.importorskip("openpyxl")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "눈썹"
+    ws.append(["눈썹", None, None, None, None, None, None, None, None, None])  # R1 제목
+    ws.append(["설명 줄", None, None, None, None, None, None, None, None, None])  # R2
+    ws.append(["#", "제품명", "티어", "안전성", "score100\n(자동)", "확인가격",
+               "리뷰수/평점", "판매처", "단독?", "edu_note (직접 작성)"])  # R3 헤더
+    ws.append([1, "와이드눈썹칼", "T1(디폴트)", 5, 90, 900,
+               "올영 자체 PB", "올리브영", "단독", "결 방향으로 살살."])
+    ws.append([5, "홈플래닛 전동 눈썹 정리기 YT-ET001", "T2(전동 입문)", 5, 92, 6490,
+               "★4.5 / 1,243", "쿠팡(로켓)", "X", "칼이 무서우면 전동부터."])
+    ws.append(["노란 칸 = 입력", None, None, None, None, None, None, None, None, None])  # 푸터
+    path = tmp_path / "cat_sheets.xlsx"
+    wb.save(path)
+    return path
+
+
+def test_load_category_sheets_loads_all_tiers_with_correct_vocab(tmp_path, session):
+    path = _make_category_xlsx(tmp_path)
+    res = load_category_sheets(session, path)
+    assert res["created"] == 2
+
+    trimmers = session.scalars(
+        select(Product).where(Product.axis == "eyebrow", Product.category == "trimmer")
+    ).all()
+    assert len(trimmers) == 2
+
+    electric = session.scalar(select(Product).where(Product.name.like("%전동 눈썹 정리기%")))
+    assert electric is not None
+    assert electric.axis == "eyebrow"
+    assert electric.category == "trimmer"   # 카탈로그 어휘(룰과 일치)
+    assert electric.tier == "T2"
+    assert electric.is_starter is False     # T1만 starter
+    assert electric.price_krw == 6490
+    assert electric.price_band == "₩6,490"
+    assert electric.score100 == 92
+    assert electric.rating == 4.5
+    assert electric.vendor == "쿠팡(로켓)"
+    assert electric.edu_note == "칼이 무서우면 전동부터."
+
+    # 멱등 재실행
+    res2 = load_category_sheets(session, path)
+    assert res2["created"] == 0
     assert session.scalar(select(func.count()).select_from(Product)) == 2
