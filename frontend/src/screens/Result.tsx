@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { ScanResponse } from "../api";
+import { popScan } from "../scanStash";
 import ResultFirst from "./ResultFirst";
 import ResultRescan from "./ResultRescan";
 import ResultLowConf from "./ResultLowConf";
@@ -31,7 +33,9 @@ export function pickResultScreen(scan: ScanResponse, checkAxis?: string) {
 export default function Result() {
   const location = useLocation();
   const state = location.state as { scan?: ScanResponse; checkAxis?: string } | null;
-  const scan = state?.scan;
+  // 카카오 로그인 왕복(전체 페이지 리다이렉트) 후엔 router state가 사라지므로, 로그인 게이트가
+  // sessionStorage에 잠깐 저장해둔 결과를 복원한다. 마운트 시 1회만 꺼낸다(popScan은 꺼내며 비움).
+  const [scan] = useState<ScanResponse | null>(() => state?.scan ?? popScan());
   // Direct navigation with no scan state (refresh/deep-link) -> back to capture.
   if (!scan) return <Navigate to="/capture" replace />;
   // #3: 결과화면은 '관리한 축'(완료 직후 재촬영)에서만 before/after를 띄운다.

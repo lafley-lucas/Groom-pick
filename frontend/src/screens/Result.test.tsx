@@ -1,5 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+// 결과 렌더/네비 테스트는 로그인과 무관 — supabase=null로 두어 결과 전 로그인 게이트를 우회한다.
+vi.mock("../supabase", () => ({ supabase: null }));
+
 import { pickResultScreen } from "./Result";
 import type { ScanResponse } from "../api";
 import { copy } from "../copy";

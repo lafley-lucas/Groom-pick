@@ -5,6 +5,8 @@
  * 이미지 없음). /picks가 피부 5단계 픽 + 눈썹 픽을 모아 보여준다.
  */
 import { describe, it, expect, vi } from "vitest";
+// 결과 렌더/네비 테스트는 로그인과 무관 — supabase=null로 두어 결과 전 로그인 게이트를 우회한다.
+vi.mock("../supabase", () => ({ supabase: null }));
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ScanResponse } from "../api";

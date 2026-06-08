@@ -8,6 +8,8 @@
  * (이전엔 '진행' 버튼이 /quest로 갔고 화면마다 라벨이 달랐다 — 이제 /picks로 통일.)
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+// 결과 렌더/네비 테스트는 로그인과 무관 — supabase=null로 두어 결과 전 로그인 게이트를 우회한다.
+vi.mock("../supabase", () => ({ supabase: null }));
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ScanResponse } from "../api";
