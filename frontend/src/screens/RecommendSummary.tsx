@@ -15,6 +15,7 @@ const CATEGORY_NAME: Record<string, string> = {
   spot_bha: "스팟 케어",
   moisture: "보습",
   suncream: "선크림",
+  trimmer: "눈썹",
 };
 
 // 피부 플랜의 'recommend' 단계에서 대표 제품(primary, 없으면 alt)을 모은다. owned/medical은 제외.
@@ -55,6 +56,10 @@ export default function RecommendSummary() {
   const eyebrow = scan.eyebrow_products ?? [];
   const hasAny = skin.length > 0 || eyebrow.length > 0;
   const candidates = skinCandidates(scan);
+  const eyebrowExtras = (scan.eyebrow_alternatives ?? []).slice(0, 2);
+  const allCandidates = eyebrowExtras.length
+    ? [...candidates, { category: "trimmer", products: eyebrowExtras }]
+    : candidates;
 
   return (
     <Screen>
@@ -76,18 +81,18 @@ export default function RecommendSummary() {
       <PrimaryButton onClick={() => nav("/")}>홈으로 돌아가기</PrimaryButton>
 
       {/* 후보군 더보기 — '홈으로 돌아가기' 밑. 우리 대표 추천 외의 다른 검증템을 카테고리별로 본다. */}
-      {candidates.length > 0 && (
+      {allCandidates.length > 0 && (
         <>
           <LinkButton onClick={() => setShowMore((v) => !v)}>
             {showMore ? "다른 추천템 닫기" : "다른 추천템 보기"}
           </LinkButton>
           {showMore && (
             <div style={{ marginTop: 4 }}>
-              {candidates.map((c) => (
+              {allCandidates.map((c) => (
                 <ProductPicks
                   key={c.category}
                   title={`${CATEGORY_NAME[c.category] ?? c.category} · 다른 후보`}
-                  axis="skin"
+                  axis={c.category === "trimmer" ? "eyebrow" : "skin"}
                   products={c.products}
                   scanId={scan.scan_id}
                 />

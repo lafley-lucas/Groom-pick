@@ -98,6 +98,8 @@ export interface ScanResponse {
   skin?: SkinPlan;
   // 눈썹 추천 제품(피부와 대칭): 매 face-visible 스캔에 동봉. 카탈로그 비면 빈 배열.
   eyebrow_products?: ProductCard[];
+  // 눈썹 대안(T2/T3) — /picks '다른 추천템'에서만 노출. 비-face/구 응답이면 부재(optional).
+  eyebrow_alternatives?: ProductCard[];
   // 퀘스트를 완료(done)한 축 코드들. 결과화면은 이 축엔 제품 대신 비포/애프터·관리상태만 보인다
   // (완료 안 한 축만 화장품 노출). 매 스캔에 동봉(빈 배열 가능).
   completed_axes?: string[];

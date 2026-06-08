@@ -118,4 +118,31 @@ describe("RecommendSummary (/picks)", () => {
     renderAt({ scan: scan() }); // 기본 픽스처는 alt/rest가 없음
     expect(screen.queryByText("다른 추천템 보기")).toBeNull();
   });
+
+  it("includes eyebrow alternatives in '다른 추천템 보기'", () => {
+    const withEyebrowAlts = scan({
+      eyebrow_products: [prod("e1", "와이드눈썹칼", "trimmer")],
+      eyebrow_alternatives: [
+        prod("e2", "전동 눈썹 정리기", "trimmer"),
+        prod("e3", "눈썹 가위", "trimmer"),
+      ],
+    });
+    renderAt({ scan: withEyebrowAlts });
+
+    expect(screen.getByText("와이드눈썹칼")).toBeTruthy(); // 기본 픽
+    expect(screen.queryByText("전동 눈썹 정리기")).toBeNull(); // 펼치기 전 숨김
+
+    fireEvent.click(screen.getByText("다른 추천템 보기"));
+    expect(screen.getByText("전동 눈썹 정리기")).toBeTruthy();
+    expect(screen.getByText("눈썹 가위")).toBeTruthy();
+  });
+
+  it("shows the toggle when only eyebrow has candidates (no skin extras)", () => {
+    const eyebrowOnly = scan({
+      skin: { band: "관리 필요", observations: "", medical_routing: false, steps: [] },
+      eyebrow_alternatives: [prod("e2", "전동 눈썹 정리기", "trimmer")],
+    });
+    renderAt({ scan: eyebrowOnly });
+    expect(screen.getByText("다른 추천템 보기")).toBeTruthy();
+  });
 });
