@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { ProductCard, SkinPlan, SkinStep } from "../api";
 import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
 import AxisSection from "./AxisSection";
+import { LinkButton } from "../ui";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
   cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
@@ -62,6 +63,7 @@ function ProductMini({ p }: { p: ProductCard }) {
 }
 
 function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
+  const [showMore, setShowMore] = useState(false);
   const state = owned ? "owned" : step.state;
   if (state === "owned") {
     return (
@@ -92,14 +94,26 @@ function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
       </div>
     );
   }
-  // recommend
+  // recommend — 대표 1개만 보이고 나머지는 '다른 추천템 보기'로(결과화면 선택의 역설 대응).
   const products = [step.product_primary, step.product_alt, ...step.rest].filter(
     (p): p is ProductCard => p != null,
   );
+  const visible = products.slice(0, 1);
+  const hidden = products.slice(1);
   return (
     <div style={{ padding: "0 14px 14px" }}>
       {products.length > 0 ? (
-        products.map((p) => <ProductMini key={p.id} p={p} />)
+        <>
+          {visible.map((p) => (
+            <ProductMini key={p.id} p={p} />
+          ))}
+          {showMore && hidden.map((p) => <ProductMini key={p.id} p={p} />)}
+          {hidden.length > 0 && (
+            <LinkButton onClick={() => setShowMore((v) => !v)}>
+              {showMore ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}
+            </LinkButton>
+          )}
+        </>
       ) : (
         <div style={{ fontSize: 13, color: "var(--nl-text-muted)", paddingTop: 8 }}>
           맞는 제품을 곧 추천해드릴게요. (준비중)

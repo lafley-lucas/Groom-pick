@@ -1,8 +1,9 @@
 // 추천 제품 리스트 (재사용). 결과화면 인라인 + 추천템 모아보기(/picks) 공용.
 // "구매하러 가기" 클릭 시 link_clicked 적재(§6.1, fire-and-forget) → 재방문 픽업 루프(CP-9)에 합류.
 // 가격/판매처 표시(§2.1), 광고·유료노출 0(#5). 외부 링크아웃만(#7), 임베드 없음.
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { postProductAction, type ProductCard } from "../api";
+import { LinkButton } from "../ui";
 
 const card: CSSProperties = {
   display: "block",
@@ -44,19 +45,31 @@ export default function ProductPicks({
   axis,
   products,
   scanId,
+  collapsible = false,
 }: {
   title?: string;
   axis: string;
   products: ProductCard[];
   scanId?: string;
+  // true면 대표 1개만 보이고 나머지는 '다른 추천템 보기' 토글 안으로(결과화면 선택의 역설 대응).
+  collapsible?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   if (!products.length) return null;
+  const visible = collapsible ? products.slice(0, 1) : products;
+  const hidden = collapsible ? products.slice(1) : [];
   return (
     <section style={{ marginTop: 16 }}>
       {title && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-text-primary)" }}>{title}</div>}
-      {products.map((p) => (
+      {visible.map((p) => (
         <PickRow key={p.id} p={p} axis={axis} scanId={scanId} />
       ))}
+      {open && hidden.map((p) => <PickRow key={p.id} p={p} axis={axis} scanId={scanId} />)}
+      {hidden.length > 0 && (
+        <LinkButton onClick={() => setOpen((v) => !v)}>
+          {open ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}
+        </LinkButton>
+      )}
     </section>
   );
 }

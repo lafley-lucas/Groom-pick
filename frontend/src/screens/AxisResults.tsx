@@ -43,12 +43,13 @@ export default function AxisResults({ scan }: { scan: ScanResponse }) {
           {eyebrowManaged ? (
             <p style={managedNote}>관리 완료 ✓ — 비포/애프터로 변화를 확인해요.</p>
           ) : (
-            /* 눈썹 추천템 — 눈썹 카드 바로 밑(피부 추천이 단계 안에 붙는 것과 같은 위치감). */
+            /* 눈썹 추천템 — 대표 1개만 보이고 나머지(+대안)는 '다른 추천템 보기'로(선택의 역설 대응). */
             <ProductPicks
               title="눈썹 추천템"
               axis="eyebrow"
-              products={scan.eyebrow_products ?? []}
+              products={[...(scan.eyebrow_products ?? []), ...(scan.eyebrow_alternatives ?? [])]}
               scanId={scan.scan_id}
+              collapsible
             />
           )}
         </AxisSection>

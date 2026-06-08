@@ -3,7 +3,7 @@
  * 완료 안 한 축엔 추천 제품을 계속 노출한다. (completed_axes로 분기)
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ScanResponse } from "../api";
 
@@ -53,6 +53,20 @@ describe("AxisResults — 완료 축 제품 숨김 (BUG3)", () => {
     renderAxis(baseScan({ completed_axes: [] }));
     expect(screen.getByText("눈썹 추천템")).toBeTruthy();
     expect(screen.getByText("테스트 눈썹칼")).toBeTruthy();
+  });
+
+  it("대표 1개만 보이고 나머지(+대안)는 '다른 추천템 보기'로 접는다", () => {
+    const alt = (id: string, name: string) => ({
+      id, name, category: "trimmer", price_band: "₩6,490",
+      source_url: "https://example.com/" + id, vendor: "쿠팡", edu_note: "메모", is_starter: false,
+    });
+    renderAxis(baseScan({ completed_axes: [], eyebrow_alternatives: [alt("e2", "전동 정리기"), alt("e3", "눈썹 가위")] }));
+    // 대표(eyebrow_products[0])는 보이고, 대안은 펼치기 전 숨김.
+    expect(screen.getByText("테스트 눈썹칼")).toBeTruthy();
+    expect(screen.queryByText("전동 정리기")).toBeNull();
+    fireEvent.click(screen.getByText(/다른 추천템 보기/));
+    expect(screen.getByText("전동 정리기")).toBeTruthy();
+    expect(screen.getByText("눈썹 가위")).toBeTruthy();
   });
 
   it("eyebrow가 완료됐으면 제품 대신 '관리 완료' 안내를 보인다", () => {
