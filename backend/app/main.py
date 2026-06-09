@@ -542,6 +542,7 @@ def _skin_step_payload(session: Session, s) -> dict:
         "category": s.category,
         "order": s.order,
         "state": s.state,
+        "time_of_day": s.time_of_day,  # 아침/저녁 칩 (both|am|pm)
         "product_primary": primary,
         "product_alt": alt,
         "rest": rest,
