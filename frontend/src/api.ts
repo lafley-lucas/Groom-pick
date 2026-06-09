@@ -109,9 +109,10 @@ export interface ScanResponse {
 export type SkinStepState = "recommend" | "owned" | "medical";
 
 export interface SkinStep {
-  category: string; // cleansing|soothing|spot_bha|moisture|suncream
-  order: number; // 1..5 (루틴 순서)
+  category: string; // cleansing|toner|moisture|suncream|spot_bha
+  order: number; // 1..N (루틴 순서)
   state: SkinStepState;
+  time_of_day: "both" | "am" | "pm"; // 아침/저녁 칩
   product_primary: ProductCard | null;
   product_alt: ProductCard | null;
   rest: ProductCard[];

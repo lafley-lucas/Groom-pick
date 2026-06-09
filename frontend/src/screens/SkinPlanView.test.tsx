@@ -24,25 +24,17 @@ function plan(): SkinPlan {
     medical_routing: false,
     steps: [
       {
-        category: "cleansing",
-        order: 1,
-        state: "recommend",
+        category: "cleansing", order: 1, state: "recommend", time_of_day: "both",
         product_primary: {
-          id: "p1",
-          name: "독도 클렌저",
-          category: "cleansing",
-          price_band: "₩15,000",
-          source_url: "https://example.com/p1",
-          edu_note: "약산성",
-          is_starter: true,
+          id: "p1", name: "독도 클렌저", category: "cleansing", price_band: "₩15,000",
+          source_url: "https://example.com/p1", edu_note: "약산성", is_starter: true,
         },
-        product_alt: null,
-        rest: [],
+        product_alt: null, rest: [],
       },
-      { category: "soothing", order: 2, state: "recommend", product_primary: null, product_alt: null, rest: [] },
-      { category: "spot_bha", order: 3, state: "medical", product_primary: null, product_alt: null, rest: [] },
-      { category: "moisture", order: 4, state: "owned", product_primary: null, product_alt: null, rest: [] },
-      { category: "suncream", order: 5, state: "recommend", product_primary: null, product_alt: null, rest: [] },
+      { category: "toner", order: 2, state: "recommend", time_of_day: "both", product_primary: null, product_alt: null, rest: [] },
+      { category: "moisture", order: 3, state: "owned", time_of_day: "both", product_primary: null, product_alt: null, rest: [] },
+      { category: "suncream", order: 4, state: "recommend", time_of_day: "am", product_primary: null, product_alt: null, rest: [] },
+      { category: "spot_bha", order: 5, state: "medical", time_of_day: "pm", product_primary: null, product_alt: null, rest: [] },
     ],
   };
 }
@@ -68,7 +60,7 @@ describe("SkinPlanView", () => {
 
   it("a recommend step WITHOUT a product shows the '준비중' placeholder when expanded", () => {
     render(<SkinPlanView plan={plan()} />);
-    fireEvent.click(screen.getByText("진정"));
+    fireEvent.click(screen.getByText("토너"));
     expect(screen.getByText(/준비중/)).toBeTruthy();
   });
 
@@ -82,6 +74,15 @@ describe("SkinPlanView", () => {
   it("an owned step reads '보유중' (not re-recommended)", () => {
     render(<SkinPlanView plan={plan()} />);
     expect(screen.getAllByText(/보유중/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("단계별 아침/저녁 칩을 보여준다", () => {
+    render(<SkinPlanView plan={plan()} />);
+    expect(screen.getByText("토너")).toBeTruthy();          // 토너 단계 노출
+    expect(screen.queryByText("진정")).toBeNull();          // 진정 제외
+    expect(screen.getAllByText("아침·저녁").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("아침")).toBeTruthy();          // 선크림
+    expect(screen.getByText("저녁")).toBeTruthy();          // 스팟
   });
 
   it("routine-merge toggle saves the picked categories (§5.4, CP-7)", async () => {

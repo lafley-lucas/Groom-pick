@@ -8,12 +8,15 @@ import { LinkButton } from "../ui";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
   cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
-  soothing: { name: "진정", sub: "붉은기 케어" },
-  spot_bha: { name: "스팟 케어", sub: "트러블 정도 확인" },
+  toner: { name: "토너", sub: "수분결 정돈" },
   moisture: { name: "보습", sub: "올인원 한 개로 끝" },
   suncream: { name: "선크림", sub: "아침 마지막 단계" },
+  spot_bha: { name: "스팟 케어", sub: "트러블 정도 확인" },
 };
-const ORDERED_CATS = ["cleansing", "soothing", "spot_bha", "moisture", "suncream"];
+const ORDERED_CATS = ["cleansing", "toner", "moisture", "suncream", "spot_bha"];
+
+// 시간대 칩 라벨.
+const TIME_LABEL: Record<string, string> = { both: "아침·저녁", am: "아침", pm: "저녁" };
 
 const card: CSSProperties = {
   background: "var(--nl-surface)",
@@ -273,6 +276,20 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
                 <span style={{ display: "block", fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>
                   {owned ? "보유중 ✓" : meta.sub}
                 </span>
+              </span>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "var(--nl-accent)",
+                  background: "var(--nl-accent-soft)",
+                  borderRadius: 99,
+                  padding: "2px 8px",
+                  marginRight: 8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {TIME_LABEL[step.time_of_day] ?? "아침·저녁"}
               </span>
               <span style={{ color: "var(--nl-text-muted)", fontSize: 12 }}>{isOpen ? "▴" : "▾"}</span>
             </button>

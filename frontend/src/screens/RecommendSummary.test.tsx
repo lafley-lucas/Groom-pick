@@ -32,8 +32,8 @@ function scan(overrides: Partial<ScanResponse> = {}): ScanResponse {
       observations: "",
       medical_routing: false,
       steps: [
-        { category: "cleansing", order: 1, state: "recommend", product_primary: prod("s1", "독도 클렌저", "cleansing"), product_alt: null, rest: [] },
-        { category: "moisture", order: 2, state: "owned", product_primary: null, product_alt: null, rest: [] },
+        { category: "cleansing", order: 1, state: "recommend", time_of_day: "both" as const, product_primary: prod("s1", "독도 클렌저", "cleansing"), product_alt: null, rest: [] },
+        { category: "moisture", order: 2, state: "owned", time_of_day: "both" as const, product_primary: null, product_alt: null, rest: [] },
       ],
     },
     eyebrow_products: [prod("e1", "올리브영 눈썹칼", "trimmer")],
@@ -95,6 +95,7 @@ describe("RecommendSummary (/picks)", () => {
             category: "suncream",
             order: 1,
             state: "recommend",
+            time_of_day: "am" as const,
             product_primary: prod("p-base", "베이스 선크림", "suncream"),
             product_alt: prod("p-stick", "선스틱 후보", "suncream"),
             rest: [prod("p-rest", "세번째 선크림", "suncream")],
