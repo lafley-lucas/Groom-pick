@@ -173,3 +173,28 @@ def test_load_category_sheets_loads_all_tiers_with_correct_vocab(tmp_path, sessi
     res2 = load_category_sheets(session, path)
     assert res2["created"] == 0
     assert session.scalar(select(func.count()).select_from(Product)) == 2
+
+
+def test_category_sheets_includes_toner_mapping():
+    from app.seed_catalog import CATEGORY_SHEETS
+    assert CATEGORY_SHEETS.get("피부⑥토너") == ("skin", "toner")
+
+
+def test_toner_sheet_loads_as_skin_toner(tmp_path, session):
+    openpyxl = pytest.importorskip("openpyxl")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "피부⑥토너"
+    ws.append(["토너", None, None, None])
+    ws.append(["설명", None, None, None])
+    ws.append(["#", "제품명", "티어", "edu_note (직접 작성)"])
+    ws.append([1, "테스트 토너", "T1", "수분결 정돈"])
+    path = tmp_path / "toner.xlsx"
+    wb.save(path)
+
+    load_category_sheets(session, path)
+    p = session.scalar(select(Product).where(Product.name == "테스트 토너"))
+    assert p is not None
+    assert p.axis == "skin"
+    assert p.category == "toner"
+    assert p.tier == "T1"

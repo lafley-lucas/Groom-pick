@@ -34,6 +34,7 @@ CATEGORY_SHEETS: dict[str, tuple[str, str]] = {
     "피부③스팟BHA": ("skin", "spot_bha"),
     "피부④보습올인원": ("skin", "moisturizer"),
     "피부⑤선스틱": ("skin", "sunscreen"),
+    "피부⑥토너": ("skin", "toner"),
 }
 
 
