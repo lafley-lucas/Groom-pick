@@ -61,9 +61,9 @@ def test_mild_has_all_five_steps_in_canonical_order():
 def test_trouble_none_skips_spot_bha_and_renumbers():
     plan = map_skin_steps(50, "none")
     cats = [s.category for s in plan.steps]
-    assert "spot_bha" not in cats  # §2.1: none -> spot 단계 자체를 뺀다
-    assert cats == ["cleansing", "soothing", "moisture", "suncream"]
-    assert [s.order for s in plan.steps] == [1, 2, 3, 4]  # 순차 재번호(빈 슬롯 없음)
+    assert "spot_bha" not in cats  # none -> spot 단계 제외
+    assert cats == ["cleansing", "toner", "moisture", "suncream"]
+    assert [s.order for s in plan.steps] == [1, 2, 3, 4]
     assert plan.medical_routing is False
 
 
@@ -86,12 +86,31 @@ def test_owned_categories_render_as_owned_state():
     state = {s.category: s.state for s in plan.steps}
     assert state["cleansing"] == "owned"
     assert state["moisture"] == "owned"
-    assert state["soothing"] == "recommend"
+    assert state["toner"] == "recommend"
 
 
 def test_band_threshold_two_bands():
     assert map_skin_steps(80, "none").band == "관리 됨"
     assert map_skin_steps(40, "none").band == "관리 필요"
+
+
+def test_step_order_is_cleansing_toner_moisture_suncream_spot():
+    plan = map_skin_steps(50, "mild")
+    assert [s.category for s in plan.steps] == ["cleansing", "toner", "moisture", "suncream", "spot_bha"]
+
+
+def test_time_of_day_chips():
+    plan = map_skin_steps(50, "mild")
+    tod = {s.category: s.time_of_day for s in plan.steps}
+    assert tod["cleansing"] == "both"
+    assert tod["toner"] == "both"
+    assert tod["moisture"] == "both"
+    assert tod["suncream"] == "am"
+    assert tod["spot_bha"] == "pm"
+
+
+def test_soothing_is_not_in_routine():
+    assert "soothing" not in [s.category for s in map_skin_steps(50, "mild").steps]
 
 
 # --- /api/skin-routine (루틴 머지 저장/조회) -----------------------------
