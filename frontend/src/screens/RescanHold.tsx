@@ -17,7 +17,7 @@ export default function RescanHold({
 }) {
   return (
     <Screen>
-      <Kicker>NEWLOOK</Kicker>
+      <Kicker>GROOM·PICK</Kicker>
       {/* comparison-held badge */}
       <Notice tone="warn">⏸ {copy.rescanHold.badge}</Notice>
       <Head>{copy.rescanHold.head}</Head>

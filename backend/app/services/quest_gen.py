@@ -57,6 +57,22 @@ _AXIS_QUEST_TYPE = {"eyebrow": "instant", "skin": "tracking"}
 _AXIS_GUIDE_CODE = {"eyebrow": "eyebrow_trim_v1", "skin": "skin_routine_v1"}
 
 
+# 잠금(미검증) 축의 사용자용 표시명 — '출시 알림 받기' 대상(NOTIFIABLE_AXES와 정합).
+_LOCKED_AXIS_DISPLAY = {"shave": "털정리", "sideburn": "구레나룻"}
+
+
+def next_locked_axis(done_axes: set[str]) -> Optional[dict]:
+    """validated 축(눈썹·피부)을 모두 완료했을 때 다음 출시예정(잠금) 축 1개를 반환(아니면 None).
+
+    홈 '오늘의 퀘스트'가 이 값으로 '이어서 하기' 대신 '출시 알림 받기'(postAxisNotify) 카드를
+    띄운다. v0의 다음 축은 털정리(shave). 진짜 축 행이 없어도 되는 데모 신호(notify는 device 기준).
+    """
+    if not set(_VALIDATED_AXES).issubset(done_axes):
+        return None
+    axis = "shave"
+    return {"axis": axis, "display_name": _LOCKED_AXIS_DISPLAY[axis]}
+
+
 def _open_quest(session: Session, user_id: str) -> Optional[Quest]:
     return session.scalar(
         select(Quest).where(Quest.user_id == user_id, Quest.status == "open")
@@ -143,6 +159,12 @@ def generate_first_quest(
     existing = _open_quest(session, user.id)
     if existing is not None:
         return existing
+
+    # 눈썹·피부(validated 축)를 모두 완료했으면 재도전 퀘스트를 만들지 않는다 — '다음 영역 준비중'
+    # 상태로 두어 홈이 '✓ 완료' 표시 + 다음 출시 축(next_locked)을 안내하게 한다(완료→재스캔마다
+    # 무한 재도전 퀘스트가 생겨 루프가 끝나지 않던 문제 방지).
+    if set(_VALIDATED_AXES).issubset(_completed_axes(session, user.id)):
+        return None
 
     # 선호 축(인테이크/점수/기본값)을 고르되, 이미 완료한 축이면 안 한 축으로 회전 → 축 진행감.
     axis_code = _rotate_axis(session, user.id, _choose_axis(scan, intake))

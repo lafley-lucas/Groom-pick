@@ -182,3 +182,51 @@ def test_rotates_to_skin_after_eyebrow_done():
     finally:
         s.close()
         cm.__exit__(None, None, None)
+
+
+def test_no_request_after_all_validated_axes_done():
+    """눈썹·피부를 모두 완료하면 재스캔해도 재도전 퀘스트를 만들지 않는다(=None) — '다음 영역 준비중'.
+
+    이게 없으면 완료→재스캔마다 _rotate_axis가 선호 축을 재도전 퀘스트로 무한 생성해 홈이 영영
+    '이어서 하기'에 머물고, next_locked('다음 퀘스트를 준비중이에요!') 상태에 도달하지 못한다.
+    """
+    cm, s, user, scan = _setup()
+    try:
+        skin = s.scalars(select(Axis).where(Axis.code == "skin")).first()
+
+        q1 = generate_first_quest(s, user, scan)  # 눈썹
+        q1.status = "done"
+        s.flush()
+
+        scan2 = Scan(
+            user_id=user.id, is_face_visible=True, prompt_version="v",
+            eyebrow_score=72, skin_score=60,
+        )
+        s.add(scan2)
+        s.flush()
+        q2 = generate_first_quest(s, user, scan2)  # 피부로 회전
+        assert q2 is not None and q2.axis_id == skin.id
+        q2.status = "done"
+        s.flush()
+
+        scan3 = Scan(
+            user_id=user.id, is_face_visible=True, prompt_version="v",
+            eyebrow_score=75, skin_score=78,
+        )
+        s.add(scan3)
+        s.flush()
+        q3 = generate_first_quest(s, user, scan3)
+        assert q3 is None  # 모든 validated 축 완료 → 재도전 퀘스트 없음
+    finally:
+        s.close()
+        cm.__exit__(None, None, None)
+
+
+def test_next_locked_axis_after_validated_done():
+    """눈썹·피부를 모두 완료하면 다음 출시예정(잠금) 축=털정리(shave), 아니면 None."""
+    from app.services.quest_gen import next_locked_axis
+
+    assert next_locked_axis(set()) is None
+    assert next_locked_axis({"eyebrow"}) is None
+    assert next_locked_axis({"skin"}) is None
+    assert next_locked_axis({"eyebrow", "skin"}) == {"axis": "shave", "display_name": "털정리"}

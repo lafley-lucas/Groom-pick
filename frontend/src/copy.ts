@@ -410,7 +410,7 @@ export const copy = {
     lockedCard: "아직 잠김",
     rewardsTitle: "받은 보상",
     rewardsEmpty: "아직 받은 보상이 없어요. 꾸준히 하다 보면 도착해요.",
-    routineLink: "오늘의 루틴으로",
+    routineLink: "오늘의 루틴 출첵",
     loading: "불러오는 중…",
   },
 
@@ -458,7 +458,7 @@ export const copy = {
   //     neutral tone, no manipulation (#4); never a comparison to others or a looks rating
   //     (#1/#6). Renders NO groomed-state score (M5). v0 PLACEHOLDER.
   nps: {
-    prompt: "NewLook, 재미있나요?",
+    prompt: "groom·pick, 재미있나요?",
     hint: "0부터 10까지, 편하게 골라주세요.",
     lowLabel: "별로예요",
     highLabel: "정말 재미있어요",

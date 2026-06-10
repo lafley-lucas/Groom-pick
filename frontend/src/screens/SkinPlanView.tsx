@@ -4,15 +4,19 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { ProductCard, SkinPlan, SkinStep } from "../api";
 import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
 import AxisSection from "./AxisSection";
+import { LinkButton } from "../ui";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
   cleansing: { name: "클렌징", sub: "약산성 세안으로 시작" },
-  soothing: { name: "진정", sub: "붉은기 케어" },
-  spot_bha: { name: "스팟 케어", sub: "트러블 정도 확인" },
+  toner: { name: "토너", sub: "수분결 정돈" },
   moisture: { name: "보습", sub: "올인원 한 개로 끝" },
   suncream: { name: "선크림", sub: "아침 마지막 단계" },
+  spot_bha: { name: "스팟 케어", sub: "트러블 정도 확인" },
 };
-const ORDERED_CATS = ["cleansing", "soothing", "spot_bha", "moisture", "suncream"];
+const ORDERED_CATS = ["cleansing", "toner", "moisture", "suncream", "spot_bha"];
+
+// 시간대 칩 라벨.
+const TIME_LABEL: Record<string, string> = { both: "아침·저녁", am: "아침", pm: "저녁" };
 
 const card: CSSProperties = {
   background: "var(--nl-surface)",
@@ -62,6 +66,7 @@ function ProductMini({ p }: { p: ProductCard }) {
 }
 
 function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
+  const [showMore, setShowMore] = useState(false);
   const state = owned ? "owned" : step.state;
   if (state === "owned") {
     return (
@@ -92,14 +97,26 @@ function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
       </div>
     );
   }
-  // recommend
+  // recommend — 대표 1개만 보이고 나머지는 '다른 추천템 보기'로(결과화면 선택의 역설 대응).
   const products = [step.product_primary, step.product_alt, ...step.rest].filter(
     (p): p is ProductCard => p != null,
   );
+  const visible = products.slice(0, 1);
+  const hidden = products.slice(1);
   return (
     <div style={{ padding: "0 14px 14px" }}>
       {products.length > 0 ? (
-        products.map((p) => <ProductMini key={p.id} p={p} />)
+        <>
+          {visible.map((p) => (
+            <ProductMini key={p.id} p={p} />
+          ))}
+          {showMore && hidden.map((p) => <ProductMini key={p.id} p={p} />)}
+          {hidden.length > 0 && (
+            <LinkButton onClick={() => setShowMore((v) => !v)}>
+              {showMore ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}
+            </LinkButton>
+          )}
+        </>
       ) : (
         <div style={{ fontSize: 13, color: "var(--nl-text-muted)", paddingTop: 8 }}>
           맞는 제품을 곧 추천해드릴게요. (준비중)
@@ -259,6 +276,20 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
                 <span style={{ display: "block", fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>
                   {owned ? "보유중 ✓" : meta.sub}
                 </span>
+              </span>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "var(--nl-accent)",
+                  background: "var(--nl-accent-soft)",
+                  borderRadius: 99,
+                  padding: "2px 8px",
+                  marginRight: 8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {TIME_LABEL[step.time_of_day] ?? "아침·저녁"}
               </span>
               <span style={{ color: "var(--nl-text-muted)", fontSize: 12 }}>{isOpen ? "▴" : "▾"}</span>
             </button>

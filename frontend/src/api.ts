@@ -98,6 +98,8 @@ export interface ScanResponse {
   skin?: SkinPlan;
   // 눈썹 추천 제품(피부와 대칭): 매 face-visible 스캔에 동봉. 카탈로그 비면 빈 배열.
   eyebrow_products?: ProductCard[];
+  // 눈썹 대안(T2/T3) — /picks '다른 추천템'에서만 노출. 비-face/구 응답이면 부재(optional).
+  eyebrow_alternatives?: ProductCard[];
   // 퀘스트를 완료(done)한 축 코드들. 결과화면은 이 축엔 제품 대신 비포/애프터·관리상태만 보인다
   // (완료 안 한 축만 화장품 노출). 매 스캔에 동봉(빈 배열 가능).
   completed_axes?: string[];
@@ -107,9 +109,10 @@ export interface ScanResponse {
 export type SkinStepState = "recommend" | "owned" | "medical";
 
 export interface SkinStep {
-  category: string; // cleansing|soothing|spot_bha|moisture|suncream
-  order: number; // 1..5 (루틴 순서)
+  category: string; // cleansing|toner|moisture|suncream|spot_bha
+  order: number; // 1..N (루틴 순서)
   state: SkinStepState;
+  time_of_day: "both" | "am" | "pm"; // 아침/저녁 칩
   product_primary: ProductCard | null;
   product_alt: ProductCard | null;
   rest: ProductCard[];
@@ -297,6 +300,9 @@ export interface LockedAxis {
 export interface CurrentQuestResponse {
   quest: Quest | null;
   locked_axes: LockedAxis[];
+  // 눈썹·피부를 모두 완료하면 다음 출시예정(잠금) 축을 '오늘의 퀘스트'(출시 알림 받기)로 띄운다.
+  // 활성 퀘스트가 있으면 null. v0의 다음 축은 털정리(shave).
+  next_locked?: { axis: string; display_name: string } | null;
 }
 
 async function getJson<T>(path: string): Promise<T> {

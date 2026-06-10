@@ -17,7 +17,7 @@ export default function ResultLowConf({
 }) {
   return (
     <Screen>
-      <Kicker>NEWLOOK</Kicker>
+      <Kicker>GROOM·PICK</Kicker>
       {/* candor badge */}
       <Notice tone="warn">🏷 {copy.resultLowConf.badge}</Notice>
       <Head>{copy.resultLowConf.head}</Head>

@@ -80,6 +80,13 @@ export default function IntakeChoice() {
       <Body>편한 걸로. 어느 쪽이든 마지막엔 사진 한 장으로 확인해.</Body>
       {err && <Notice tone="warn">{err}</Notice>}
       <ChoiceCard
+        title="바로 사진 찍기"
+        sub="제일 빠른 길"
+        emphasis
+        onClick={() => pick("selfie")}
+        disabled={busy}
+      />
+      <ChoiceCard
         title="정리 방법부터"
         sub="제품 없이, 방법만 볼래"
         onClick={() => pick("method")}
@@ -89,13 +96,6 @@ export default function IntakeChoice() {
         title="추천템 보기"
         sub="뭘 사면 좋은지 궁금해"
         onClick={() => pick("products")}
-        disabled={busy}
-      />
-      <ChoiceCard
-        title="바로 사진 찍기"
-        sub="제일 빠른 길"
-        emphasis
-        onClick={() => pick("selfie")}
         disabled={busy}
       />
     </Screen>

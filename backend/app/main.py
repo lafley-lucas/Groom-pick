@@ -87,7 +87,7 @@ from app.services.progress import (
     level_progress,
 )
 from app.services.product_rank import rank_products
-from app.services.quest_gen import _completed_axes, generate_first_quest
+from app.services.quest_gen import _completed_axes, generate_first_quest, next_locked_axis
 from app.services.recommendation import categories_for
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
@@ -500,19 +500,15 @@ _SKIN_STEP_TO_CATALOG_CATEGORY = {
 }
 
 
-def _resolve_skin_products(session: Session, category: str):
-    """카탈로그에서 (axis=skin, category) 제품을 tier 순으로 → (primary, alt, rest) 카드.
+def _resolve_tiered_products(session: Session, axis: str, category: str):
+    """카탈로그에서 (axis, category) 제품을 tier 순으로 → (primary, alt, rest) 카드.
 
-    노출 슬롯은 edu_note 필수(핸드오프 §2.1 — '왜 골랐나'가 신뢰의 근거). T1→primary,
-    T2→alt, 나머지→더보기. map_skin_steps가 DB를 못 보므로 제품 선택은 여기(호출부)서 한다.
-    단계 카테고리는 카탈로그 어휘로 별칭 변환(cleansing→gentle_cleanser 등) 후 조회한다.
+    노출 슬롯은 edu_note 필수(핸드오프 §2.1 — '왜 골랐나'가 신뢰의 근거). T1→primary, T2→alt,
+    나머지→더보기. 정렬 입력은 tier→score100→name 뿐(#5: ad/sponsor 컬럼 없음). 피부·눈썹 공용.
     """
-    catalog_category = _SKIN_STEP_TO_CATALOG_CATEGORY.get(category, category)
     rows = list(
         session.scalars(
-            select(Product).where(
-                Product.axis == "skin", Product.category == catalog_category
-            )
+            select(Product).where(Product.axis == axis, Product.category == category)
         )
     )
     shown = [p for p in rows if (p.edu_note or "").strip()]
@@ -521,6 +517,13 @@ def _resolve_skin_products(session: Session, category: str):
     alt = _product_card(shown[1]) if len(shown) >= 2 else None
     rest = [_product_card(p) for p in shown[2:]]
     return primary, alt, rest
+
+
+def _resolve_skin_products(session: Session, category: str):
+    """피부 단계 카테고리(cleansing 등)를 카탈로그 어휘(gentle_cleanser 등)로 별칭 변환 후
+    tier 해석에 위임. BUG1 별칭은 여기 한 곳에 유지된다(_skin_step_payload·테스트가 의존)."""
+    catalog_category = _SKIN_STEP_TO_CATALOG_CATEGORY.get(category, category)
+    return _resolve_tiered_products(session, "skin", catalog_category)
 
 
 def _skin_step_payload(session: Session, s) -> dict:
@@ -539,6 +542,7 @@ def _skin_step_payload(session: Session, s) -> dict:
         "category": s.category,
         "order": s.order,
         "state": s.state,
+        "time_of_day": s.time_of_day,  # 아침/저녁 칩 (both|am|pm)
         "product_primary": primary,
         "product_alt": alt,
         "rest": rest,
@@ -1166,6 +1170,14 @@ def create_app() -> FastAPI:
                 observations=result.eyebrow.observations or "",
             )
             payload["eyebrow_products"] = [_product_card(p) for p in eb_products]
+            # 눈썹 대안(T2/T3) — 피부 rest와 대칭. /picks '다른 추천템'에서만 노출(결과화면 무변경).
+            # 룰상 눈썹 카테고리는 항상 trimmer. 기본(eyebrow_products)에 든 id는 제외해 중복 카드 방지.
+            shown_ids = {c["id"] for c in payload["eyebrow_products"]}
+            _eb_primary, _eb_alt, _eb_rest = _resolve_tiered_products(session, "eyebrow", "trimmer")
+            payload["eyebrow_alternatives"] = [
+                c for c in [_eb_primary, _eb_alt, *_eb_rest]
+                if c and c["id"] not in shown_ids
+            ]
         # 완료(done)한 축 목록 — 결과화면이 '관리된 영역'엔 제품 대신 비포/애프터만 보이게
         # 분기하는 데 쓴다(완료 안 한 축만 화장품 노출). 매 스캔 응답에 동봉(빈 배열 가능).
         payload["completed_axes"] = sorted(_completed_axes(session, user.id))
@@ -1196,7 +1208,7 @@ def create_app() -> FastAPI:
         """
         user = session.scalar(select(User).where(User.device_id == device_id))
         if user is None:
-            return JSONResponse(content={"quest": None, "locked_axes": []})
+            return JSONResponse(content={"quest": None, "locked_axes": [], "next_locked": None})
 
         quest = session.scalar(
             select(Quest).where(Quest.user_id == user.id, Quest.status == "open")
@@ -1205,9 +1217,20 @@ def create_app() -> FastAPI:
             session, active_axis_id=quest.axis_id if quest else None, user_id=user.id
         )
         if quest is None:
-            return JSONResponse(content={"quest": None, "locked_axes": locked})
+            # 열린 퀘스트가 없고 validated 축(눈썹·피부)을 모두 완료했으면, 다음 출시예정 축(털정리)을
+            # '오늘의 퀘스트'(출시 알림 받기)로 띄우도록 신호를 준다.
+            next_locked = next_locked_axis(_completed_axes(session, user.id))
+            return JSONResponse(
+                content={"quest": None, "locked_axes": locked, "next_locked": next_locked}
+            )
 
-        return JSONResponse(content={"quest": _quest_payload(session, quest), "locked_axes": locked})
+        return JSONResponse(
+            content={
+                "quest": _quest_payload(session, quest),
+                "locked_axes": locked,
+                "next_locked": None,
+            }
+        )
 
     @app.post(
         "/api/quest/{quest_id}/complete",

@@ -32,8 +32,8 @@ function scan(overrides: Partial<ScanResponse> = {}): ScanResponse {
       observations: "",
       medical_routing: false,
       steps: [
-        { category: "cleansing", order: 1, state: "recommend", product_primary: prod("s1", "독도 클렌저", "cleansing"), product_alt: null, rest: [] },
-        { category: "moisture", order: 2, state: "owned", product_primary: null, product_alt: null, rest: [] },
+        { category: "cleansing", order: 1, state: "recommend", time_of_day: "both" as const, product_primary: prod("s1", "독도 클렌저", "cleansing"), product_alt: null, rest: [] },
+        { category: "moisture", order: 2, state: "owned", time_of_day: "both" as const, product_primary: null, product_alt: null, rest: [] },
       ],
     },
     eyebrow_products: [prod("e1", "올리브영 눈썹칼", "trimmer")],
@@ -95,6 +95,7 @@ describe("RecommendSummary (/picks)", () => {
             category: "suncream",
             order: 1,
             state: "recommend",
+            time_of_day: "am" as const,
             product_primary: prod("p-base", "베이스 선크림", "suncream"),
             product_alt: prod("p-stick", "선스틱 후보", "suncream"),
             rest: [prod("p-rest", "세번째 선크림", "suncream")],
@@ -117,5 +118,32 @@ describe("RecommendSummary (/picks)", () => {
   it("hides the '다른 추천템' button when there are no extra candidates", () => {
     renderAt({ scan: scan() }); // 기본 픽스처는 alt/rest가 없음
     expect(screen.queryByText("다른 추천템 보기")).toBeNull();
+  });
+
+  it("includes eyebrow alternatives in '다른 추천템 보기'", () => {
+    const withEyebrowAlts = scan({
+      eyebrow_products: [prod("e1", "와이드눈썹칼", "trimmer")],
+      eyebrow_alternatives: [
+        prod("e2", "전동 눈썹 정리기", "trimmer"),
+        prod("e3", "눈썹 가위", "trimmer"),
+      ],
+    });
+    renderAt({ scan: withEyebrowAlts });
+
+    expect(screen.getByText("와이드눈썹칼")).toBeTruthy(); // 기본 픽
+    expect(screen.queryByText("전동 눈썹 정리기")).toBeNull(); // 펼치기 전 숨김
+
+    fireEvent.click(screen.getByText("다른 추천템 보기"));
+    expect(screen.getByText("전동 눈썹 정리기")).toBeTruthy();
+    expect(screen.getByText("눈썹 가위")).toBeTruthy();
+  });
+
+  it("shows the toggle when only eyebrow has candidates (no skin extras)", () => {
+    const eyebrowOnly = scan({
+      skin: { band: "관리 필요", observations: "", medical_routing: false, steps: [] },
+      eyebrow_alternatives: [prod("e2", "전동 눈썹 정리기", "trimmer")],
+    });
+    renderAt({ scan: eyebrowOnly });
+    expect(screen.getByText("다른 추천템 보기")).toBeTruthy();
   });
 });

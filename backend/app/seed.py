@@ -46,7 +46,7 @@ EYEBROW_STEPS = [
 SKIN_STEPS = [
     ("세안", "약산성 클렌저로 아침·저녁 부드럽게. 너무 자주·세게 씻으면 오히려 장벽이 무너져 더 예민해져요. 미온수로 30초, 문지르지 말고 거품으로 굴리듯 씻어요."),
     ("토너", "수분 결을 정돈하는 단계예요. 왜 쓰는지: 세안 직후 비어버린 수분을 바로 채워 다음 단계 흡수를 돕고 당김을 줄여줘요. 손바닥으로 가볍게 눌러 흡수시키면 충분해요. (부담되면 건너뛰어도 괜찮아요)"),
-    ("진정 크림", "붉은기·자극을 가라앉히는 마무리 단계. 시카·판테놀 성분이 흔들린 장벽 회복을 도와요. 토너 다음에 한 층 얇게, 아침·저녁."),
+    ("수분크림", "토너로 채운 수분을 가둬 마무리하는 단계. 왜 쓰는지: 수분이 날아가기 전에 유·수분 막을 덮어 하루 종일 촉촉함과 장벽을 지켜줘요. 세안·토너 다음에 한 층 얇게 펴 바르고 가볍게 두드려 흡수시켜요. 당김 없이 촉촉하면 적정량—끈적이면 다음날 양을 줄여요. 아침·저녁 모두."),
     ("왜 4주?", "피부 턴오버(낡은 세포가 새 세포로 바뀌는 주기)가 약 4주라 변화는 천천히 쌓여요. 점수가 그대로 보여도 꾸준함이 답—4주 뒤 전/후로 확인해요."),
 ]
 
@@ -232,8 +232,13 @@ def _upsert_product(s: Session, data: dict) -> Product:
     return obj
 
 
-def seed(session: Session | None = None) -> dict[str, int]:
-    """Load all reference data. Returns counts for reporting. Idempotent."""
+def seed(session: Session | None = None, *, include_products: bool = True) -> dict[str, int]:
+    """Load all reference data. Returns counts for reporting. Idempotent.
+
+    include_products=False면 제품 카탈로그(하드코딩 7개)를 건너뛴다 — 프로덕션은 엑셀 로더
+    (seed_catalog.load_category_sheets)를 단일 출처로 쓰므로 중복 적재를 피한다. 기본값 True는
+    기존 테스트/동작 보존(자체 완결 참조 데이터셋).
+    """
     own = session is None
     s = session or SessionLocal()
     try:
@@ -247,15 +252,16 @@ def seed(session: Session | None = None) -> dict[str, int]:
         for g in GUIDES:
             _upsert_guide(s, g, axis_by_code[g["axis_code"]].id)
 
-        for p in PRODUCTS:
-            _upsert_product(s, p)
+        if include_products:
+            for p in PRODUCTS:
+                _upsert_product(s, p)
 
         s.commit()
         return {
             "sectors": len(SECTORS),
             "axes": len(AXES),
             "guides": len(GUIDES),
-            "products": len(PRODUCTS),
+            "products": len(PRODUCTS) if include_products else 0,
         }
     finally:
         if own:
