@@ -39,6 +39,12 @@ def audit_guard_config(settings: Settings) -> list[str]:
 
     if settings.captcha_provider == "noop":
         violations.append("captcha_provider")
+    elif settings.captcha_provider == "turnstile" and not (
+        settings.turnstile_secret_key or ""
+    ).strip():
+        # provider is the real Turnstile but the backend secret is blank -> siteverify can't
+        # run and the verifier would fail-closed on every scan. Block startup in prod.
+        violations.append("turnstile_secret_key")
 
     share_secret = (settings.share_signing_secret or "").strip()
     if share_secret == "" or share_secret == DEV_SHARE_SECRET_DEFAULT:

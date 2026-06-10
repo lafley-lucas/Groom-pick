@@ -21,6 +21,7 @@ import { setCapturedImage } from "../scan/capturedImage";
 import { rememberPhoto } from "../scan/localPhotos";
 import { Body, ChoiceCard, Head, Kicker, Notice, Screen } from "../ui";
 import CameraCapture, { type CameraErrorKind } from "./CameraCapture";
+import TurnstileWidget, { turnstileEnabled } from "./TurnstileWidget";
 
 type Mode = "choose" | "camera";
 
@@ -28,6 +29,9 @@ export default function Capture() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<Mode>("choose");
   const [busy, setBusy] = useState(false);
+  // G3: Turnstile 토큰(정식 오픈). 위젯이 발급하면 채워진다. 비활성(개발/noop)이면 항상 null이고
+  // 스캔 body에 captcha_token이 안 실린다 → 백엔드 noop이 통과. 활성일 때만 캡처 게이팅에 쓴다.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [errKey, setErrKey] = useState<keyof typeof copy.guardReject | null>(null);
   const [livenessKey, setLivenessKey] = useState<keyof typeof copy.liveness | null>(null);
   // 카메라가 안 열려 앨범으로 폴백한 '이유'를 사용자에게 보여준다(이전엔 조용히 폴백해 '안 열림'처럼 보였음).
@@ -90,6 +94,8 @@ export default function Capture() {
         signal: controller.signal,
         ...(intakeId ? { intakeId } : {}),
         ...(troubleSelfReport ? { troubleSelfReport } : {}),
+        // G3: 토큰이 있으면 함께 보낸다(활성일 때만 존재). 없으면 키 자체가 빠진다.
+        ...(captchaToken ? { captchaToken } : {}),
       });
       // 비포/애프터용으로 '기기에만' 사진 보관(성공 스캔에서만 회전). 서버 전송 0, router state 0(#9).
       // 실패해도 무시 — 사진 비교는 보너스. 결과 화면이 IndexedDB에서 직접 읽는다.
@@ -202,6 +208,13 @@ export default function Capture() {
       {livenessKey && <Notice tone="warn">{copy.liveness[livenessKey]}</Notice>}
       {camNotice && <Notice tone="warn">{camNotice}</Notice>}
 
+      {/* G3: Turnstile 위젯. 사이트키 없으면 아무것도 안 그린다(개발 no-op). 토큰을 받으면 게이팅 해제. */}
+      <TurnstileWidget onToken={setCaptchaToken} />
+      {/* 활성인데 아직 토큰 전이면 잠깐 안내(보통 1초 내). 버튼은 아래에서 비활성화된다. */}
+      {turnstileEnabled && !captchaToken && mode === "choose" && (
+        <Notice>잠깐, 보안 확인 중이에요…</Notice>
+      )}
+
       {mode === "camera" ? (
         <CameraCapture
           onCapture={onCameraCapture}
@@ -211,11 +224,12 @@ export default function Capture() {
       ) : (
         <>
           {/* Camera is the default (primary); album is the secondary path. */}
+          {/* G3: 캡차 활성일 때 토큰이 올 때까지 입구를 잠가 403(캡차 미통과) 막다른 길을 예방한다. */}
           <ChoiceCard
             title={copy.captureChoice.cameraTitle}
             sub={copy.captureChoice.cameraSub}
             emphasis
-            disabled={busy}
+            disabled={busy || (turnstileEnabled && !captchaToken)}
             onClick={() => {
               resetNotices();
               setMode("camera");
@@ -224,7 +238,7 @@ export default function Capture() {
           <ChoiceCard
             title={copy.captureChoice.albumTitle}
             sub={copy.captureChoice.albumSub}
-            disabled={busy}
+            disabled={busy || (turnstileEnabled && !captchaToken)}
             onClick={() => {
               resetNotices();
               inputRef.current?.click();

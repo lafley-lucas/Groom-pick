@@ -81,8 +81,12 @@ class Settings(BaseSettings):
     # dodge the IP limit). Default False = use Request.client.host.
     trust_forwarded_for: bool = False
 
-    # Captcha: noop (dev default, always passes) | recaptcha | turnstile (stubs, unwired).
+    # Captcha: noop (dev default, always passes) | turnstile (Cloudflare, 정식 오픈) | recaptcha (stub).
     captcha_provider: str = "noop"
+    # Cloudflare Turnstile server-side secret (captcha_provider=turnstile). Backend-only — the
+    # SITE key (public) lives in the frontend (VITE_TURNSTILE_SITE_KEY), never the secret. Empty
+    # while provider=turnstile is a misconfig: the audit fails-closed in production (audit_guard_config).
+    turnstile_secret_key: str = ""
 
     # Cost guard. Per-scan cost is an *estimate* used only to alarm/cap, never billed.
     cost_per_scan_usd_estimate: float = 0.005
@@ -96,6 +100,10 @@ class Settings(BaseSettings):
     # never an image, never PII. Override in every real env; the dev default is intentionally
     # weak and is rejected at startup in production (audit_guard_config + the lifespan).
     share_signing_secret: str = DEV_SHARE_SECRET_DEFAULT
+
+    # --- Sentry 에러 모니터링 (P0-E). 비어 있으면 no-op(dev/CI). A5: 이미지·base64·평문 IP·
+    # 민감 헤더는 app.observability.scrub_event + init 옵션으로 절대 미전송. ---
+    sentry_dsn: str = ""
 
     # --- Supabase Auth (Phase 2 카카오 로그인). 백엔드는 anon 키로 토큰만 검증한다.
     # service_role 은 여기서 안 쓴다(토큰 검증엔 불필요; DB는 직접 SQLAlchemy로 접근).

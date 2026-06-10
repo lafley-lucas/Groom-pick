@@ -45,6 +45,7 @@ from app.guards.deps import (
     verify_captcha,
 )
 from app.models._mixins import utcnow
+from app.observability import init_sentry
 from app.models.progress import CHECKIN_TYPES
 from app.models.rewards import AwardedReward, CollectionCard
 from app.models.scan import Scan
@@ -662,6 +663,9 @@ def _reward_payload(reward: AwardedReward) -> dict:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # P0-E: DSN 이 있으면 Sentry 초기화(없으면 no-op). 미들웨어/라우트보다 먼저 — 그래야 FastAPI
+    # 통합이 미처리 예외를 잡는다. A5: 이미지·base64·IP·민감 헤더는 observability 스크럽으로 미전송.
+    init_sentry(settings)
     app = FastAPI(title="NewLook Service", version="0.4.0", lifespan=lifespan)
 
     app.add_middleware(

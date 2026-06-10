@@ -18,6 +18,9 @@ import app.models  # noqa: F401  register models on Base.metadata
 from app.db import Base, get_session
 from app.main import create_app
 from app.models.catalog import Product
+from app.models.product_action import UserProductAction
+from app.models.scan import Scan
+from app.models.user import User
 
 
 @pytest.fixture
@@ -163,6 +166,45 @@ def test_forged_scan_id_is_harmless(client):
     r = _act(c, pid, "link_clicked", scan_id="someone-elses-scan")
     assert r.status_code == 200
     assert _pickup(c).json()["card"]["stage"] == "purchase"
+
+
+def _seed_user_scan(TestingSession, device: str) -> str:
+    """device 소유의 '실재' Scan 1개를 시드하고 그 id를 돌려준다(IDOR 교차귀속 테스트용)."""
+    s = TestingSession()
+    try:
+        u = User(device_id=device)
+        s.add(u)
+        s.flush()
+        sc = Scan(user_id=u.id, is_face_visible=True, prompt_version="test")
+        s.add(sc)
+        s.commit()
+        return sc.id
+    finally:
+        s.close()
+
+
+def test_other_devices_real_scan_is_not_attributed(client):
+    """IDOR(P0-D): device B가 device A의 '실재' scan_id로 액션을 적재해도 귀속은 null로 떨어진다.
+
+    기존 forged 테스트는 '존재하지 않는' scan만 봤다. 여기선 진짜 남의 스캔으로 교차 귀속을 시도해도
+    소유권 검사(Scan.user_id == 본인)에 걸려 scan_id가 null로 떨어지는지 — 즉 액션을 타인 스캔에
+    엮을 수 없는지를 회귀로 못박는다. (취약 버전이라면 row.scan_id == victim_scan_id로 실패한다.)
+    """
+    c, S = client
+    pid = _seed_product(S)
+    victim_scan_id = _seed_user_scan(S, device="dev-victim")
+
+    r = _act(c, pid, "link_clicked", scan_id=victim_scan_id, device="dev-attacker")
+    assert r.status_code == 200
+
+    # 적재된 attacker의 액션 행: scan_id는 None이어야 한다(타인 스캔 귀속 거부).
+    s = S()
+    try:
+        rows = s.query(UserProductAction).all()
+        assert len(rows) == 1
+        assert rows[0].scan_id is None
+    finally:
+        s.close()
 
 
 def test_pickup_empty_for_new_device(client):

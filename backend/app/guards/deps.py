@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import Depends, Header, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -65,7 +66,9 @@ async def verify_captcha(
 
     verifier = build_captcha_verifier(settings.captcha_provider)
     try:
-        verifier.verify(token)
+        # verify() may do a blocking siteverify round-trip (Turnstile); run it off the event
+        # loop so a slow Cloudflare call never stalls other requests. noop returns instantly.
+        await run_in_threadpool(verifier.verify, token)
     except CaptchaError as exc:
         # A5: log provider + code only, never the token or image.
         logger.warning("captcha rejected: provider=%s", exc.provider)

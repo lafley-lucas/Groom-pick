@@ -24,7 +24,14 @@ google-genai>=0.3.0
 # Catalog loader (seed/admin script: xlsx -> products). Not on the request path.
 openpyxl>=3.1
 
+# Runtime: Cloudflare Turnstile siteverify round-trip (captcha_provider=turnstile) +
+# also used by the test client. On the request path when captcha is enabled.
+httpx>=0.27
+
+# Error monitoring (P0-E). DSN-gated (SENTRY_DSN); no DSN -> no-op. Auto-enables the
+# FastAPI/Starlette integration. A5: image/base64/IP scrubbed in app.observability.
+sentry-sdk>=2.0
+
 # test-only
 pytest>=8.0
 pytest-asyncio>=0.23
-httpx>=0.27
