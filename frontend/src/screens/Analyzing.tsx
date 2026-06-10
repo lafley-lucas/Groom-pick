@@ -33,7 +33,7 @@ export default function Analyzing({ slow }: { slow?: boolean }) {
 
   return (
     <Screen>
-      <Kicker>NEWLOOK</Kicker>
+      <Kicker>GROOM·PICK</Kicker>
       <Head>{copy.capture.analyzing}</Head>
 
       {/* Calm pulse — §6: S-First-adjacent surfaces never get a flashy reveal. */}

@@ -9,7 +9,7 @@ export default function Reject() {
   const navigate = useNavigate();
   return (
     <Screen>
-      <Kicker>NEWLOOK</Kicker>
+      <Kicker>GROOM·PICK</Kicker>
       <Head>{copy.reject.head}</Head>
       <Body>{copy.reject.sub}</Body>
       {/* #10 hard line — always visible here. */}
