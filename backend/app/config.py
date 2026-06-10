@@ -101,6 +101,10 @@ class Settings(BaseSettings):
     # weak and is rejected at startup in production (audit_guard_config + the lifespan).
     share_signing_secret: str = DEV_SHARE_SECRET_DEFAULT
 
+    # --- Sentry 에러 모니터링 (P0-E). 비어 있으면 no-op(dev/CI). A5: 이미지·base64·평문 IP·
+    # 민감 헤더는 app.observability.scrub_event + init 옵션으로 절대 미전송. ---
+    sentry_dsn: str = ""
+
     # --- Supabase Auth (Phase 2 카카오 로그인). 백엔드는 anon 키로 토큰만 검증한다.
     # service_role 은 여기서 안 쓴다(토큰 검증엔 불필요; DB는 직접 SQLAlchemy로 접근).
     # 비어 있으면 /api/auth/link 가 503(auth_not_configured) — 키 넣기 전엔 로그인 비활성. ---
