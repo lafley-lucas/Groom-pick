@@ -76,6 +76,13 @@ async function loadLandmarker(): Promise<FaceLandmarker> {
   }
 }
 
+// 미리 로드(preload): 캡처 화면 진입 전(인테이크에서 '바로 사진 찍기' 누를 때)에 호출하면 무거운
+// MediaPipe WASM+모델 다운로드가 미리 시작돼, 카메라 화면이 '시작 중'에서 머무는 체감 렉을 줄인다.
+// 실패는 조용히 무시 — 캡처 화면의 hook이 다시 시도/에러 처리한다(A5: 원본 에러 미노출).
+export function preloadFaceLandmarker(): void {
+  void loadLandmarker().catch(() => {});
+}
+
 /**
  * React hook exposing the shared face detector. Triggers the one-time lazy load on mount and
  * reports loading/error state; detect/countFaces are no-ops (null/0) until status is "ready".

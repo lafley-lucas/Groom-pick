@@ -1186,6 +1186,11 @@ def create_app() -> FastAPI:
         # 분기하는 데 쓴다(완료 안 한 축만 화장품 노출). 매 스캔 응답에 동봉(빈 배열 가능).
         payload["completed_axes"] = sorted(_completed_axes(session, user.id))
 
+        # 첫 스캔 여부 — 프론트가 '비로그인 첫 스캔이면 결과 전 로그인 게이트'를 띄우는 데 쓴다(분기와
+        # 무관하게 첫 스캔이면 항상, 이후엔 안 뜸). 저신뢰(S-LowConf) 첫 스캔도 True다(분기는 신뢰도로
+        # 갈리지만 이 값은 prev_scan 유무로만 결정). A5: 점수/이미지 아님, 불리언 1개.
+        payload["is_first_scan"] = is_first_scan
+
         # The opaque scan id is needed by the (opt-in) ⑧ share-card mint, which is device-scoped
         # server-side (POST /api/share re-checks ownership). It carries no image/PII.
         payload["scan_id"] = scan_row.id

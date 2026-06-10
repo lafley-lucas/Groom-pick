@@ -92,10 +92,21 @@ describe("IntakeChoice", () => {
     expect(await screen.findByText(/사진으로 확인/)).toBeTruthy();
   });
 
-  it("surfaces a recoverable error when intake creation fails (not silent)", async () => {
+  it("surfaces a recoverable error when intake creation fails (method/products path)", async () => {
+    // 셀피 경로는 낙관적 전환(에러 시에도 막다른 길 없이 진행)이라, 차단형 경로인 방법/제품에서
+    // 인테이크 실패 시 회복 가능한 에러를 노출하는지 검증한다(§9-A).
+    mockPostIntakeAxis.mockRejectedValue(new Error("network"));
+    renderChoice("skin");
+    fireEvent.click(screen.getByText(/정리 방법부터/));
+    expect(await screen.findByText(/다시 눌러줄래/)).toBeTruthy();
+  });
+
+  it("selfie path navigates optimistically even if intake creation fails (no dead end)", async () => {
+    // #1 렉 제거: 셀피는 백엔드 왕복을 기다리지 않고 즉시 전환. 인테이크가 실패해도 스캔이
+    // 유저/기본 라우팅을 만들므로 막다른 길이 아니다 — /trouble(피부)로 그대로 넘어간다.
     mockPostIntakeAxis.mockRejectedValue(new Error("network"));
     renderChoice("skin");
     fireEvent.click(screen.getByText(/바로 사진 찍기/));
-    expect(await screen.findByText(/다시 눌러줄래/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("trouble-screen")).toBeTruthy());
   });
 });

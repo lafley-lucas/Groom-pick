@@ -16,5 +16,13 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // 테스트는 개발자의 .env.local(실제 Turnstile/Supabase 키)에 의존하면 안 된다 — 비워서 고정한다.
+    // (안 그러면 키가 채워진 로컬에선 turnstileEnabled=true가 되어 Capture 버튼 게이팅/위젯 테스트가 깨짐.)
+    env: {
+      VITE_TURNSTILE_SITE_KEY: "",
+      VITE_SUPABASE_URL: "",
+      VITE_SUPABASE_ANON_KEY: "",
+      VITE_API_BASE_URL: "",
+    },
   },
 });

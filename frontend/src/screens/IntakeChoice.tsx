@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { postConvert, postIntakeAxis, type Axis, type EntryChoice } from "../api";
+import { preloadFaceLandmarker } from "../camera/useFaceLandmarker";
 import { Screen, Head, Body, ChoiceCard, PrimaryButton, LinkButton, Notice } from "../ui";
 
 const AXIS_LABEL: Record<Axis, string> = { eyebrow: "눈썹", skin: "피부" };
@@ -22,29 +23,34 @@ export default function IntakeChoice() {
   if (axis !== "eyebrow" && axis !== "skin") return <Navigate to="/start" replace />;
   const a: Axis = axis;
 
-  async function toSelfie(id: string | null) {
-    // 전환 마킹(gate②) — 실패해도 셀피 진입은 막지 않는다(비차단).
-    if (id) {
-      try {
-        await postConvert(id);
-      } catch {
-        /* non-blocking */
-      }
+  // 셀피로 진입(#1 렉 제거: 낙관적 전환). 인테이크 생성/전환 마킹은 백그라운드로 돌리고 화면은
+  // 즉시 넘긴다 — 스캔은 intake_id가 없으면 '이 기기의 최근 인테이크'로 자동 라우팅하므로 안전하고,
+  // 인테이크 생성이 실패해도 막다른 길이 아니다(스캔이 유저/기본 라우팅을 만든다, §9-A). face 모델은
+  // 미리 로드해 카메라 화면이 '시작 중'에 머무는 시간을 줄인다.
+  function goSelfie(intakePromise: Promise<{ id: string }> | null, knownId: string | null) {
+    preloadFaceLandmarker();
+    if (intakePromise) {
+      void intakePromise.then((res) => postConvert(res.id)).catch(() => {});
+    } else if (knownId) {
+      void postConvert(knownId).catch(() => {});
     }
-    const opts = id ? { state: { intakeId: id } } : undefined;
     // 피부 축은 셀카 직전에 트러블 자가보고(§5.5, CP-6a)를 거친다. 눈썹은 바로 셀카.
+    // 이미 만든 인테이크 id가 있으면(패널 경로) router state로 넘겨 라우팅을 명시한다.
+    const opts = knownId ? { state: { intakeId: knownId } } : undefined;
     nav(a === "skin" ? "/trouble" : "/capture", opts);
   }
 
   async function pick(choice: EntryChoice) {
     setErr(null);
+    if (choice === "selfie") {
+      // 낙관적 전환: 백엔드 왕복을 기다리지 않고 바로 넘긴다.
+      goSelfie(postIntakeAxis(a, "selfie"), null);
+      return;
+    }
+    // 방법/제품 패널은 인테이크 응답이 있어야 보여줄 수 있어 await 유지(여기서 에러 회복도 한다).
     setBusy(true);
     try {
       const res = await postIntakeAxis(a, choice);
-      if (choice === "selfie") {
-        await toSelfie(res.id);
-        return;
-      }
       setIntakeId(res.id);
       setPanel(choice);
     } catch {
@@ -66,7 +72,7 @@ export default function IntakeChoice() {
             ? METHOD_COPY[a]
             : "분석하면 너 얼굴에 맞는 제품만 딱 골라줄게. 먼저 한 장 찍어보자."}
         </Body>
-        <PrimaryButton onClick={() => toSelfie(intakeId)}>
+        <PrimaryButton onClick={() => goSelfie(null, intakeId)}>
           📸 내 얼굴엔 뭐가 맞을까? 사진으로 확인
         </PrimaryButton>
         <LinkButton onClick={() => setPanel(null)}>다른 선택지 보기</LinkButton>

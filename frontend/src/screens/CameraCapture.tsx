@@ -127,11 +127,19 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
     <div>
       <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "var(--nl-surface)" }}>
         {/* playsInline + muted are REQUIRED for iOS in-app capture. */}
+        {/* 미리보기만 거울반전(scaleX(-1)) — 일반 셀카처럼 자연스럽게 보이게. 캡처(canvas)는 반전 안 함:
+            저장/분석 이미지는 실제 좌우를 유지(엔진 좌우 관찰 + 비포/애프터 일관성). 네이티브 카메라 동작과 동일. */}
         <video
           ref={videoRef}
           playsInline
           muted
-          style={{ width: "100%", display: "block", aspectRatio: "1 / 1", objectFit: "cover" }}
+          style={{
+            width: "100%",
+            display: "block",
+            aspectRatio: "1 / 1",
+            objectFit: "cover",
+            transform: "scaleX(-1)",
+          }}
         />
         {/* #10: face-only guidance overlay — never full-body framing. */}
         <p

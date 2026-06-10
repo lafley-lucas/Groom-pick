@@ -94,6 +94,8 @@ export interface ScanResponse {
   before_after?: BeforeAfter;
   // ⑧: the opaque scan id, used only to anchor the (opt-in) share-card mint. No PII.
   scan_id: string;
+  // 첫 스캔 여부 — 비로그인 첫 스캔이면 결과 전 로그인 게이트(분기 무관). 구 응답엔 부재(optional).
+  is_first_scan?: boolean;
   // Phase 3 (피부 B-full §5/§7): face-visible 스캔에만 존재. 절대점수 없음(M5) — band 라벨 + 단계만.
   skin?: SkinPlan;
   // 눈썹 추천 제품(피부와 대칭): 매 face-visible 스캔에 동봉. 카탈로그 비면 빈 배열.
