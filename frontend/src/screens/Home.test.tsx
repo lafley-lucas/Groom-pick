@@ -64,7 +64,8 @@ describe("Home screen", () => {
       </MemoryRouter>,
     );
     const btn = await screen.findByText("출시 알림 받기");
-    expect(screen.getByText(/털정리 · 곧 만나요/)).toBeTruthy();
+    expect(screen.getByText(/다음 퀘스트를 준비중이에요/)).toBeTruthy();
+    expect(screen.getByText(/다음은 털정리/)).toBeTruthy();
     fireEvent.click(btn);
     expect(h.notify).toHaveBeenCalledWith("shave");
     expect(await screen.findByText("알림 신청 완료 ✓")).toBeTruthy();

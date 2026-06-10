@@ -15,6 +15,7 @@ import {
 } from "../api";
 import PickupCard from "./PickupCard";
 import XpToast from "./XpToast";
+import { copy } from "../copy";
 
 function Logo() {
   return (
@@ -164,6 +165,8 @@ export default function Home() {
   }, []);
 
   const quest = questData?.quest ?? null;
+  // 완료(done)한 validated 축 — 열린 퀘스트가 없을 때 홈에 '✓ 완료'로 표시(눈썹 퀘스트와 대칭).
+  const completedAxes = (questData?.locked_axes ?? []).filter((a) => a.completed);
 
   return (
     <div
@@ -209,9 +212,7 @@ export default function Home() {
           margin: 0,
         }}
       >
-        복잡한 거 싫지?
-        <br />
-        사진 한 장이면 돼.
+        복잡한 거 싫지? 사진 한 장이면 돼.
       </h1>
       <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", lineHeight: 1.6, marginTop: 8 }}>
         눈썹·피부, 사진 한 장으로 오늘 할 관리만 딱 골라줄게.
@@ -224,6 +225,11 @@ export default function Home() {
         </span>
       </button>
 
+      {/* 오늘의 루틴 출첵 — 홈에서 바로 진입(매일 작은 인증, §6.2). */}
+      <button type="button" onClick={() => nav("/routine")} style={ghostCta}>
+        ✅ 오늘의 루틴 출첵
+      </button>
+
       {quest && (
         <div style={card}>
           <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
@@ -234,28 +240,40 @@ export default function Home() {
         </div>
       )}
 
-      {/* 눈썹·피부 완료 후: 다음 출시예정 축(털정리)을 '오늘의 퀘스트'로 — 이어서 하기가 아니라 출시 알림 받기. */}
-      {!quest && questData?.next_locked && (
+      {/* 모든 validated 축(눈썹·피부) 완료 후: '✓ 완료' 표시 + 다음 영역 준비중 안내. */}
+      {!quest && questData && (completedAxes.length > 0 || questData.next_locked) && (
         <div style={card}>
           <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>
-            {questData.next_locked.display_name} · 곧 만나요
-          </div>
-          <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 4, lineHeight: 1.5 }}>
-            눈썹·피부 완료! 다음은 {questData.next_locked.display_name}. 출시되면 제일 먼저 알려줄게.
-          </div>
-          {notifiedAxis === questData.next_locked.axis ? (
-            <div style={{ ...ghostCta, textAlign: "center", color: "var(--nl-ok)", cursor: "default" }}>
-              알림 신청 완료 ✓
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => questData.next_locked && requestNotify(questData.next_locked.axis)}
-              style={ghostCta}
+          {/* 완료한 영역 — 눈썹 퀘스트처럼 ✓ 완료로 표시(잠금 아님). */}
+          {completedAxes.map((a) => (
+            <div
+              key={a.axis}
+              style={{ fontSize: 14, fontWeight: 600, color: "var(--nl-ok)", marginTop: 6 }}
             >
-              출시 알림 받기
-            </button>
+              ✓ {copy.resultCommon.axisName[a.axis as "eyebrow" | "skin"] ?? a.display_name} · 완료
+            </div>
+          ))}
+          {/* 다음 영역 안내. */}
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 10 }}>다음 퀘스트를 준비중이에요!</div>
+          {questData.next_locked && (
+            <>
+              <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 4, lineHeight: 1.5 }}>
+                다음은 {questData.next_locked.display_name}. 출시되면 제일 먼저 알려줄게.
+              </div>
+              {notifiedAxis === questData.next_locked.axis ? (
+                <div style={{ ...ghostCta, textAlign: "center", color: "var(--nl-ok)", cursor: "default" }}>
+                  알림 신청 완료 ✓
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => questData.next_locked && requestNotify(questData.next_locked.axis)}
+                  style={ghostCta}
+                >
+                  출시 알림 받기
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
