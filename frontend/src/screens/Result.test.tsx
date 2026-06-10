@@ -13,6 +13,10 @@ import { setCapturedImage, clearCapturedImage } from "../scan/capturedImage";
 // We assert each branch renders its screen, and the two load-bearing constraints:
 //   * S-First does NOT render the absolute number as a large headline (M5);
 //   * S-Reject shows the #10 face-only line and no score.
+//
+// #1B: 비교(전/후) 화면(ResultRescan/RescanHold)은 '비교 퀘스트(checkAxis)'로 들어왔을 때만 렌더된다.
+// 비교 화면의 동작을 검증하는 테스트는 checkAxis를 넘겨 그 경로를 재현한다(일반 재스캔은 fresh 결과로
+// 라우팅됨 — 그 동작은 Result.routing.test.tsx에서 검증).
 
 function base(overrides: Partial<ScanResponse>): ScanResponse {
   return {
@@ -33,8 +37,8 @@ function base(overrides: Partial<ScanResponse>): ScanResponse {
   };
 }
 
-function renderScan(scan: ScanResponse) {
-  return render(<MemoryRouter>{pickResultScreen(scan)}</MemoryRouter>);
+function renderScan(scan: ScanResponse, checkAxis?: string) {
+  return render(<MemoryRouter>{pickResultScreen(scan, checkAxis)}</MemoryRouter>);
 }
 
 describe("result screen branching (server-authoritative)", () => {
@@ -67,8 +71,8 @@ describe("result screen branching (server-authoritative)", () => {
     expect(screen.getByText(new RegExp(copy.resultLowConf.badge))).toBeInTheDocument();
   });
 
-  it("S-Rescan-Hold shows the comparison-held badge", () => {
-    renderScan(base({ branch: "S-Rescan-Hold" }));
+  it("S-Rescan-Hold shows the comparison-held badge (비교 퀘스트 경로)", () => {
+    renderScan(base({ branch: "S-Rescan-Hold" }), "eyebrow");
     expect(screen.getByText(new RegExp(copy.rescanHold.badge))).toBeInTheDocument();
   });
 
@@ -89,7 +93,7 @@ describe("result screen branching (server-authoritative)", () => {
     expect(container.textContent).not.toContain(copy.bandLabel.start);
   });
 
-  it("S-Rescan-Valid renders the dedicated before/after screen (⑥)", () => {
+  it("S-Rescan-Valid renders the dedicated before/after screen (⑥, 비교 퀘스트 경로)", () => {
     renderScan(
       base({
         branch: "S-Rescan-Valid",
@@ -102,6 +106,7 @@ describe("result screen branching (server-authoritative)", () => {
           ],
         },
       }),
+      "eyebrow",
     );
     // Nothing improved here, so the honest neutral headline (not "한 걸음") is shown (C2/#4).
     expect(screen.getByText(copy.rescanValid.headSteady)).toBeInTheDocument();
@@ -122,6 +127,7 @@ describe("result screen branching (server-authoritative)", () => {
           ],
         },
       }),
+      "eyebrow",
     );
     // celebration present on a real improvement
     expect(screen.getByText(copy.rescanValid.celebrate)).toBeInTheDocument();
@@ -143,6 +149,7 @@ describe("result screen branching (server-authoritative)", () => {
           ],
         },
       }),
+      "eyebrow",
     );
     // managed(관대 기준 통과) → 긍정 축하 + '관리 완료' 배지가 보인다(변화 체감).
     expect(screen.getByText(copy.rescanValid.celebrate)).toBeInTheDocument();
@@ -163,6 +170,7 @@ describe("result screen branching (server-authoritative)", () => {
           ],
         },
       }),
+      "eyebrow",
     );
     // No celebration (nothing improved); the steady note carries the neutral framing.
     expect(screen.queryByText(copy.rescanValid.celebrate)).not.toBeInTheDocument();

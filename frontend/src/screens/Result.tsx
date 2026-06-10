@@ -22,11 +22,16 @@ export function pickResultScreen(scan: ScanResponse, checkAxis?: string) {
     case "S-Reject":
       return <Reject />;
     case "S-LowConf":
+      // 저신뢰는 비교가 아니라 '사진 품질' 분기 — 비교와 무관하게 그대로 candor 화면.
       return <ResultLowConf scan={scan} checkAxis={checkAxis} />;
+    // #1B: 비교(전/후) 화면은 '비교 퀘스트(관리한 축 확인, checkAxis)'로 들어왔을 때만 보여준다.
+    // 일반 재스캔(checkAxis 없음 — 다른 축 첫 집중·평범한 다시 찍기)은 분기가 S-Rescan이어도 비교
+    // 프레임 없이 fresh 결과(플랜+제품)를 보여준다. 매 스캔이 얼굴 전체(두 축)를 분석하므로
+    // ResultFirst가 곧 '이번 스캔의 플랜+추천' 화면이다(첫 스캔 전용 아님).
     case "S-Rescan-Hold":
-      return <RescanHold scan={scan} checkAxis={checkAxis} />;
+      return checkAxis ? <RescanHold scan={scan} checkAxis={checkAxis} /> : <ResultFirst scan={scan} />;
     case "S-Rescan-Valid":
-      return <ResultRescan scan={scan} checkAxis={checkAxis} />;
+      return checkAxis ? <ResultRescan scan={scan} checkAxis={checkAxis} /> : <ResultFirst scan={scan} />;
     case "S-First":
     default:
       return <ResultFirst scan={scan} />;
