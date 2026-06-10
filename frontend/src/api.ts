@@ -205,11 +205,18 @@ export function postConvert(intakeId: string): Promise<{ id: string; converted_t
 export function postScan(
   base64: string,
   mediaType: string,
-  opts?: { intakeId?: string; troubleSelfReport?: TroubleLevel; signal?: AbortSignal },
+  opts?: {
+    intakeId?: string;
+    troubleSelfReport?: TroubleLevel;
+    signal?: AbortSignal;
+    captchaToken?: string;
+  },
 ): Promise<ScanResponse> {
   // #9/A5: the base64 lives in the request body only; it is never logged here, and the
   // thrown error in postJson carries only the HTTP status + path (never the body).
   // trouble_self_report(§5.5)는 자가보고 — 엔진엔 안 가고 서버 map_skin_steps 입력으로만 쓰임.
+  // G3: captcha_token은 Cloudflare Turnstile 토큰(정식 오픈). 백엔드 verify_captcha가 body의
+  // captcha_token을 읽어 siteverify로 검증한다. dev(noop)에선 토큰 없이도 통과 — 그래서 optional.
   return postJson<ScanResponse>(
     "/api/scan",
     {
@@ -217,6 +224,7 @@ export function postScan(
       media_type: mediaType,
       ...(opts?.intakeId ? { intake_id: opts.intakeId } : {}),
       ...(opts?.troubleSelfReport ? { trouble_self_report: opts.troubleSelfReport } : {}),
+      ...(opts?.captchaToken ? { captcha_token: opts.captchaToken } : {}),
     },
     opts?.signal,
   );

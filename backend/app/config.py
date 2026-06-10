@@ -81,8 +81,12 @@ class Settings(BaseSettings):
     # dodge the IP limit). Default False = use Request.client.host.
     trust_forwarded_for: bool = False
 
-    # Captcha: noop (dev default, always passes) | recaptcha | turnstile (stubs, unwired).
+    # Captcha: noop (dev default, always passes) | turnstile (Cloudflare, 정식 오픈) | recaptcha (stub).
     captcha_provider: str = "noop"
+    # Cloudflare Turnstile server-side secret (captcha_provider=turnstile). Backend-only — the
+    # SITE key (public) lives in the frontend (VITE_TURNSTILE_SITE_KEY), never the secret. Empty
+    # while provider=turnstile is a misconfig: the audit fails-closed in production (audit_guard_config).
+    turnstile_secret_key: str = ""
 
     # Cost guard. Per-scan cost is an *estimate* used only to alarm/cap, never billed.
     cost_per_scan_usd_estimate: float = 0.005

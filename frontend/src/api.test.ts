@@ -77,4 +77,28 @@ describe("postScan signal pass-through (F2.4)", () => {
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(init.signal).toBeUndefined();
   });
+
+  it("forwards a Turnstile token as captcha_token in the body (G3)", async () => {
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ branch: "S-First", scan_id: "s1" }),
+    });
+    await postScan("b64", "image/jpeg", { captchaToken: "ts-token-xyz" });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect(body.captcha_token).toBe("ts-token-xyz");
+  });
+
+  it("omits captcha_token entirely when no token is supplied (dev/noop)", async () => {
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ branch: "S-First", scan_id: "s1" }),
+    });
+    await postScan("b64", "image/jpeg");
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect("captcha_token" in body).toBe(false);
+  });
 });

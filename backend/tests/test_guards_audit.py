@@ -39,6 +39,10 @@ def _settings(**overrides) -> Settings:
         # A real share secret by default so the share-card audit (step ⑧) doesn't add noise to
         # the salt/captcha-focused checks; tests that exercise it set it explicitly.
         share_signing_secret="a-unique-prod-share-secret",
+        # A real turnstile secret by default so a test that uses captcha_provider="turnstile" as
+        # its "real provider" baseline isn't flagged for a blank secret (same noise-reduction
+        # pattern as the share secret above). Tests for the missing-secret case set it explicitly.
+        turnstile_secret_key="a-unique-prod-turnstile-secret",
     )
     base.update(overrides)
     return Settings(_env_file=None, **base)
@@ -139,6 +143,9 @@ def _boot(monkeypatch, **env) -> None:
     aren't tripped by the step-⑧ share-card audit; callers can override it explicitly.
     """
     env.setdefault("SHARE_SIGNING_SECRET", "a-unique-prod-share-secret")
+    # Same default as SHARE_SIGNING_SECRET: a real turnstile secret so the salt/captcha-focused
+    # boot tests aren't tripped when they use CAPTCHA_PROVIDER=turnstile as the real-provider baseline.
+    env.setdefault("TURNSTILE_SECRET_KEY", "a-unique-prod-turnstile-secret")
     for k, val in env.items():
         monkeypatch.setenv(k, val)
     get_settings.cache_clear()
