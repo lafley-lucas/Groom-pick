@@ -160,6 +160,12 @@ def generate_first_quest(
     if existing is not None:
         return existing
 
+    # 눈썹·피부(validated 축)를 모두 완료했으면 재도전 퀘스트를 만들지 않는다 — '다음 영역 준비중'
+    # 상태로 두어 홈이 '✓ 완료' 표시 + 다음 출시 축(next_locked)을 안내하게 한다(완료→재스캔마다
+    # 무한 재도전 퀘스트가 생겨 루프가 끝나지 않던 문제 방지).
+    if set(_VALIDATED_AXES).issubset(_completed_axes(session, user.id)):
+        return None
+
     # 선호 축(인테이크/점수/기본값)을 고르되, 이미 완료한 축이면 안 한 축으로 회전 → 축 진행감.
     axis_code = _rotate_axis(session, user.id, _choose_axis(scan, intake))
 
