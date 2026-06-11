@@ -194,12 +194,14 @@ export default function Capture() {
       {/* #10 hard line: face only, never below the neck. */}
       <Notice tone="warn">{copy.capture.faceOnly}</Notice>
 
-      {/* Hidden file input shared by the album choice and the camera fallback. */}
+      {/* Hidden file input shared by the album choice and the camera fallback.
+          NOTE: capture 속성을 두지 않는다 — capture="user"가 있으면 모바일이 '앨범에서 고르기'에서
+          파일 선택창 대신 (전면)카메라를 강제로 띄운다. 없으면 네이티브 선택창(사진 보관함 + 사진 찍기)이
+          떠 앨범 선택이 정상 작동하고, 카메라 폴백도 그 선택창에서 촬영할 수 있다. */}
       <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture="user"
         style={{ display: "none" }}
         onChange={(e) => onFiles(e.target.files)}
       />
