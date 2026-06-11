@@ -15,6 +15,7 @@ the image). The image variable goes out of scope right after the engine call.
 from __future__ import annotations
 
 import logging
+import re
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -101,8 +102,16 @@ from newlook_engine.types import band_for_score
 logger = logging.getLogger("newlook_service")
 
 
+# Environments that are ALLOWED to boot with insecure guard config (warn only). Anything
+# NOT in this set — "production", "prod", "staging", a typo like "Producton", a blank value,
+# or an unset ENVIRONMENT that someone overrode to "" — fails closed. Secure-by-default:
+# the old `== "production"` check was case-sensitive and exact, so "Production"/"PROD"/
+# "staging"/a typo all slipped through with only a warning (the redteam financial-DoS gap).
+_DEV_LIKE_ENVIRONMENTS = {"dev", "development", "local", "test", "ci"}
+
+
 def _run_guard_config_audit(settings: Settings) -> None:
-    """Fail-closed in production, warn in dev/test, if any guard is misconfigured.
+    """Fail-closed unless environment is explicitly dev/test, if any guard is misconfigured.
 
     A5/PIPA: only the violated SETTING NAMES are logged/raised — never the salt value,
     a captcha token, or any image. Called from the startup lifespan below.
@@ -112,18 +121,19 @@ def _run_guard_config_audit(settings: Settings) -> None:
         return
 
     names = ", ".join(violations)
-    if settings.environment == "production":
-        # Refuse to boot: a public IP salt and/or noop captcha in prod are the exact
-        # silent gaps this harness exists to stop. Names only, no values.
+    env_norm = (settings.environment or "").strip().lower()
+    if env_norm not in _DEV_LIKE_ENVIRONMENTS:
+        # Refuse to boot: a public IP salt and/or noop captcha outside an explicit dev/test
+        # env are the exact silent gaps this harness exists to stop. Names only, no values.
         raise RuntimeError(
-            "guard-config audit failed in production; refusing to start. "
-            f"Misconfigured guard settings: {names}. "
-            "Set a unique RATELIMIT_IP_SALT and a real CAPTCHA_PROVIDER before deploying."
+            f"guard-config audit failed (environment={settings.environment!r}); refusing to "
+            f"start. Misconfigured guard settings: {names}. Set a unique RATELIMIT_IP_SALT and "
+            "a real CAPTCHA_PROVIDER before deploying, or set ENVIRONMENT=dev for local work."
         )
     # dev/test: do not block, but make the gap loud instead of silent.
     logger.warning(
         "GUARD-CONFIG AUDIT (environment=%s): insecure guard settings in use: %s. "
-        "These would BLOCK startup if ENVIRONMENT=production.",
+        "These would BLOCK startup in any non-dev/test environment.",
         settings.environment,
         names,
     )
@@ -303,16 +313,28 @@ class AuthLinkRequest(BaseModel):
 _NPS_MIN, _NPS_MAX = 0, 10
 
 
+# A device id is the frontend's 32-char hex UUID (device.ts), but we accept any opaque
+# token within these bounds so legit clients/tests stay valid. Bounding it (1) matches the
+# users.device_id String(64) column so an oversized value can't blow up as a Postgres
+# "value too long" 500, and (2) stops a bot from polluting the DB / rate-limit key space
+# with megabyte-long or garbage subjects. Charset is URL-safe-ish; no spaces/control chars.
+_DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
 def _require_device_id(x_device_id: str | None = Header(default=None)) -> str:
     """Resolve the anonymous session identity from the X-Device-Id header.
 
     v0 has no auth/age gate (decision #2): the device id IS the session. Missing/blank
     header -> 400 (these onboarding routes need a stable subject to attach the Intake to,
-    unlike the lenient rate-limit path). The value is opaque and never logged.
+    unlike the lenient rate-limit path). A malformed/oversized value -> 400 (bounded to the
+    String(64) column + a safe charset). The value is opaque and never logged.
     """
     if not x_device_id or not x_device_id.strip():
         raise HTTPException(status_code=400, detail={"error": "missing_device_id"})
-    return x_device_id.strip()
+    device_id = x_device_id.strip()
+    if not _DEVICE_ID_RE.match(device_id):
+        raise HTTPException(status_code=400, detail={"error": "invalid_device_id"})
+    return device_id
 
 
 def _upsert_user(session: Session, device_id: str) -> User:
@@ -988,6 +1010,13 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=401, detail={"error": "invalid_token"})
 
         user = _upsert_user(session, device_id)
+        # Idempotent for the same account (re-link is a no-op), but refuse to SILENTLY
+        # rebind a device that's already linked to a DIFFERENT account — that overwrite
+        # would let anyone holding a device's (spoofable) X-Device-Id re-attribute its
+        # progress to their own Kakao account. Switching accounts must be explicit
+        # (client clears the device id first), so it can't happen by a stray re-link.
+        if user.auth_user_id is not None and user.auth_user_id != auth_user.id:
+            raise HTTPException(status_code=409, detail={"error": "already_linked"})
         user.auth_user_id = auth_user.id
         session.commit()
         return JSONResponse(

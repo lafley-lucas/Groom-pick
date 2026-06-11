@@ -74,6 +74,42 @@ def test_valid_token_links_account(ctx, monkeypatch):
         s.close()
 
 
+def test_relink_same_account_is_idempotent(ctx, monkeypatch):
+    c, S = ctx
+
+    async def fake_verify(token):
+        return AuthUser(id="supa-uid-1", nickname="민준", avatar_url=None)
+
+    monkeypatch.setattr(main, "verify_auth_token", fake_verify)
+    hdr = {"X-Device-Id": "dev-idem"}
+    body = {"access_token": "valid-token-123"}
+    assert c.post("/api/auth/link", headers=hdr, json=body).status_code == 200
+    # Linking the SAME account again on the same device is a no-op success, not a 409.
+    assert c.post("/api/auth/link", headers=hdr, json=body).status_code == 200
+
+
+def test_rebind_to_different_account_conflicts(ctx, monkeypatch):
+    c, _ = ctx
+    hdr = {"X-Device-Id": "dev-rebind"}
+
+    async def verify_a(token):
+        return AuthUser(id="supa-uid-A", nickname=None, avatar_url=None)
+
+    monkeypatch.setattr(main, "verify_auth_token", verify_a)
+    assert c.post(
+        "/api/auth/link", headers=hdr, json={"access_token": "token-aaaaa"}
+    ).status_code == 200
+
+    # A different account trying to claim a device already linked to account A -> 409.
+    async def verify_b(token):
+        return AuthUser(id="supa-uid-B", nickname=None, avatar_url=None)
+
+    monkeypatch.setattr(main, "verify_auth_token", verify_b)
+    r = c.post("/api/auth/link", headers=hdr, json={"access_token": "token-bbbbb"})
+    assert r.status_code == 409
+    assert r.json()["error"] == "already_linked"
+
+
 def test_invalid_token_401(ctx, monkeypatch):
     c, _ = ctx
 
@@ -108,6 +144,20 @@ def test_requires_device_id(ctx):
     c, _ = ctx
     r = c.post("/api/auth/link", json={"access_token": "token-xxxxxxx"})
     assert r.status_code == 400
+
+
+def test_rejects_malformed_device_id(ctx):
+    c, _ = ctx
+    # Oversized (> String(64)) and bad-charset device ids are 400, not a Postgres 500
+    # or a polluted DB row.
+    for bad in ["x" * 65, "has space", "drop;table", "a/b/c"]:
+        r = c.post(
+            "/api/auth/link",
+            headers={"X-Device-Id": bad},
+            json={"access_token": "token-xxxxxxx"},
+        )
+        assert r.status_code == 400, bad
+        assert r.json()["error"] == "invalid_device_id"
 
 
 def test_rejects_too_short_token(ctx):

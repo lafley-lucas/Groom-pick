@@ -234,3 +234,38 @@ def test_guards_disabled_skips_audit_at_startup(monkeypatch):
         RATELIMIT_IP_SALT=DEV_IP_SALT_DEFAULT,
         CAPTCHA_PROVIDER="noop",
     )
+
+
+# --- secure-by-default: anything NOT an explicit dev/test env fails closed --------------
+# Closes the redteam financial-DoS gap: the old check was case-sensitive `== "production"`,
+# so "Production"/"PROD"/"staging"/a typo/an unset value all slipped through with a warning.
+
+
+@pytest.mark.parametrize("env_value", ["Production", "PROD", "staging", "prdo", "", "live"])
+def test_non_dev_environment_blocks_startup(monkeypatch, env_value):
+    with pytest.raises(RuntimeError) as ei:
+        _boot(
+            monkeypatch,
+            ENVIRONMENT=env_value,
+            GUARDS_ENABLED="true",
+            RATELIMIT_IP_SALT="a-unique-prod-secret",
+            CAPTCHA_PROVIDER="noop",
+        )
+    assert "captcha_provider" in str(ei.value)
+
+
+@pytest.mark.parametrize("env_value", ["dev", "development", "DEV", "test", "local", "ci"])
+def test_dev_like_environment_warns_but_boots(monkeypatch, caplog, env_value):
+    with caplog.at_level(logging.WARNING, logger="newlook_service"):
+        _boot(
+            monkeypatch,
+            ENVIRONMENT=env_value,
+            GUARDS_ENABLED="true",
+            RATELIMIT_IP_SALT=DEV_IP_SALT_DEFAULT,
+            CAPTCHA_PROVIDER="noop",
+        )
+    assert any(
+        "GUARD-CONFIG AUDIT" in r.getMessage()
+        for r in caplog.records
+        if r.levelno == logging.WARNING
+    )
