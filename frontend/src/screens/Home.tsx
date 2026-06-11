@@ -16,6 +16,7 @@ import {
 import PickupCard from "./PickupCard";
 import XpToast from "./XpToast";
 import { copy } from "../copy";
+import { readCache, writeCache } from "../cache";
 
 function Logo() {
   return (
@@ -87,9 +88,17 @@ const ghostCta: CSSProperties = {
 
 export default function Home() {
   const nav = useNavigate();
-  const [progress, setProgress] = useState<ProgressResponse | null>(null);
-  const [questData, setQuestData] = useState<CurrentQuestResponse | null>(null);
-  const [pickup, setPickup] = useState<PickupCardData | null>(null);
+  // stale-while-revalidate: 마지막으로 본 값을 캐시에서 즉시 띄워 딜레이 0으로 그린다. useEffect가
+  // 곧 최신값을 받아 갱신한다(한국↔미국 레이턴시를 사용자가 안 느끼게). 캐시 없으면 null(평소처럼).
+  const [progress, setProgress] = useState<ProgressResponse | null>(() =>
+    readCache<ProgressResponse>("progress"),
+  );
+  const [questData, setQuestData] = useState<CurrentQuestResponse | null>(() =>
+    readCache<CurrentQuestResponse>("home_quest"),
+  );
+  const [pickup, setPickup] = useState<PickupCardData | null>(() =>
+    readCache<PickupCardData>("home_pickup"),
+  );
   // 다음 출시예정 축(털정리) '출시 알림 받기' 신청 완료 표시.
   const [notifiedAxis, setNotifiedAxis] = useState<string | null>(null);
   // ⑦ 픽업 확인(주문/배송) 시 XP 토스트(§8). 새 확인이면 xp_awarded>0.
@@ -121,8 +130,13 @@ export default function Home() {
 
   function refetchPickup() {
     getHomePickup()
-      .then((r) => setPickup(r.card))
-      .catch(() => setPickup(null));
+      .then((r) => {
+        setPickup(r.card);
+        writeCache("home_pickup", r.card);
+      })
+      .catch(() => {
+        /* 네트워크 실패 시 캐시된 카드 유지(화면 안 비움). */
+      });
   }
 
   function onPickupResolved(res: ProductActionResponse) {
@@ -156,10 +170,16 @@ export default function Home() {
 
   useEffect(() => {
     getProgress()
-      .then(setProgress)
+      .then((p) => {
+        setProgress(p);
+        writeCache("progress", p);
+      })
       .catch(() => {});
     getCurrentQuest()
-      .then(setQuestData)
+      .then((q) => {
+        setQuestData(q);
+        writeCache("home_quest", q);
+      })
       .catch(() => {});
     refetchPickup();
   }, []);

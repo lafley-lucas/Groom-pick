@@ -38,6 +38,10 @@
     <meta name="google-site-verification" content="Z84UjW4RO0j1KUEBrxBYJMeI4Yx05xyvnnn-RzcbESU" />
 
     <meta name="robots" content="index, follow" />
+    <!-- 백엔드/Supabase에 TLS 연결을 미리 맺어둔다(preconnect) — 첫 API 호출 때 한국↔미국 핸드셰이크
+         대기를 없애 체감 로딩을 줄인다. crossorigin: API 호출이 교차 출처(CORS)라 필요. -->
+    <link rel="preconnect" href="https://groom-pick-production.up.railway.app" crossorigin />
+    <link rel="preconnect" href="https://aqgktgjeathqqejyloqb.supabase.co" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"

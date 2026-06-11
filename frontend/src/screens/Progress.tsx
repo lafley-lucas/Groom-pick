@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { Screen, Head, Notice, Kicker } from "../ui";
 import { copy, rewardLabel } from "../copy";
 import { getProgress, type ProgressResponse } from "../api";
+import { readCache, writeCache } from "../cache";
 import NpsPrompt from "./NpsPrompt";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -101,12 +102,21 @@ function Collection({ data }: { data: ProgressResponse }) {
 
 export default function Progress() {
   const navigate = useNavigate();
-  const [data, setData] = useState<ProgressResponse | null>(null);
+  // stale-while-revalidate: 홈과 공유하는 "progress" 캐시에서 즉시 그린다(딜레이 0). 캐시가 있으면
+  // 로딩 화면을 건너뛰고 바로 기록을 보여주고, 아래 useEffect가 최신값으로 갱신한다.
+  const [data, setData] = useState<ProgressResponse | null>(() =>
+    readCache<ProgressResponse>("progress"),
+  );
 
   useEffect(() => {
     getProgress()
-      .then(setData)
-      .catch(() => setData(null));
+      .then((p) => {
+        setData(p);
+        writeCache("progress", p);
+      })
+      .catch(() => {
+        /* 네트워크 실패 시 캐시된 기록 유지(화면 안 비움). */
+      });
   }, []);
 
   if (data === null) {
