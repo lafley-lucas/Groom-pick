@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
+import { GAListener } from "./GAListener";
 import "./tokens.css";
 
 // Vercel Web Analytics(#2): 방문자·페이지뷰·유입경로(referrer) 집계. 쿠키 없음·개인 추적 없음
@@ -10,6 +11,7 @@ import "./tokens.css";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <GAListener />
       <App />
       <Analytics />
     </BrowserRouter>
