@@ -66,9 +66,11 @@ describe("result screen branching (server-authoritative)", () => {
     clearCapturedImage();
   });
 
-  it("S-LowConf shows the candor badge", () => {
+  it("S-LowConf shows the candor (low-accuracy) message", () => {
+    // 글자 다이어트로 상단 배지·헤드는 제거했지만, candor 메시지(조명/가림 안내 + '같은 결과로
+    // 진행해도 괜찮아요')는 sub 한 줄로 그대로 노출되어야 한다.
     renderScan(base({ branch: "S-LowConf" }));
-    expect(screen.getByText(new RegExp(copy.resultLowConf.badge))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(copy.resultLowConf.sub))).toBeInTheDocument();
   });
 
   it("S-Rescan-Hold shows the comparison-held badge (비교 퀘스트 경로)", () => {
