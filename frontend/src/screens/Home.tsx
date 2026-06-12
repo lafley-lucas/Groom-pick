@@ -245,6 +245,19 @@ export default function Home() {
         </span>
       </button>
 
+      {/* 사진 미저장 안내(#9/A5) — "얼굴 데이터가 남을까봐" 망설이는 사용자를 위해 결정 직전에 노출. */}
+      <p
+        style={{
+          fontSize: 12,
+          color: "var(--nl-text-muted)",
+          lineHeight: 1.5,
+          margin: "8px 0 0",
+          textAlign: "center",
+        }}
+      >
+        🔒 {copy.privacy.noStore}
+      </p>
+
       {/* 오늘의 루틴 출첵 — 홈에서 바로 진입(매일 작은 인증, §6.2). */}
       <button type="button" onClick={() => nav("/routine")} style={ghostCta}>
         ✅ 오늘의 루틴 출첵

@@ -162,6 +162,8 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
       </div>
 
       <p style={{ marginTop: 12, fontSize: 12, color: "var(--nl-text-muted)" }}>{copy.camera.faceOnly}</p>
+      {/* 사진 미저장 안내(#9/A5) — 셔터 직전, 데이터 보관 우려를 덜어준다. */}
+      <p style={{ marginTop: 6, fontSize: 12, color: "var(--nl-text-muted)" }}>🔒 {copy.privacy.noStore}</p>
 
       <button
         type="button"
