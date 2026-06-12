@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import InAppBrowserBanner from "./screens/InAppBrowserBanner";
 import { TabShell } from "./screens/TabShell";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
@@ -20,7 +21,10 @@ import ShareCard from "./screens/ShareCard";
 // 서버 branch가 권위 — /result 가 분기별 화면을 렌더(클라는 재계산 안 함).
 export default function App() {
   return (
-    <Routes>
+    <>
+      {/* TASK 1: 카톡 등 인앱 브라우저에서만 뜨는 외부-브라우저 유도 배너(모든 라우트 공통). */}
+      <InAppBrowserBanner />
+      <Routes>
       {/* 메인 3탭 (하단 셸) */}
       <Route path="/" element={<TabShell><Home /></TabShell>} />
       <Route path="/progress" element={<TabShell><Progress /></TabShell>} />
@@ -40,6 +44,7 @@ export default function App() {
       <Route path="/picks" element={<RecommendSummary />} />
       <Route path="/routine" element={<Routine />} />
       <Route path="/share" element={<ShareCard />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }

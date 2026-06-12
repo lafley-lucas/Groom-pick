@@ -91,6 +91,23 @@ describe("CameraCapture (getUserMedia stubbed)", () => {
     expect(stopMock).toHaveBeenCalled();
   });
 
+  it("falls back to file when getUserMedia hangs past the timeout (iOS in-app freeze guard)", async () => {
+    vi.useFakeTimers();
+    // getUserMedia가 영영 settle 하지 않는 hang 상황(= 신고된 '화면 멈춤').
+    getUserMediaMock.mockReturnValue(new Promise(() => {}));
+    const onError = vi.fn();
+    const onFallback = vi.fn();
+    render(<CameraCapture onCapture={vi.fn()} onError={onError} onFallbackToFile={onFallback} />);
+    // 타임아웃 전에는 아직 폴백/에러가 없어야 한다(정상 권한 응답 시간 보호).
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(onFallback).not.toHaveBeenCalled();
+    // 타임아웃 경과 후 막다른 길 대신 파일 경로로 폴백.
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onFallback).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
   it("stops the stream and falls back when the album button is tapped", async () => {
     getUserMediaMock.mockResolvedValue(fakeStream());
     const onFallback = vi.fn();
