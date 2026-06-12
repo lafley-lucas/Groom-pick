@@ -1,6 +1,7 @@
-// 홈 탭 — 시안 ①. 인사 + 분석 시작 CTA + 오늘의 퀘스트 + 출석 스트릭.
-// 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest). 절대점수 비노출(M5).
-import { useEffect, useState, type CSSProperties } from "react";
+// 홈 탭 — 시안 ② 메뉴 캐러셀. 인사 + 큰 버튼 1개씩 옆으로 스와이프(분석/퀘스트/피부타입/루틴).
+// 피부타입 테스트 등 메뉴가 늘어도 세로 스택이 안 길어진다(가독성). 절대점수 비노출(M5).
+// 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest).
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getProgress,
@@ -43,44 +44,100 @@ function questTitle(axis: string | null): string {
   return "오늘의 관리 이어가기";
 }
 
+// 홈 메뉴 캐러셀 카드 수(분석 / 퀘스트 / 피부타입 / 루틴) — 도트·인덱스 계산 공용.
+const MENU_COUNT = 4;
+
+// 캐러셀 메뉴 카드 — 한 화면에 큰 버튼 하나(스와이프로 다음 메뉴). hero(골드)는 분석 시작 한 장만.
+function MenuCard({
+  kicker,
+  title,
+  sub,
+  hero = false,
+  onClick,
+  children,
+}: {
+  kicker: string;
+  title: string;
+  sub?: string;
+  hero?: boolean;
+  onClick: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="nl-press"
+      onClick={onClick}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        textAlign: "left",
+        minHeight: 148,
+        padding: "16px",
+        borderRadius: "var(--nl-radius-lg)",
+        border: hero ? "none" : "1px solid var(--nl-border)",
+        background: hero ? "var(--nl-accent)" : "var(--nl-surface)",
+        color: hero ? "var(--nl-accent-ink)" : "var(--nl-text-primary)",
+        boxShadow: hero ? "var(--nl-shadow-cta)" : undefined, // 골드 글로우는 히어로 한 장만
+        cursor: "pointer",
+        fontFamily: "inherit",
+      }}
+    >
+      <span
+        style={{
+          fontSize: 11,
+          fontWeight: 700,
+          letterSpacing: "0.06em",
+          color: hero ? "rgba(26,18,6,0.65)" : "var(--nl-accent)",
+        }}
+      >
+        {kicker}
+      </span>
+      <span style={{ display: "block" }}>
+        <span style={{ display: "block", fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
+          {title}
+        </span>
+        {sub && (
+          <span
+            style={{
+              display: "block",
+              fontSize: 12,
+              marginTop: 5,
+              lineHeight: 1.5,
+              color: hero ? "rgba(26,18,6,0.72)" : "var(--nl-text-muted)",
+            }}
+          >
+            {sub}
+          </span>
+        )}
+        {children}
+      </span>
+      {/* 진행 방향 어포던스 — 모든 카드 공통 화살표. */}
+      <svg
+        aria-hidden
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ alignSelf: "flex-end" }}
+      >
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
+}
+
 const card: CSSProperties = {
   marginTop: 12,
   padding: "var(--nl-card-pad)",
   borderRadius: "var(--nl-card-radius)",
   background: "var(--nl-surface)",
   border: "1px solid var(--nl-border)",
-};
-
-const ctaCard: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 12,
-  width: "100%",
-  textAlign: "left",
-  marginTop: 20,
-  padding: "18px 16px",
-  borderRadius: "var(--nl-radius-lg)", // 히어로급 radius — 일반 카드와 차등
-  border: "none",
-  background: "var(--nl-accent)",
-  color: "var(--nl-accent-ink)",
-  boxShadow: "var(--nl-shadow-cta)", // 화면의 유일한 골드 글로우 — 시선의 정점
-  cursor: "pointer",
-  fontFamily: "inherit",
-};
-
-const ghostCta: CSSProperties = {
-  marginTop: 12,
-  width: "100%",
-  padding: "11px",
-  borderRadius: "var(--nl-radius-sm)",
-  background: "transparent",
-  color: "var(--nl-text-primary)",
-  border: "1px solid var(--nl-border)",
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: "pointer",
-  fontFamily: "inherit",
 };
 
 export default function Home() {
@@ -101,6 +158,16 @@ export default function Home() {
   // ⑦ 주문확인 시 XP 토스트(§8) — 홈에 머물며 +XP를 보여준다(배송확인은 토스트 없이 즉시 가이드로
   // 이동하므로 여기 토스트는 주문확인 경로 전용이다). 새 확인이면 xp_awarded>0.
   const [xpToast, setXpToast] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
+  // 메뉴 캐러셀 — 현재 보이는 카드 인덱스(하단 도트 표시용). scroll-snap이 실제 스와이프를 담당.
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [menuIdx, setMenuIdx] = useState(0);
+
+  function onMenuScroll() {
+    const el = trackRef.current;
+    if (!el || el.scrollWidth === 0) return;
+    const cardSpan = el.scrollWidth / MENU_COUNT; // 카드+간격 평균 폭
+    setMenuIdx(Math.max(0, Math.min(MENU_COUNT - 1, Math.round(el.scrollLeft / cardSpan))));
+  }
 
   function go(to: string, state?: unknown) {
     if (state) nav(to, { state });
@@ -216,29 +283,105 @@ export default function Home() {
         사진 한 장이면 돼.
       </h1>
 
-      <button type="button" className="nl-press" onClick={() => nav("/start")} style={ctaCard}>
-        <span>
-          <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>사진으로 분석 시작</span>
-          <span style={{ display: "block", fontSize: 12, marginTop: 4, color: "rgba(26,18,6,0.72)" }}>
-            약 1분 · 눈썹·피부 중 골라서
-          </span>
-        </span>
-        {/* 진행 방향 어포던스 — 이모지 대신 미니멀 화살표(레퍼런스 톤). */}
-        <svg
-          aria-hidden
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ flexShrink: 0 }}
-        >
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </button>
+      {/* ── 메뉴 캐러셀: 한 화면에 큰 버튼 하나, 옆으로 스와이프(분석/퀘스트/피부타입/루틴).
+          음수 마진 + 패딩으로 화면 가장자리까지 흘리고(scroll bleed) 다음 카드를 살짝 보여준다. */}
+      <div
+        ref={trackRef}
+        className="nl-carousel"
+        onScroll={onMenuScroll}
+        aria-label="홈 메뉴"
+        style={{
+          margin: "20px calc(var(--nl-screen-pad-x) * -1) 0",
+          padding: "4px var(--nl-screen-pad-x) 8px",
+          scrollPaddingLeft: "var(--nl-screen-pad-x)",
+        }}
+      >
+        {/* ① 분석 시작 — 유일한 골드 히어로. */}
+        <MenuCard
+          hero
+          kicker="START"
+          title="사진으로 분석 시작"
+          sub="약 1분 · 눈썹·피부 중 골라서"
+          onClick={() => nav("/start")}
+        />
+
+        {/* ② 오늘의 퀘스트 — 열린 퀘스트가 없으면 완료 표시 + 다음 축 알림 신청으로 동작. */}
+        {quest ? (
+          <MenuCard
+            kicker="오늘의 퀘스트"
+            title={questTitle(quest.axis)}
+            sub="이어서 하면 비포/애프터가 쌓여"
+            onClick={() => nav("/quest")}
+          />
+        ) : (
+          <MenuCard
+            kicker="오늘의 퀘스트"
+            title={
+              questData?.next_locked ? "다음 퀘스트 준비중" : "오늘의 관리 이어가기"
+            }
+            sub={
+              questData
+                ? [
+                    ...completedAxes.map(
+                      (a) =>
+                        `✓ ${copy.resultCommon.axisName[a.axis as "eyebrow" | "skin"] ?? a.display_name} 완료`,
+                    ),
+                    questData.next_locked
+                      ? notifiedAxis === questData.next_locked.axis
+                        ? "알림 신청 완료 ✓"
+                        : `다음은 ${questData.next_locked.display_name} — 눌러서 출시 알림 받기`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "기록 탭에서 진행 상황 보기"
+            }
+            onClick={() => {
+              // 다음 축이 잠겨 있으면 탭 = 출시 알림 신청(F4.4 수요 신호), 아니면 기록 탭으로.
+              if (questData?.next_locked && notifiedAxis !== questData.next_locked.axis) {
+                requestNotify(questData.next_locked.axis);
+              } else if (!questData?.next_locked) {
+                nav("/progress");
+              }
+            }}
+          />
+        )}
+
+        {/* ③ 피부타입 테스트(핸드오프 PART B) — 사진 없이 3문항. '진단' 표현 금지(#8) → '테스트'. */}
+        <MenuCard
+          kicker="피부타입"
+          title="30초 피부타입 테스트"
+          sub="사진 없이 3문항 · 내 타입에 맞는 추천까지"
+          onClick={() => nav("/skin-type")}
+        />
+
+        {/* ④ 루틴 출첵 — 매일 작은 인증(§6.2). */}
+        <MenuCard
+          kicker="데일리"
+          title="오늘의 루틴 출첵"
+          sub="하루 한 번, 가볍게 XP 적립"
+          onClick={() => nav("/routine")}
+        />
+      </div>
+
+      {/* 캐러셀 위치 도트 — 현재 카드 표시(골드), 나머지는 보더 톤. */}
+      <div
+        aria-hidden
+        style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 10 }}
+      >
+        {Array.from({ length: MENU_COUNT }, (_, i) => (
+          <span
+            key={i}
+            style={{
+              width: i === menuIdx ? 16 : 6,
+              height: 6,
+              borderRadius: 99,
+              background: i === menuIdx ? "var(--nl-accent)" : "var(--nl-border-strong)",
+              transition: "all 0.25s var(--nl-ease)",
+            }}
+          />
+        ))}
+      </div>
 
       {/* 사진 미저장 안내(#9/A5) — "얼굴 데이터가 남을까봐" 망설이는 사용자를 위해 결정 직전에 노출. */}
       <p
@@ -246,65 +389,12 @@ export default function Home() {
           fontSize: 12,
           color: "var(--nl-text-muted)",
           lineHeight: 1.5,
-          margin: "8px 0 0",
+          margin: "10px 0 0",
           textAlign: "center",
         }}
       >
         🔒 {copy.privacy.noStore}
       </p>
-
-      {/* 오늘의 루틴 출첵 — 홈에서 바로 진입(매일 작은 인증, §6.2). */}
-      <button type="button" onClick={() => nav("/routine")} style={ghostCta}>
-        오늘의 루틴 출첵
-      </button>
-
-      {quest && (
-        <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{questTitle(quest.axis)}</div>
-          <button type="button" onClick={() => nav("/quest")} style={ghostCta}>
-            이어서 하기
-          </button>
-        </div>
-      )}
-
-      {/* 모든 validated 축(눈썹·피부) 완료 후: '✓ 완료' 표시 + 다음 영역 준비중 안내. */}
-      {!quest && questData && (completedAxes.length > 0 || questData.next_locked) && (
-        <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: "var(--nl-accent)" }}>오늘의 퀘스트</div>
-          {/* 완료한 영역 — 눈썹 퀘스트처럼 ✓ 완료로 표시(잠금 아님). */}
-          {completedAxes.map((a) => (
-            <div
-              key={a.axis}
-              style={{ fontSize: 14, fontWeight: 600, color: "var(--nl-ok)", marginTop: 6 }}
-            >
-              ✓ {copy.resultCommon.axisName[a.axis as "eyebrow" | "skin"] ?? a.display_name} · 완료
-            </div>
-          ))}
-          {/* 다음 영역 안내. */}
-          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 10 }}>다음 퀘스트를 준비중이에요!</div>
-          {questData.next_locked && (
-            <>
-              <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 4, lineHeight: 1.5 }}>
-                다음은 {questData.next_locked.display_name}. 출시되면 제일 먼저 알려줄게.
-              </div>
-              {notifiedAxis === questData.next_locked.axis ? (
-                <div style={{ ...ghostCta, textAlign: "center", color: "var(--nl-ok)", cursor: "default" }}>
-                  알림 신청 완료 ✓
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => questData.next_locked && requestNotify(questData.next_locked.axis)}
-                  style={ghostCta}
-                >
-                  출시 알림 받기
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
 
       {progress && progress.streak_days > 0 && (
         <div style={{ ...card, display: "flex", alignItems: "center", gap: 12 }}>

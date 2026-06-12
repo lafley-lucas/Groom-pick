@@ -56,18 +56,20 @@ describe("Home screen", () => {
     expect(container.textContent).not.toContain("77");
   });
 
-  it("눈썹·피부 완료 후 next_locked(털정리)면 '출시 알림 받기'를 띄우고, 누르면 수요 신호를 보낸다", async () => {
+  it("눈썹·피부 완료 후 next_locked(털정리)면 퀘스트 카드가 알림 신청으로 동작한다(수요 신호)", async () => {
     h.currentQuest = { quest: null, locked_axes: [], next_locked: { axis: "shave", display_name: "털정리" } };
     render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     );
-    const btn = await screen.findByText("출시 알림 받기");
-    expect(screen.getByText(/다음 퀘스트를 준비중이에요/)).toBeTruthy();
-    expect(screen.getByText(/다음은 털정리/)).toBeTruthy();
-    fireEvent.click(btn);
+    // 캐러셀 퀘스트 카드: 준비중 타이틀 + "다음은 털정리 — 눌러서 출시 알림 받기" 서브.
+    const hint = await screen.findByText(/다음은 털정리/);
+    expect(screen.getByText(/다음 퀘스트 준비중/)).toBeTruthy();
+    expect(hint.textContent).toContain("출시 알림 받기");
+    // 카드(버튼) 탭 = 출시 알림 신청.
+    fireEvent.click(hint.closest("button")!);
     expect(h.notify).toHaveBeenCalledWith("shave");
-    expect(await screen.findByText("알림 신청 완료 ✓")).toBeTruthy();
+    expect(await screen.findByText(/알림 신청 완료 ✓/)).toBeTruthy();
   });
 });

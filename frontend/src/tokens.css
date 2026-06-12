@@ -102,6 +102,24 @@
 .nl-stagger > *:nth-child(7) { animation-delay: 0.33s; }
 .nl-stagger > *:nth-child(8) { animation-delay: 0.38s; }
 
+/* 홈 메뉴 캐러셀 — 한 화면에 큰 버튼 하나, 옆으로 스와이프(scroll-snap). 다음 카드가 살짝
+   보이게(peek) 만들어 '옆으로 넘긴다'는 어포던스를 준다. 스크롤바는 숨긴다(앱 질감). */
+.nl-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Firefox */
+}
+.nl-carousel::-webkit-scrollbar {
+  display: none; /* WebKit */
+}
+.nl-carousel > * {
+  scroll-snap-align: center;
+  flex: 0 0 86%; /* 86% — 다음 카드 peek */
+}
+
 /* 탭/카드/버튼 press 피드백 — 네이티브 앱의 촉각적 눌림감. */
 .nl-press {
   transition:

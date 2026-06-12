@@ -15,6 +15,7 @@ import { Quest } from "./screens/Quest";
 import GuideView from "./screens/GuideView";
 import RecommendSummary from "./screens/RecommendSummary";
 import Routine from "./screens/Routine";
+import SkinTypeTest from "./screens/SkinTypeTest";
 import Progress from "./screens/Progress";
 import ShareCard from "./screens/ShareCard";
 
@@ -48,6 +49,8 @@ export default function App() {
       <Route path="/guide/:axis" element={<GuideView />} />
       <Route path="/picks" element={<RecommendSummary />} />
       <Route path="/routine" element={<Routine />} />
+      {/* 피부타입 테스트(핸드오프 PART B) — 지금은 준비중 자리표시, 설문 구현 시 교체. */}
+      <Route path="/skin-type" element={<SkinTypeTest />} />
       <Route path="/share" element={<ShareCard />} />
       </Routes>
     </>
