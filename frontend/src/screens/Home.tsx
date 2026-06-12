@@ -47,17 +47,10 @@ function questTitle(axis: string | null): string {
 // 홈 메뉴 캐러셀 카드 수(분석 / 퀘스트 / 피부타입 / 루틴) — 도트·인덱스 계산 공용.
 const MENU_COUNT = 4;
 
-// 퀘스트 카드 아이콘(깃발) — 열린 퀘스트/준비중 두 분기가 공유.
-const questIcon = (
-  <>
-    <path d="M5.5 21V4" />
-    <path d="M5.5 4h11.8l-2.6 4 2.6 4H5.5" />
-  </>
-);
-
-// 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 히어로 카드(세로 4:5).
-// 사진 에셋 대신 카드별 컬러 글로우 + 대형 라인 아이콘이 '이미지 영역'을 맡고(다크 무드 유지),
-// 텍스트는 하단 중앙(키커/타이틀/서브). hero(분석 시작)만 골드 보더+글로우로 차등.
+// 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
+// 사진(셀프호스팅 /home/*.jpg, Unsplash 라이선스: 상업 사용 무료·출처표기 불요)이 카드를 가득
+// 채우고, 하단 스크림(다크 그라데이션) 위에 텍스트(키커/타이틀/서브)를 올려 가독성을 지킨다.
+// hero(분석 시작)만 골드 보더+글로우로 차등. 사진이 없으면 아이콘 글로우 폴백.
 function MenuCard({
   kicker,
   title,
@@ -65,14 +58,18 @@ function MenuCard({
   hero = false,
   tint = "var(--nl-accent)",
   icon,
+  image,
+  eager = false,
   onClick,
 }: {
   kicker: string;
   title: string;
   sub?: string;
   hero?: boolean;
-  tint?: string; // 카드별 무드 색(글로우+아이콘+키커) — 팔레트 토큰만 사용
-  icon: ReactNode; // 24x24 viewBox stroke 패스(대형 렌더)
+  tint?: string; // 카드별 무드 색(키커+폴백 글로우) — 팔레트 토큰만 사용
+  icon?: ReactNode; // 사진 없을 때의 폴백(24x24 viewBox stroke 패스, 대형 렌더)
+  image?: string; // 풀블리드 배경 사진 경로(public/) — 2:3 크롭 권장
+  eager?: boolean; // 첫 카드만 즉시 로드(나머지는 lazy)
   onClick: () => void;
 }) {
   return (
@@ -99,35 +96,63 @@ function MenuCard({
         fontFamily: "inherit",
       }}
     >
-      {/* '이미지 영역' — 상단 2/3을 채우는 무드 글로우 + 대형 아이콘. */}
-      <span
-        aria-hidden
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          paddingBottom: "34%", // 아이콘을 살짝 위로 — 하단은 텍스트 자리
-          background: `radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, ${tint} 16%, transparent), transparent)`,
-        }}
-      >
-        <svg
-          width="96"
-          height="96"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={tint}
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{ opacity: 0.92 }}
+      {/* '이미지 영역' — 풀블리드 사진(+하단 스크림) 또는 아이콘 글로우 폴백. */}
+      {image ? (
+        <>
+          <img
+            src={image}
+            alt="" // 장식 이미지 — 의미는 텍스트가 전달
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+            }}
+          />
+          {/* 스크림: 위는 살짝, 아래는 짙게 — 어떤 사진 위에서도 텍스트가 읽힌다. */}
+          <span
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(180deg, rgba(14,18,23,0.18) 0%, rgba(14,18,23,0.02) 32%, rgba(14,18,23,0.30) 62%, rgba(14,18,23,0.92) 100%)",
+            }}
+          />
+        </>
+      ) : (
+        <span
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingBottom: "34%",
+            background: `radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, ${tint} 16%, transparent), transparent)`,
+          }}
         >
-          {icon}
-        </svg>
-      </span>
+          <svg
+            width="96"
+            height="96"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={tint}
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ opacity: 0.92 }}
+          >
+            {icon}
+          </svg>
+        </span>
+      )}
 
-      {/* 하단 텍스트 블록(올영 패턴: 중앙 정렬, 타이틀이 주인공). */}
+      {/* 하단 텍스트 블록(올영 패턴: 중앙 정렬, 타이틀이 주인공). 사진 위 가독성: 흰 계열 고정. */}
       <span style={{ position: "relative", display: "block" }}>
         <span
           style={{
@@ -136,6 +161,7 @@ function MenuCard({
             fontWeight: 700,
             letterSpacing: "0.14em",
             color: tint,
+            textShadow: image ? "0 1px 8px rgba(0,0,0,0.45)" : undefined,
           }}
         >
           {kicker}
@@ -148,6 +174,8 @@ function MenuCard({
             lineHeight: 1.3,
             letterSpacing: "-0.02em",
             marginTop: 8,
+            color: "#F2F4F7",
+            textShadow: image ? "0 1px 10px rgba(0,0,0,0.5)" : undefined,
           }}
         >
           {title}
@@ -159,7 +187,8 @@ function MenuCard({
               fontSize: 12.5,
               marginTop: 7,
               lineHeight: 1.55,
-              color: "var(--nl-text-muted)",
+              color: image ? "rgba(242,244,247,0.78)" : "var(--nl-text-muted)",
+              textShadow: image ? "0 1px 8px rgba(0,0,0,0.45)" : undefined,
             }}
           >
             {sub}
@@ -340,12 +369,8 @@ export default function Home() {
           kicker="START"
           title="사진으로 분석 시작"
           sub="약 1분 · 눈썹·피부 중 골라서"
-          icon={
-            <>
-              <path d="M4 8h3.2L9 5.5h6L16.8 8H20a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
-              <circle cx="12" cy="13.5" r="3.6" />
-            </>
-          }
+          image="/home/card-start.jpg"
+          eager
           onClick={() => nav("/start")}
         />
 
@@ -356,14 +381,14 @@ export default function Home() {
             title={questTitle(quest.axis)}
             sub="이어서 하면 비포/애프터가 쌓여"
             tint="var(--nl-band-amber)"
-            icon={questIcon}
+            image="/home/card-quest.jpg"
             onClick={() => nav("/quest")}
           />
         ) : (
           <MenuCard
             kicker="오늘의 퀘스트"
             tint="var(--nl-band-amber)"
-            icon={questIcon}
+            image="/home/card-quest.jpg"
             title={
               questData?.next_locked ? "다음 퀘스트 준비중" : "오늘의 관리 이어가기"
             }
@@ -401,7 +426,7 @@ export default function Home() {
           title="30초 피부타입 테스트"
           sub="사진 없이 3문항 · 내 타입에 맞는 추천까지"
           tint="var(--nl-ok)"
-          icon={<path d="M12 3.5s5.8 6.6 5.8 10.6a5.8 5.8 0 11-11.6 0C6.2 10.1 12 3.5 12 3.5z" />}
+          image="/home/card-skin.jpg"
           onClick={() => nav("/skin-type")}
         />
 
@@ -411,12 +436,7 @@ export default function Home() {
           title="오늘의 루틴 출첵"
           sub="하루 한 번, 가볍게 XP 적립"
           tint="var(--nl-text-secondary)"
-          icon={
-            <>
-              <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-              <path d="M8 3v4M16 3v4M3.5 10h17M8.8 14.6l2.3 2.3 4.4-4.4" />
-            </>
-          }
+          image="/home/card-routine.jpg"
           onClick={() => nav("/routine")}
         />
       </div>
