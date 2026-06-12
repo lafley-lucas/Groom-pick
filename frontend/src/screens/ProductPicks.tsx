@@ -4,6 +4,7 @@
 import { useState, type CSSProperties } from "react";
 import { postProductAction, type ProductCard } from "../api";
 import { LinkButton } from "../ui";
+import EduNote from "./EduNote";
 
 const card: CSSProperties = {
   display: "block",
@@ -16,7 +17,9 @@ const card: CSSProperties = {
   background: "var(--nl-surface)",
 };
 
-function PickRow({ p, axis, scanId }: { p: ProductCard; axis: string; scanId?: string }) {
+// compact: /picks 장바구니 뷰(CP-COPY-5) — 제품명+가격+판매처+구매링크만, 사용법(edu_note)은 숨긴다.
+//          결과화면 인라인에선 compact=false → edu_note 첫 문장 + '사용법 ▾' 토글(CP-COPY-1).
+function PickRow({ p, axis, scanId, compact }: { p: ProductCard; axis: string; scanId?: string; compact?: boolean }) {
   function onLinkOut() {
     // 새 탭으로 열려도 현재 페이지는 남아 POST가 완료된다. 실패 무시(A5: 본문 로깅 0).
     postProductAction({ productId: p.id, action: "link_clicked", axis, scanId }).catch(() => {});
@@ -32,9 +35,7 @@ function PickRow({ p, axis, scanId }: { p: ProductCard; axis: string; scanId?: s
         )}
       </div>
       {p.vendor && <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>}
-      {p.edu_note && (
-        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 3 }}>{p.edu_note}</div>
-      )}
+      {!compact && <EduNote note={p.edu_note} />}
       <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 4 }}>구매하러 가기 ↗</div>
     </a>
   );
@@ -46,6 +47,7 @@ export default function ProductPicks({
   products,
   scanId,
   collapsible = false,
+  compact = false,
 }: {
   title?: string;
   axis: string;
@@ -53,6 +55,8 @@ export default function ProductPicks({
   scanId?: string;
   // true면 대표 1개만 보이고 나머지는 '다른 추천템 보기' 토글 안으로(결과화면 선택의 역설 대응).
   collapsible?: boolean;
+  // true면 장바구니 뷰(사용법 숨김) — /picks 전용(CP-COPY-5).
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   if (!products.length) return null;
@@ -62,9 +66,9 @@ export default function ProductPicks({
     <section style={{ marginTop: 16 }}>
       {title && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-text-primary)" }}>{title}</div>}
       {visible.map((p) => (
-        <PickRow key={p.id} p={p} axis={axis} scanId={scanId} />
+        <PickRow key={p.id} p={p} axis={axis} scanId={scanId} compact={compact} />
       ))}
-      {open && hidden.map((p) => <PickRow key={p.id} p={p} axis={axis} scanId={scanId} />)}
+      {open && hidden.map((p) => <PickRow key={p.id} p={p} axis={axis} scanId={scanId} compact={compact} />)}
       {hidden.length > 0 && (
         <LinkButton onClick={() => setOpen((v) => !v)}>
           {open ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}

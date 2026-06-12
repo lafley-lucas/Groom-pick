@@ -18,8 +18,8 @@ export default function ResultLowConf({
   return (
     <Screen>
       <Kicker>GROOM·PICK</Kicker>
-      {/* candor badge */}
-      <Notice tone="warn">🏷 {copy.resultLowConf.badge}</Notice>
+      {/* candor badge (CP-COPY-4): 깨지던 🏷 글리프 제거, 라벨은 '정확도 안내'. */}
+      <Notice tone="warn">{copy.resultLowConf.badge}</Notice>
       <Head>{copy.resultLowConf.head}</Head>
       <Body>{copy.resultLowConf.sub}</Body>
       <Notice>{copy.resultLowConf.retakeHook}</Notice>

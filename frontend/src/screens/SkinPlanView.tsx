@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { ProductCard, SkinPlan, SkinStep } from "../api";
 import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
 import AxisSection from "./AxisSection";
+import EduNote from "./EduNote";
 import { LinkButton } from "../ui";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
@@ -57,9 +58,7 @@ function ProductMini({ p }: { p: ProductCard }) {
       {p.vendor && (
         <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>
       )}
-      {p.edu_note && (
-        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 3 }}>{p.edu_note}</div>
-      )}
+      <EduNote note={p.edu_note} />
       <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 3 }}>구매하러 가기 ↗</div>
     </a>
   );

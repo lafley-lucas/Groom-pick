@@ -70,11 +70,15 @@ export default function RecommendSummary() {
       <Head>오늘의 추천템</Head>
       <Body>위에서 본 추천을 한 번에 모았어. 필요한 것만 골라 담아도 돼.</Body>
 
+      {/* #5: 신뢰 신호를 첫 화면 상단으로(A5.4) — 광고 반감 페인을 리스트 보기 전에 먼저 때린다. */}
+      <Notice>광고가 아니야. 검증된 템만 모아 보여주는 거야.</Notice>
+
+      {/* CP-COPY-5: 장바구니 뷰 — 제품명+가격+판매처+구매링크만(사용법은 결과화면 카드/가이드에서). */}
       {skin.length > 0 && (
-        <ProductPicks title="피부 루틴 추천" axis="skin" products={skin} scanId={scan.scan_id} />
+        <ProductPicks title="피부 루틴 추천" axis="skin" products={skin} scanId={scan.scan_id} compact />
       )}
       {eyebrow.length > 0 && (
-        <ProductPicks title="눈썹 추천템" axis="eyebrow" products={eyebrow} scanId={scan.scan_id} />
+        <ProductPicks title="눈썹 추천템" axis="eyebrow" products={eyebrow} scanId={scan.scan_id} compact />
       )}
 
       {!hasAny && <Notice>아직 모인 추천이 없어. 결과 화면에서 단계를 펼쳐보면 제품이 나와.</Notice>}
@@ -105,9 +109,6 @@ export default function RecommendSummary() {
           )}
         </>
       )}
-
-      {/* #5: 광고/유료노출 아님 — 검증된 템만. #7: 외부 링크아웃(임베드 없음). */}
-      <Notice>광고가 아니야. 검증된 템만 모아 보여주는 거야.</Notice>
     </Screen>
   );
 }

@@ -31,6 +31,7 @@ import {
 } from "../api";
 import LockedAxisCard from "./LockedAxisCard";
 import FaceMarkerOverlay from "./FaceMarkerOverlay";
+import EduNote from "./EduNote";
 import XpToast from "./XpToast";
 
 // F4.4: the locked (not-yet-validated) axes the engine does not have yet. The backend does NOT
@@ -129,11 +130,7 @@ function ProductCardView({ product, axis }: { product: ProductCard; axis: string
           {copy.quest.starterBadge}
         </span>
       )}
-      {product.edu_note && (
-        <p style={{ fontSize: 14, color: "var(--nl-text-secondary)", marginTop: 6 }}>
-          {product.edu_note}
-        </p>
-      )}
+      <EduNote note={product.edu_note} fontSize={14} color="var(--nl-text-secondary)" />
       {/* Link-out only (#7: an external link, never an embedded/iframed player). */}
       {product.source_url && (
         <a

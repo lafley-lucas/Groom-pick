@@ -2,6 +2,7 @@
 // 헤더: [축 이름] + [밴드칩(관리 필요/관리 됨)] · 그 아래 관찰 문장 · 그 아래 추천(children).
 // 절대점수 비노출(M5) — 밴드 라벨만. 빨강/비난 금지(#4): "관리 필요"는 경고가 아니라 다음 단계 안내.
 import type { ReactNode } from "react";
+import { splitFirstSentence } from "../text";
 
 export function BandChip({ band }: { band: string }) {
   const isOk = band === "관리 됨";
@@ -37,15 +38,18 @@ export default function AxisSection({
   observations?: string;
   children?: ReactNode;
 }) {
+  // A2/CP-COPY-3: 엔진 관찰문이 장문·합니다체로 튀어 화면을 채운다 → 화면엔 첫 문장만(말투 통일은 엔진
+  // 프롬프트에서, 길이는 여기서). 종결부호가 없으면 원문 그대로(splitFirstSentence가 graceful 처리).
+  const obs = splitFirstSentence(observations).first;
   return (
     <section style={{ marginTop: 22 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--nl-text-primary)" }}>{title}</h2>
         <BandChip band={band} />
       </div>
-      {observations && (
+      {obs && (
         <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--nl-text-secondary)", margin: "8px 0 0" }}>
-          {observations}
+          {obs}
         </p>
       )}
       {children}

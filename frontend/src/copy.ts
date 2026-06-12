@@ -262,7 +262,8 @@ export const copy = {
 
   // S-LowConf (§9.1 row 2). Candor badge + retake hook + "proceed anyway".
   resultLowConf: {
-    badge: "솔직 배지",
+    // CP-COPY-4: '솔직 배지'는 개발 용어 → 유저 카피 '정확도 안내'. 깨지던 🏷 글리프는 제거(아래 화면).
+    badge: "정확도 안내",
     head: "조금 더 정확히 볼 수 있어요",
     sub: "조명이나 가림 때문에 정확도가 낮을 수 있어요. 같은 결과로 진행해도 괜찮아요.",
     retakeHook: "재촬영하면 더 정확하게 볼 수 있어요.",
