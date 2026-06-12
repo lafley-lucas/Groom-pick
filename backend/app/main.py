@@ -694,6 +694,7 @@ def _product_card(product: Product) -> dict:
         "vendor": product.vendor,  # 판매처 표시용
         "edu_note": product.edu_note,
         "is_starter": product.is_starter,
+        "image_url": product.image_url,  # 미리보기 썸네일(없으면 None → 프론트가 텍스트만 그림)
     }
 
 

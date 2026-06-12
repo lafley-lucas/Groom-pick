@@ -49,6 +49,9 @@ class Product(PkMixin, TimestampMixin, Base):
     is_starter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     edu_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # 30s why/how
     score100: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # 큐레이션 점수
+    # 제품 미리보기 썸네일(작업 5). 자가호스팅 경로(/products/*.jpg) 또는 외부 URL. 없으면 NULL →
+    # 프론트 카드가 썸네일 없이 텍스트 레이아웃으로 그린다(graceful). 광고/유료노출과 무관(#5).
+    image_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # NOTE: intentionally no ad_weight / sponsored / paid_rank column (#5).
 

@@ -168,6 +168,9 @@ def load_category_sheets(session: Session, xlsx_path: Path | str = DEFAULT_XLSX)
         c_vendor = _find_col(header, "판매처")
         c_edu = _find_col(header, "edu_note")
         c_link = _find_col(header, "링크", "url", "URL")  # 실제 구매 URL(있으면 검색링크보다 우선)
+        # 작업 5: 제품 미리보기 썸네일 URL(있으면). 엑셀에 'image_url'(또는 '이미지'/'사진') 컬럼을
+        # 추가하면 자동 적재된다. 없으면 None → 프론트가 썸네일 없이 텍스트만 그린다(graceful).
+        c_image = _find_col(header, "image_url", "이미지", "image", "사진")
 
         def cell(row: list, j: int | None):
             return row[j] if (j is not None and j < len(row)) else None
@@ -206,6 +209,11 @@ def load_category_sheets(session: Session, xlsx_path: Path | str = DEFAULT_XLSX)
                 score100=_score100(cell(row, c_score)),
                 edu_note=(str(edu_raw).strip() if edu_raw else None),
                 source_url=source_url,
+                image_url=(
+                    str(img_raw).strip()
+                    if (img_raw := cell(row, c_image)) not in (None, "")
+                    else None
+                ),
             )
             existing = session.get(Product, pid)
             if existing is None:
