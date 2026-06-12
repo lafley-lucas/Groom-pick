@@ -73,7 +73,7 @@ export default function IntakeChoice() {
             : "분석하면 너 얼굴에 맞는 제품만 딱 골라줄게. 먼저 한 장 찍어보자."}
         </Body>
         <PrimaryButton onClick={() => goSelfie(null, intakeId)}>
-          📸 내 얼굴엔 뭐가 맞을까? 사진으로 확인
+          내 얼굴엔 뭐가 맞을까? 사진으로 확인
         </PrimaryButton>
         <LinkButton onClick={() => setPanel(null)}>다른 선택지 보기</LinkButton>
       </Screen>

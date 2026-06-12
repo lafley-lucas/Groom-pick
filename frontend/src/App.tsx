@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import InAppBrowserBanner from "./screens/InAppBrowserBanner";
+import Intro from "./screens/Intro";
 import { TabShell } from "./screens/TabShell";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
@@ -22,6 +23,8 @@ import ShareCard from "./screens/ShareCard";
 export default function App() {
   return (
     <>
+      {/* 디자인 리프레시: 첫 방문 인트로 / 세션 첫 진입 스플래시(어느 라우트로 들어와도). */}
+      <Intro />
       {/* TASK 1: 카톡 등 인앱 브라우저에서만 뜨는 외부-브라우저 유도 배너(모든 라우트 공통). */}
       <InAppBrowserBanner />
       <Routes>

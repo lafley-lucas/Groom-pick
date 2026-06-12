@@ -188,11 +188,10 @@ export default function Capture() {
       <Head>{copy.capture.head}</Head>
       <Body>{copy.capture.reassure}</Body>
 
-      <Notice>{copy.capture.guide}</Notice>
-      {/* 눈썹 정확도 팁: 앞머리 올리고 이마/눈썹 노출. */}
+      {/* 눈썹 정확도 팁: 앞머리 올리고 이마/눈썹 노출. 카메라 모드에선 이 팁 바로 아래에서 라이브
+          카메라가 켜진다(아래 mode === "camera" 분기). #10 face-only 하드라인은 라이브 카메라
+          화면(CameraCapture)에 그대로 노출되므로 선택 화면에서는 생략한다. */}
       <Notice>{copy.capture.foreheadTip}</Notice>
-      {/* #10 hard line: face only, never below the neck. */}
-      <Notice tone="warn">{copy.capture.faceOnly}</Notice>
 
       {/* Hidden file input shared by the album choice and the camera fallback.
           NOTE: capture 속성을 두지 않는다 — capture="user"가 있으면 모바일이 '앨범에서 고르기'에서

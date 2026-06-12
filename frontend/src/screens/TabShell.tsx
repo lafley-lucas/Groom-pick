@@ -35,8 +35,8 @@ export function TabShell({ children }: { children: ReactNode }) {
     <div
       style={{
         minHeight: "100vh",
-        background: "var(--nl-bg)",
-        paddingBottom: "var(--nl-tabbar-h)",
+        // iOS 홈 인디케이터 영역까지 콘텐츠가 탭바에 안 가리게(safe-area 포함).
+        paddingBottom: "calc(var(--nl-tabbar-h) + env(safe-area-inset-bottom, 0px))",
       }}
     >
       {children}
@@ -49,8 +49,12 @@ export function TabShell({ children }: { children: ReactNode }) {
           transform: "translateX(-50%)",
           width: "100%",
           maxWidth: "var(--nl-app-max)",
-          height: "var(--nl-tabbar-h)",
-          background: "var(--nl-surface)",
+          height: "calc(var(--nl-tabbar-h) + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          // 반투명 + blur — 콘텐츠가 탭바 밑으로 비치는 네이티브 앱 질감.
+          background: "rgba(22,28,36,0.88)",
+          backdropFilter: "blur(14px) saturate(1.4)",
+          WebkitBackdropFilter: "blur(14px) saturate(1.4)",
           borderTop: "1px solid var(--nl-border)",
           display: "flex",
           zIndex: 50,
@@ -62,9 +66,11 @@ export function TabShell({ children }: { children: ReactNode }) {
             <button
               key={t.path}
               type="button"
+              className="nl-press"
               aria-current={active ? "page" : undefined}
               onClick={() => nav(t.path)}
               style={{
+                position: "relative", // active 인디케이터 기준
                 flex: 1,
                 display: "flex",
                 flexDirection: "column",
@@ -80,6 +86,22 @@ export function TabShell({ children }: { children: ReactNode }) {
                 cursor: "pointer",
               }}
             >
+              {/* 활성 탭 상단의 골드 헤어라인 인디케이터 — 현재 위치를 한눈에. */}
+              {active && (
+                <span
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    width: 18,
+                    height: 2.5,
+                    borderRadius: 99,
+                    background: "var(--nl-accent)",
+                  }}
+                />
+              )}
               <svg
                 width="21"
                 height="21"
