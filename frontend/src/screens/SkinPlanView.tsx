@@ -5,6 +5,7 @@ import type { ProductCard, SkinPlan, SkinStep } from "../api";
 import { getSkinRoutine, postSkinRoutine, postProductAction } from "../api";
 import AxisSection from "./AxisSection";
 import EduNote from "./EduNote";
+import ProductThumb from "./ProductThumb";
 import { LinkButton } from "../ui";
 
 const STEP_META: Record<string, { name: string; sub: string }> = {
@@ -40,26 +41,31 @@ function ProductMini({ p }: { p: ProductCard }) {
       rel="noopener noreferrer"
       onClick={onLinkOut}
       style={{
-        display: "block",
+        display: "flex",
+        gap: 12,
         textDecoration: "none",
         color: "inherit",
         padding: "10px 0",
         borderTop: "1px solid var(--nl-border)",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 600 }}>{p.name}</span>
-        {p.price_band && (
-          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
-            {p.price_band}
-          </span>
+      {/* 썸네일(있을 때만) — 없으면 null 이라 기존 텍스트 레이아웃 그대로. */}
+      <ProductThumb src={p.image_url} size={48} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>{p.name}</span>
+          {p.price_band && (
+            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
+              {p.price_band}
+            </span>
+          )}
+        </div>
+        {p.vendor && (
+          <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>
         )}
+        <EduNote note={p.edu_note} />
+        <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 3 }}>구매하러 가기 ↗</div>
       </div>
-      {p.vendor && (
-        <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>
-      )}
-      <EduNote note={p.edu_note} />
-      <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 3 }}>구매하러 가기 ↗</div>
     </a>
   );
 }
@@ -159,9 +165,7 @@ export default function SkinPlanView({ plan }: { plan: SkinPlan }) {
 
   return (
     <AxisSection title="피부" band={plan.band} observations={plan.observations}>
-      <p style={{ fontSize: 13, color: "var(--nl-text-muted)", margin: "10px 0 14px" }}>
-        위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.
-      </p>
+      {/* 글자 다이어트: '위에서부터 하나씩. 다 안 해도 돼, 1번부터 천천히.' 안내 제거. */}
 
       {/* 루틴 머지 토글 (§5.4) — 접힘 기본, skip 가능 */}
       <div style={{ ...card, marginTop: 0, padding: 14 }}>

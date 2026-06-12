@@ -5,6 +5,7 @@ import { useState, type CSSProperties } from "react";
 import { postProductAction, type ProductCard } from "../api";
 import { LinkButton } from "../ui";
 import EduNote from "./EduNote";
+import ProductThumb from "./ProductThumb";
 
 const card: CSSProperties = {
   display: "block",
@@ -26,17 +27,23 @@ function PickRow({ p, axis, scanId, compact }: { p: ProductCard; axis: string; s
   }
   return (
     <a href={p.source_url ?? "#"} target="_blank" rel="noopener noreferrer" onClick={onLinkOut} style={card}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
-        {p.price_band && (
-          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
-            {p.price_band}
-          </span>
-        )}
+      {/* 썸네일(있을 때만) + 텍스트 컬럼. 이미지 없으면 ProductThumb=null → 기존 레이아웃 유지. */}
+      <div style={{ display: "flex", gap: 12 }}>
+        <ProductThumb src={p.image_url} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
+            {p.price_band && (
+              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}>
+                {p.price_band}
+              </span>
+            )}
+          </div>
+          {p.vendor && <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>}
+          {!compact && <EduNote note={p.edu_note} />}
+          <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 4 }}>구매하러 가기 ↗</div>
+        </div>
       </div>
-      {p.vendor && <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>}
-      {!compact && <EduNote note={p.edu_note} />}
-      <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 4 }}>구매하러 가기 ↗</div>
     </a>
   );
 }

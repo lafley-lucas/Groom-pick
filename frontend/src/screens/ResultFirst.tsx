@@ -18,7 +18,7 @@ export default function ResultFirst({ scan }: { scan: ScanResponse }) {
     <Screen>
       <Kicker>{copy.resultFirst.kicker}</Kicker>
       <Head>{copy.resultFirst.head}</Head>
-      <Body>{copy.resultFirst.sub}</Body>
+      {/* 글자 다이어트: 헤드 밑 sub('지금은 시작점…점수가 아니라 다음 한 걸음이 주인공') 제거. */}
 
       {isStartBand && <Notice>{copy.resultFirst.startReframe}</Notice>}
       {scan.overall_note && <Body>{scan.overall_note}</Body>}

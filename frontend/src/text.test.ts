@@ -24,4 +24,12 @@ describe("splitFirstSentence (A0.1 카피 다이어트)", () => {
     expect(splitFirstSentence(null)).toEqual({ first: "", rest: "" });
     expect(splitFirstSentence("   ")).toEqual({ first: "", rest: "" });
   });
+
+  it("소수점(숫자.숫자)은 문장 경계가 아니다 — 클렌징 한줄소개가 짤리지 않는다", () => {
+    const { first, rest } = splitFirstSentence(
+      "약산성(pH 6.5)이라 세안 후 당기지 않고 장벽을 지켜줘요. 히알루론산·판테놀로 수분도 챙김.",
+    );
+    expect(first).toBe("약산성(pH 6.5)이라 세안 후 당기지 않고 장벽을 지켜줘요.");
+    expect(rest).toBe("히알루론산·판테놀로 수분도 챙김.");
+  });
 });

@@ -32,6 +32,7 @@ import {
 import LockedAxisCard from "./LockedAxisCard";
 import FaceMarkerOverlay from "./FaceMarkerOverlay";
 import EduNote from "./EduNote";
+import ProductThumb from "./ProductThumb";
 import XpToast from "./XpToast";
 
 // F4.4: the locked (not-yet-validated) axes the engine does not have yet. The backend does NOT
@@ -109,40 +110,46 @@ function ProductCardView({ product, axis }: { product: ProductCard; axis: string
         borderRadius: "var(--nl-card-radius)",
         padding: "var(--nl-card-pad)",
         marginTop: 12,
+        display: "flex",
+        gap: 12,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontWeight: 600 }}>{product.name}</span>
-        {/* v2.1: 표시 가격(₩900). 없으면 생략. */}
-        {product.price_band && (
-          <span
-            style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}
-          >
-            {product.price_band}
+      {/* 썸네일(있을 때만) — 없으면 null 이라 기존 텍스트 레이아웃 그대로. */}
+      <ProductThumb src={product.image_url} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontWeight: 600 }}>{product.name}</span>
+          {/* v2.1: 표시 가격(₩900). 없으면 생략. */}
+          {product.price_band && (
+            <span
+              style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-accent)", whiteSpace: "nowrap" }}
+            >
+              {product.price_band}
+            </span>
+          )}
+        </div>
+        {product.vendor && (
+          <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 2 }}>{product.vendor}</div>
+        )}
+        {product.is_starter && (
+          <span style={{ fontSize: 12, color: "var(--nl-accent)", fontWeight: 600 }}>
+            {copy.quest.starterBadge}
           </span>
         )}
+        <EduNote note={product.edu_note} fontSize={14} color="var(--nl-text-secondary)" />
+        {/* Link-out only (#7: an external link, never an embedded/iframed player). */}
+        {product.source_url && (
+          <a
+            href={product.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onLinkOut}
+            style={{ fontSize: 14, color: "var(--nl-accent)" }}
+          >
+            {copy.quest.sourceLink}
+          </a>
+        )}
       </div>
-      {product.vendor && (
-        <div style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 2 }}>{product.vendor}</div>
-      )}
-      {product.is_starter && (
-        <span style={{ fontSize: 12, color: "var(--nl-accent)", fontWeight: 600 }}>
-          {copy.quest.starterBadge}
-        </span>
-      )}
-      <EduNote note={product.edu_note} fontSize={14} color="var(--nl-text-secondary)" />
-      {/* Link-out only (#7: an external link, never an embedded/iframed player). */}
-      {product.source_url && (
-        <a
-          href={product.source_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={onLinkOut}
-          style={{ fontSize: 14, color: "var(--nl-accent)" }}
-        >
-          {copy.quest.sourceLink}
-        </a>
-      )}
     </li>
   );
 }

@@ -287,6 +287,9 @@ export interface ProductCard {
   vendor?: string | null; // 판매처 표시용
   edu_note: string | null;
   is_starter: boolean;
+  // 제품 미리보기 썸네일(자가호스팅 /products/*.jpg 또는 외부 URL). 백엔드가 보내기 전/없는 제품은
+  // undefined → 카드가 썸네일 없이 기존 텍스트 레이아웃으로 그려진다(graceful).
+  image_url?: string | null;
 }
 
 export interface Quest {

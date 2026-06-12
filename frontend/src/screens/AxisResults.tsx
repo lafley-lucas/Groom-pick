@@ -9,8 +9,6 @@ import AxisSection from "./AxisSection";
 import ProductPicks from "./ProductPicks";
 import SkinPlanView from "./SkinPlanView";
 
-const questLine: CSSProperties = { fontSize: 13, marginTop: 10, color: "var(--nl-text-primary)" };
-
 // 완료(관리)한 축이면 제품 추천 대신 보여줄 안내. 비포/애프터 사진은 재촬영(S-Rescan-Valid)
 // 화면에서 따로 노출되므로, 여기선 '이미 관리 중'이라는 짧은 긍정 신호만 둔다(#4).
 const managedNote: CSSProperties = {
@@ -36,10 +34,7 @@ export default function AxisResults({ scan }: { scan: ScanResponse }) {
           band={copy.bandLabel[eyebrow.band_label_key]}
           observations={eyebrow.observations}
         >
-          <p style={questLine}>
-            <strong>{copy.resultCommon.questLabel}: </strong>
-            {eyebrow.quest}
-          </p>
+          {/* 글자 다이어트: '다음 한 걸음: {quest}' 줄 제거(다음 한 걸음은 가이드/퀘스트에서 본다). */}
           {eyebrowManaged ? (
             <p style={managedNote}>관리 완료 ✓ — 비포/애프터로 변화를 확인해요.</p>
           ) : (
@@ -74,10 +69,7 @@ export default function AxisResults({ scan }: { scan: ScanResponse }) {
             band={copy.bandLabel[skinAxis.band_label_key]}
             observations={skinAxis.observations}
           >
-            <p style={questLine}>
-              <strong>{copy.resultCommon.questLabel}: </strong>
-              {skinAxis.quest}
-            </p>
+            {/* 글자 다이어트: 눈썹과 동일하게 '다음 한 걸음' 줄 제거(피부 폴백 섹션). */}
           </AxisSection>
         )
       )}

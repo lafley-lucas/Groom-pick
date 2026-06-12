@@ -4,7 +4,7 @@
 // 절대점수 비노출(M5).
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate, type Location } from "react-router-dom";
-import { Screen, Head, Body, Notice, PrimaryButton, LinkButton } from "../ui";
+import { Screen, Head, Notice, PrimaryButton, LinkButton } from "../ui";
 import type { ProductCard, ScanResponse } from "../api";
 import ProductPicks from "./ProductPicks";
 
@@ -68,7 +68,7 @@ export default function RecommendSummary() {
   return (
     <Screen>
       <Head>오늘의 추천템</Head>
-      <Body>위에서 본 추천을 한 번에 모았어. 필요한 것만 골라 담아도 돼.</Body>
+      {/* 글자 다이어트: 헤드 밑 안내('위에서 본 추천을 한 번에 모았어…') 제거. */}
 
       {/* #5: 신뢰 신호를 첫 화면 상단으로(A5.4) — 광고 반감 페인을 리스트 보기 전에 먼저 때린다. */}
       <Notice>광고가 아니야. 검증된 템만 모아 보여주는 거야.</Notice>
