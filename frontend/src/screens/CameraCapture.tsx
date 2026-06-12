@@ -30,6 +30,10 @@ type Props = {
 };
 
 const CAPTURE_SIDE = 1024; // square output edge (matches the file guard's downscale ceiling)
+// iOS 인앱 webview(카톡 등)에선 getUserMedia가 권한 프롬프트 없이 영영 pending 하는 사례가 있어
+// 셔터가 "켜는 중"에 영구히 멈춘다(= 신고된 '화면 멈춤'). 일정 시간 내 스트림이 안 오면 막다른 길
+// 대신 파일 경로로 폴백한다(§9-A). 정상 권한 프롬프트 응답 시간은 충분히 포함하도록 넉넉히 잡는다.
+const GET_USER_MEDIA_TIMEOUT_MS = 10000;
 
 export default function CameraCapture({ onCapture, onError, onFallbackToFile }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -58,14 +62,34 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "user",
-            width: { ideal: CAPTURE_SIDE },
-            height: { ideal: CAPTURE_SIDE },
-          },
-          audio: false,
+        // 타임아웃과 race: getUserMedia가 hang 해도 일정 시간 뒤 'timeout'으로 reject 시켜 파일 폴백.
+        // 늦게 도착한 스트림이 카메라(LED)를 켠 채 새지 않도록, 타임아웃 후 도착분은 즉시 정리한다.
+        let timedOut = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const gum = navigator.mediaDevices
+          .getUserMedia({
+            video: {
+              facingMode: "user",
+              width: { ideal: CAPTURE_SIDE },
+              height: { ideal: CAPTURE_SIDE },
+            },
+            audio: false,
+          })
+          .then((s) => {
+            if (timedOut || cancelled) {
+              s.getTracks().forEach((t) => t.stop()); // 늦게 온 스트림 — 폐기.
+              throw new Error("timeout");
+            }
+            return s;
+          });
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            timedOut = true;
+            reject(new Error("timeout"));
+          }, GET_USER_MEDIA_TIMEOUT_MS);
         });
+        const stream = await Promise.race([gum, timeout]);
+        clearTimeout(timer);
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
