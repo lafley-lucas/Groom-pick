@@ -70,9 +70,9 @@ export default function Intro() {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    // 본문과 같은 다크 + 중앙 상단 골드 분위기광(인트로는 화면이 곧 무대라 조금 더 진하게).
+    // 본문과 같은 웜 크림 + 중앙 상단 피치 분위기광(인트로는 화면이 곧 무대라 조금 더 진하게).
     background:
-      "radial-gradient(480px 420px at 50% 30%, rgba(201,168,106,0.10), transparent), var(--nl-bg)",
+      "radial-gradient(480px 420px at 50% 30%, rgba(196,144,84,0.12), transparent), var(--nl-bg)",
     opacity: closing ? 0 : 1,
     transition: "opacity 0.3s var(--nl-ease)",
     pointerEvents: closing ? "none" : "auto",
@@ -111,12 +111,12 @@ export default function Intro() {
             width: 84,
             height: 84,
             borderRadius: 99,
-            border: "1.5px solid var(--nl-accent-soft)",
+            border: "1.5px solid var(--nl-border-strong)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             background:
-              "radial-gradient(circle at 50% 38%, rgba(201,168,106,0.14), transparent 70%)",
+              "radial-gradient(circle at 50% 38%, rgba(196,144,84,0.14), transparent 70%)",
             marginBottom: 28,
           }}
         >

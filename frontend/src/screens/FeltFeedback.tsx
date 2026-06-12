@@ -83,7 +83,7 @@ export default function FeltFeedback({ scanId }: { scanId: string }) {
         marginTop: 28,
         padding: "var(--nl-card-pad)",
         borderRadius: "var(--nl-card-radius)",
-        border: "1px solid var(--nl-border)",
+        boxShadow: "var(--nl-shadow-card)",
         background: "var(--nl-surface)",
       }}
     >

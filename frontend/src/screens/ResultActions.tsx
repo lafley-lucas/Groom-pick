@@ -13,7 +13,7 @@ const ghost: CSSProperties = {
   borderRadius: "var(--nl-card-radius)",
   background: "transparent",
   color: "var(--nl-text-primary)",
-  border: "1px solid var(--nl-border)",
+  border: "1px solid var(--nl-border-strong)",
   fontSize: 14,
   fontWeight: 600,
   cursor: "pointer",

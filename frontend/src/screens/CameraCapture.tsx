@@ -198,7 +198,7 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
           borderRadius: "var(--nl-card-radius)",
           border: "none",
           background: ready ? "var(--nl-accent)" : "var(--nl-border-strong)",
-          color: "#fff",
+          color: ready ? "var(--nl-accent-ink)" : "var(--nl-text-muted)",
           fontSize: 16,
           fontWeight: 600,
           cursor: ready ? "pointer" : "default",

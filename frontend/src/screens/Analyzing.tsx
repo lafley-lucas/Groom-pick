@@ -44,7 +44,7 @@ export default function Analyzing({ slow }: { slow?: boolean }) {
           width: 48,
           height: 48,
           borderRadius: "50%",
-          background: "var(--nl-accent-soft)",
+          background: "var(--nl-accent)",
           animation: "nl-pulse 1.6s ease-in-out infinite",
         }}
       />

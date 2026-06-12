@@ -19,8 +19,8 @@ export function AxisList({ axes }: { axes: AxisView[] }) {
             marginTop: 14,
             padding: "var(--nl-card-pad)",
             borderRadius: "var(--nl-card-radius)",
-            border: "1px solid var(--nl-border)",
             background: "var(--nl-surface)",
+            boxShadow: "var(--nl-shadow-card)",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>

@@ -95,11 +95,11 @@ export function ChoiceCard({
     marginTop: 14,
     padding: "var(--nl-card-pad)",
     borderRadius: "var(--nl-card-radius)",
-    border: emphasis ? "none" : "1px solid var(--nl-border)",
+    border: "none", // 라이트 리프레시 — 구분선 대신 섀도 위계
     background: emphasis ? "var(--nl-accent)" : "var(--nl-surface)",
     color: emphasis ? "var(--nl-accent-ink)" : "var(--nl-text-primary)",
-    // 주(emphasis) 카드에만 골드 글로우 — 화면당 한 곳, 시선의 정점을 만든다.
-    boxShadow: emphasis ? "var(--nl-shadow-cta)" : undefined,
+    // 주(emphasis) 카드에만 브론즈 글로우 — 화면당 한 곳, 시선의 정점을 만든다.
+    boxShadow: emphasis ? "var(--nl-shadow-cta)" : "var(--nl-shadow-card)",
     cursor: disabled ? "default" : "pointer",
     opacity: disabled ? 0.5 : 1,
     font: "inherit",
@@ -113,7 +113,7 @@ export function ChoiceCard({
             display: "block",
             fontSize: 13,
             marginTop: 4,
-            color: emphasis ? "rgba(26,18,6,0.72)" : "var(--nl-text-muted)",
+            color: emphasis ? "rgba(255,249,239,0.82)" : "var(--nl-text-muted)",
           }}
         >
           {sub}
@@ -188,8 +188,7 @@ export function Notice({ children, tone = "muted" }: { children: ReactNode; tone
         marginTop: 16,
         padding: "12px 14px",
         borderRadius: 12,
-        background: tone === "warn" ? "var(--nl-accent-soft)" : "var(--nl-surface)",
-        border: "1px solid var(--nl-border)",
+        background: tone === "warn" ? "var(--nl-accent-soft)" : "var(--nl-surface-2)",
         fontSize: 13,
         color: "var(--nl-text-secondary)",
       }}

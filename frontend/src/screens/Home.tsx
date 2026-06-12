@@ -27,9 +27,8 @@ function LevelBadge({ level, xp }: { level: number; xp: number }) {
         fontSize: 11,
         fontWeight: 600,
         color: "var(--nl-accent)",
-        background: "rgba(201,168,106,0.10)",
-        border: "1px solid var(--nl-accent-soft)",
-        padding: "4px 9px",
+        background: "var(--nl-accent-soft)",
+        padding: "5px 10px",
         borderRadius: 99,
       }}
     >
@@ -49,13 +48,16 @@ const MENU_COUNT = 4;
 
 // 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
 // 사진(셀프호스팅 /home/*.jpg, Unsplash 라이선스: 상업 사용 무료·출처표기 불요)이 카드를 가득
-// 채우고, 하단 스크림(다크 그라데이션) 위에 텍스트(키커/타이틀/서브)를 올려 가독성을 지킨다.
-// hero(분석 시작)만 골드 보더+글로우로 차등. 사진이 없으면 아이콘 글로우 폴백.
+// 채우고, 하단 스크림 위에 텍스트(키커/타이틀/서브)를 올려 가독성을 지킨다.
+// tone="light"(웜 화보 사진)는 크림 그라데이션 + 에스프레소 텍스트, tone="dark"(어두운 사진)는
+// 웜 다크 스크림 + 크림 텍스트. 보더 없이 소프트 섀도로 띄운다(라이트 리프레시 — 구분선 제거).
+// hero(분석 시작)만 브론즈 글로우로 차등. 사진이 없으면 아이콘 글로우 폴백.
 function MenuCard({
   kicker,
   title,
   sub,
   hero = false,
+  tone = "light",
   tint = "var(--nl-accent)",
   icon,
   image,
@@ -66,12 +68,28 @@ function MenuCard({
   title: string;
   sub?: string;
   hero?: boolean;
+  tone?: "light" | "dark"; // 사진 밝기에 맞춘 스크림/텍스트 처리
   tint?: string; // 카드별 무드 색(키커+폴백 글로우) — 팔레트 토큰만 사용
   icon?: ReactNode; // 사진 없을 때의 폴백(24x24 viewBox stroke 패스, 대형 렌더)
   image?: string; // 풀블리드 배경 사진 경로(public/) — 2:3 크롭 권장
   eager?: boolean; // 첫 카드만 즉시 로드(나머지는 lazy)
   onClick: () => void;
 }) {
+  const light = tone === "light";
+  // 밝은 사진: 아래로 갈수록 짙어지는 크림 베일(화보 위 잡지 캡션 느낌).
+  // 어두운 사진: 웜 에스프레소 스크림(이전 네이비 스크림의 온도만 교정).
+  const scrim = light
+    ? "linear-gradient(180deg, rgba(253,248,240,0) 40%, rgba(253,248,240,0.42) 64%, rgba(253,248,240,0.94) 100%)"
+    : "linear-gradient(180deg, rgba(32,22,12,0.14) 0%, rgba(32,22,12,0.02) 32%, rgba(32,22,12,0.28) 62%, rgba(32,22,12,0.88) 100%)";
+  const titleColor = light ? "var(--nl-text-primary)" : "#FBF6ED";
+  const subColor = light ? "rgba(62,48,30,0.78)" : "rgba(251,246,237,0.80)";
+  // 어두운 사진 위 키커는 tint 대신 밝은 골드 워시 — 스크림 위에서도 또렷하게.
+  const kickerColor = light ? tint : "var(--nl-accent-soft)";
+  const textGlow = image
+    ? light
+      ? "0 1px 12px rgba(253,248,240,0.9)" // 크림 헤일로 — 사진 디테일 위에서 글자를 살짝 분리
+      : "0 1px 10px rgba(20,13,6,0.5)"
+    : undefined;
   return (
     <button
       type="button"
@@ -88,10 +106,11 @@ function MenuCard({
         overflow: "hidden",
         padding: "22px 18px",
         borderRadius: "var(--nl-radius-lg)",
-        border: hero ? "1px solid var(--nl-accent)" : "1px solid var(--nl-border)",
+        border: "none",
         background: "var(--nl-surface)",
         color: "var(--nl-text-primary)",
-        boxShadow: hero ? "var(--nl-shadow-cta)" : undefined, // 골드 글로우는 히어로 한 장만
+        // 보더 대신 그림자 위계 — 브론즈 글로우는 히어로 한 장만, 나머지는 소프트 카드 섀도.
+        boxShadow: hero ? "var(--nl-shadow-cta)" : "var(--nl-shadow-card)",
         cursor: "pointer",
         fontFamily: "inherit",
       }}
@@ -112,14 +131,13 @@ function MenuCard({
               objectFit: "cover",
             }}
           />
-          {/* 스크림: 위는 살짝, 아래는 짙게 — 어떤 사진 위에서도 텍스트가 읽힌다. */}
+          {/* 스크림: 텍스트 가독성 베일 — 사진 톤(tone)에 맞춰 크림/에스프레소. */}
           <span
             aria-hidden
             style={{
               position: "absolute",
               inset: 0,
-              background:
-                "linear-gradient(180deg, rgba(14,18,23,0.18) 0%, rgba(14,18,23,0.02) 32%, rgba(14,18,23,0.30) 62%, rgba(14,18,23,0.92) 100%)",
+              background: scrim,
             }}
           />
         </>
@@ -152,7 +170,7 @@ function MenuCard({
         </span>
       )}
 
-      {/* 하단 텍스트 블록(올영 패턴: 중앙 정렬, 타이틀이 주인공). 사진 위 가독성: 흰 계열 고정. */}
+      {/* 하단 텍스트 블록(올영 패턴: 중앙 정렬, 타이틀이 주인공). 색은 tone이 결정. */}
       <span style={{ position: "relative", display: "block" }}>
         <span
           style={{
@@ -160,8 +178,8 @@ function MenuCard({
             fontSize: 11,
             fontWeight: 700,
             letterSpacing: "0.14em",
-            color: tint,
-            textShadow: image ? "0 1px 8px rgba(0,0,0,0.45)" : undefined,
+            color: kickerColor,
+            textShadow: textGlow,
           }}
         >
           {kicker}
@@ -174,8 +192,8 @@ function MenuCard({
             lineHeight: 1.3,
             letterSpacing: "-0.02em",
             marginTop: 8,
-            color: "#F2F4F7",
-            textShadow: image ? "0 1px 10px rgba(0,0,0,0.5)" : undefined,
+            color: titleColor,
+            textShadow: textGlow,
           }}
         >
           {title}
@@ -187,8 +205,8 @@ function MenuCard({
               fontSize: 12.5,
               marginTop: 7,
               lineHeight: 1.55,
-              color: image ? "rgba(242,244,247,0.78)" : "var(--nl-text-muted)",
-              textShadow: image ? "0 1px 8px rgba(0,0,0,0.45)" : undefined,
+              color: image ? subColor : "var(--nl-text-muted)",
+              textShadow: textGlow,
             }}
           >
             {sub}
@@ -204,7 +222,7 @@ const card: CSSProperties = {
   padding: "var(--nl-card-pad)",
   borderRadius: "var(--nl-card-radius)",
   background: "var(--nl-surface)",
-  border: "1px solid var(--nl-border)",
+  boxShadow: "var(--nl-shadow-card)", // 라이트 리프레시 — 보더 대신 소프트 섀도
 };
 
 export default function Home() {
@@ -430,11 +448,12 @@ export default function Home() {
           onClick={() => nav("/skin-type")}
         />
 
-        {/* ④ 루틴 출첵 — 매일 작은 인증(§6.2). */}
+        {/* ④ 루틴 출첵 — 매일 작은 인증(§6.2). 사진이 어두운 웜톤(사우나) → tone="dark". */}
         <MenuCard
           kicker="데일리"
           title="오늘의 루틴 출첵"
           sub="하루 한 번, 가볍게 XP 적립"
+          tone="dark"
           tint="var(--nl-text-secondary)"
           image="/home/card-routine.jpg"
           onClick={() => nav("/routine")}

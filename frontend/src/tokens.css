@@ -1,39 +1,42 @@
-/* groom·pick design tokens (다크 네이비 · refined minimalism).
+/* groom·pick design tokens (웜 크림 · warm editorial minimalism).
    정본: docs/groompick_style.html. 컴포넌트는 반드시 이 변수를 참조 — 하드코딩 색 금지(핸드오프 §10).
-   Phase 2: --nl-* 이름은 유지하고 값만 다크 팔레트로 리맵 → 기존 컴포넌트가 자동으로 다크 전환됨. */
+   Phase 3 (라이트 리프레시): --nl-* 이름은 유지하고 값만 웜 베이지/크림 팔레트로 리맵 →
+   기존 컴포넌트가 자동으로 라이트 전환됨. 구분선(보더) 대신 소프트 섀도로 위계를 만든다 —
+   카드류는 border 제거 + var(--nl-shadow-card) 사용(레퍼런스: 베이지 위 크림 화보 톤). */
 :root {
-  /* Surfaces (다크 네이비) */
-  --nl-bg: #0E1217;
-  --nl-surface: #161C24;
-  --nl-surface-2: #1E2630;       /* 상단/호버 카드, 픽업 카드, 탭바 */
+  /* Surfaces (웜 샌드 → 크림) */
+  --nl-bg: #F4EDE2;
+  --nl-surface: #FDFAF4;
+  --nl-surface-2: #F8F1E7;       /* 상단/호버 카드, 픽업 카드, 탭바 */
 
-  /* Text (4-level hierarchy, 오프화이트) */
-  --nl-text-primary: #F2F4F7;
-  --nl-text-secondary: #9AA6B2;
-  --nl-text-muted: #7C8896;
-  --nl-text-faint: #5C6470;
+  /* Text (4-level hierarchy, 에스프레소 브라운) */
+  --nl-text-primary: #2E2418;
+  --nl-text-secondary: #6C5D4B;
+  --nl-text-muted: #776752;
+  --nl-text-faint: #A4937C;
 
-  /* Borders */
-  --nl-border: #2A3340;
-  --nl-border-strong: #3A4250;
+  /* Borders — 라이트 테마에선 최소화(섀도가 위계 담당). 입력/칩 등 꼭 필요한 곳만. */
+  --nl-border: #EADFCC;
+  --nl-border-strong: #D9CBB2;
 
-  /* Accent (베이지 골드 — 단일 핵심 액센트) */
-  --nl-accent: #C9A86A;
-  --nl-accent-soft: #3A4250;     /* 칩/마커 음영 (다크에선 짙은 슬레이트) */
-  --nl-accent-ink: #1A1206;      /* accent 배경 위 텍스트 (CTA 글자색) */
+  /* Accent (딥 브론즈 골드 — 단일 핵심 액센트. 크림 위 텍스트 대비 4.3:1 확보) */
+  --nl-accent: #8F6A35;
+  --nl-accent-soft: #F0E5CF;     /* 칩/마커 음영 (옅은 골드 워시) */
+  --nl-accent-ink: #FFF9EF;      /* accent 배경 위 텍스트 (CTA 글자색 — 크림) */
 
   /* 밴드/상태 (빨강 절대 금지 — 신호등 금지, 엔진 #4) */
-  --nl-band-warn: #C9A86A;       /* '관리 필요'도 베이지 — 긍정 프레임 */
-  --nl-band-amber: #D4A847;      /* 점수 추이 차트(기록 탭)용 */
-  --nl-band-teal: #7FA68A;       /* '관리 됨' 차분한 세이지 */
-  --nl-ok: #7FA68A;              /* 세이지 (의료 라우팅/관리됨) */
+  --nl-band-warn: #8F6A35;       /* '관리 필요'도 브론즈 — 긍정 프레임 */
+  --nl-band-amber: #937428;      /* 점수 추이 차트(기록 탭)용 */
+  --nl-band-teal: #4E7A5E;       /* '관리 됨' 차분한 세이지(라이트 대비 보정) */
+  --nl-ok: #4E7A5E;              /* 세이지 (의료 라우팅/관리됨) */
 
-  /* Typography */
-  --nl-font: 'Pretendard', -apple-system, BlinkMacSystemFont,
+  /* Typography — 가변(Variable) 단일 파일 + dynamic-subset 로드(index.html). 패밀리명이
+     'Pretendard Variable'이라 첫 자리에 두고, 구캐시/폴백용 'Pretendard'를 뒤에 남긴다. */
+  --nl-font: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
   /* 디자인 리프레시: 브랜드 워드마크/인트로 전용 세리프(레퍼런스 hims의 세리프 로고 모먼트).
      영문 워드마크에만 쓴다 — 한글 본문은 항상 Pretendard. */
-  --nl-font-display: 'Fraunces', 'Pretendard', Georgia, serif;
+  --nl-font-display: 'Fraunces', 'Pretendard Variable', 'Pretendard', Georgia, serif;
 
   /* Spacing / radius — 컴포넌트 위계별 차등(전체 통일 X): 모달/히어로 > 카드 > 버튼/입력 */
   --nl-screen-pad-x: 20px;
@@ -42,9 +45,10 @@
   --nl-card-radius: 16px;        /* 일반 카드 */
   --nl-radius-sm: 10px;          /* 보조 버튼·입력 */
 
-  /* Elevation — 다크 위 깊이감. 골드 글로우는 히어로 CTA 한 곳에만(과용 금지). */
-  --nl-shadow-cta: 0 10px 30px rgba(201, 168, 106, 0.16);
-  --nl-shadow-float: 0 8px 30px rgba(0, 0, 0, 0.4);
+  /* Elevation — 크림 위 따뜻한 그림자(보더 대체). 브론즈 글로우는 히어로 CTA 한 곳에만. */
+  --nl-shadow-card: 0 1px 2px rgba(62, 45, 24, 0.05), 0 8px 28px rgba(62, 45, 24, 0.08);
+  --nl-shadow-cta: 0 10px 26px rgba(143, 106, 53, 0.28);
+  --nl-shadow-float: 0 12px 36px rgba(62, 45, 24, 0.16);
 
   /* Motion — 앱 질감의 핵심. 모든 전환은 이 ease 하나로 통일. */
   --nl-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -128,6 +132,7 @@
     transform 0.15s var(--nl-ease),
     background 0.18s var(--nl-ease),
     border-color 0.18s var(--nl-ease),
+    box-shadow 0.18s var(--nl-ease),
     opacity 0.18s var(--nl-ease);
 }
 .nl-press:active {
@@ -143,9 +148,9 @@
 
 body {
   margin: 0;
-  /* 상단에 아주 옅은 골드 분위기광 — 단색 배경의 밋밋함을 걷어내는 깊이 레이어(과하지 않게 5%). */
+  /* 상단에 아주 옅은 피치 분위기광 — 단색 배경의 밋밋함을 걷어내는 깊이 레이어(화보의 자연광 느낌). */
   background:
-    radial-gradient(640px 320px at 50% -120px, rgba(201, 168, 106, 0.05), transparent),
+    radial-gradient(640px 360px at 50% -120px, rgba(196, 144, 84, 0.08), transparent),
     var(--nl-bg);
   color: var(--nl-text-primary);
   font-family: var(--nl-font);

@@ -16,10 +16,9 @@ const wrap: CSSProperties = {
 
 const pill: CSSProperties = {
   background: "var(--nl-surface-2)",
-  border: "1px solid var(--nl-accent-soft)",
   borderRadius: 99,
   padding: "10px 18px",
-  boxShadow: "0 8px 28px rgba(0,0,0,0.35)",
+  boxShadow: "var(--nl-shadow-float)",
   fontSize: 14,
   fontWeight: 600,
   color: "var(--nl-text-primary)",

@@ -26,8 +26,8 @@ export default function InAppBrowserBanner() {
         margin: "0 auto",
         padding: "10px 14px calc(10px + env(safe-area-inset-top, 0px))",
         background: "var(--nl-surface-2)",
-        borderBottom: "1px solid var(--nl-border)",
-        boxShadow: "0 4px 16px rgba(0,0,0,0.35)",
+        // 라이트 리프레시 — 하단 구분선 없이 플로팅 섀도만으로 본문과 분리.
+        boxShadow: "var(--nl-shadow-float)",
       }}
     >
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--nl-text-primary)" }}>
@@ -60,7 +60,7 @@ export default function InAppBrowserBanner() {
           style={{
             padding: "9px 10px",
             borderRadius: "var(--nl-radius-sm)",
-            border: "1px solid var(--nl-border)",
+            border: "1px solid var(--nl-border-strong)", // 라이트 위 고스트 버튼 윤곽 확보
             background: "transparent",
             color: "var(--nl-text-muted)",
             fontSize: 13,

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0E1217" />
+    <meta name="theme-color" content="#F4EDE2" />
     <link rel="icon" type="image/png" href="/icon_B_symbol_512.png" />
     <link rel="apple-touch-icon" href="/icon_B_symbol_512.png" />
 
@@ -44,10 +44,14 @@
     <link rel="preconnect" href="https://aqgktgjeathqqejyloqb.supabase.co" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!-- dynamic-subset: 한글 글리프를 unicode-range 청크로 쪼개 실제 쓰는 조각만 받는다(정적 전체
+         로드 대비 첫 페인트 폰트 페이로드 대폭 감소). 같은 jsdelivr 호스트 — CSP 변경 불요. -->
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"
     />
+    <!-- LCP 후보(홈 히어로 카드 사진) 선로딩 — 캐러셀 첫 카드가 곧 첫인상. -->
+    <link rel="preload" as="image" href="/home/card-start.jpg" />
     <!-- 디자인 리프레시: 브랜드 워드마크/인트로 전용 세리프(Fraunces). 한 weight만 로드해
          가볍게 유지 — 한글 본문은 항상 Pretendard(tokens.css --nl-font-display 참조). -->
     <link
@@ -57,7 +61,7 @@
     <style>
       html,
       body {
-        background: #0e1217;
+        background: #f4ede2;
       }
     </style>
   </head>

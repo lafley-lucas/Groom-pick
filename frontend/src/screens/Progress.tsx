@@ -25,8 +25,8 @@ function Stat({ label, value }: { label: string; value: string }) {
         flex: 1,
         padding: "14px 12px",
         borderRadius: "var(--nl-card-radius)",
-        border: "1px solid var(--nl-border)",
         background: "var(--nl-surface)",
+        boxShadow: "var(--nl-shadow-card)",
         textAlign: "center",
       }}
     >
@@ -51,7 +51,7 @@ function XpBar({ data }: { data: ProgressResponse }) {
           marginTop: 6,
           height: 8,
           borderRadius: 99,
-          background: "var(--nl-surface-2)",
+          background: "var(--nl-border-strong)",
           overflow: "hidden",
         }}
         role="progressbar"
@@ -165,7 +165,8 @@ export default function Progress() {
                   padding: "12px 14px",
                   marginTop: 8,
                   borderRadius: "var(--nl-card-radius)",
-                  border: "1px solid var(--nl-border)",
+                  background: "var(--nl-surface)",
+                  boxShadow: "var(--nl-shadow-card)",
                 }}
               >
                 ✨ {rewardLabel(r.kind, r.period_key)}

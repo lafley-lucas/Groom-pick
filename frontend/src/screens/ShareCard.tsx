@@ -104,7 +104,7 @@ function TransitionRow({ delta }: { delta: ShareAxisDelta }) {
         marginTop: 12,
         padding: "var(--nl-card-pad)",
         borderRadius: "var(--nl-card-radius)",
-        border: "1px solid var(--nl-border)",
+        boxShadow: "var(--nl-shadow-card)",
         background: "var(--nl-surface)",
         display: "flex",
         justifyContent: "space-between",

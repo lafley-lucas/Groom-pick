@@ -10,7 +10,7 @@ const card: CSSProperties = {
   padding: "var(--nl-card-pad)",
   borderRadius: "var(--nl-card-radius)",
   background: "var(--nl-surface)",
-  border: "1px solid var(--nl-border)",
+  boxShadow: "var(--nl-shadow-card)",
 };
 
 function Row({

@@ -51,11 +51,12 @@ export function TabShell({ children }: { children: ReactNode }) {
           maxWidth: "var(--nl-app-max)",
           height: "calc(var(--nl-tabbar-h) + env(safe-area-inset-bottom, 0px))",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          // 반투명 + blur — 콘텐츠가 탭바 밑으로 비치는 네이티브 앱 질감.
-          background: "rgba(22,28,36,0.88)",
+          // 반투명 크림 + blur — 콘텐츠가 탭바 밑으로 비치는 네이티브 앱 질감.
+          background: "rgba(253,250,244,0.86)",
           backdropFilter: "blur(14px) saturate(1.4)",
           WebkitBackdropFilter: "blur(14px) saturate(1.4)",
-          borderTop: "1px solid var(--nl-border)",
+          // 라이트 리프레시 — 구분선 대신 위로 번지는 소프트 섀도.
+          boxShadow: "0 -8px 28px rgba(62,45,24,0.10)",
           display: "flex",
           zIndex: 50,
         }}

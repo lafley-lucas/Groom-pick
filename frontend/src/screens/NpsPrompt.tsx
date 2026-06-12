@@ -29,8 +29,8 @@ export default function NpsPrompt() {
         marginTop: 28,
         padding: "var(--nl-card-pad)",
         borderRadius: "var(--nl-card-radius)",
-        border: "1px solid var(--nl-border)",
         background: "var(--nl-surface)",
+        boxShadow: "var(--nl-shadow-card)",
       }}
     >
       <h2 style={{ fontSize: 15, fontWeight: 700 }}>{copy.nps.prompt}</h2>

@@ -11,12 +11,11 @@ const toastStyle: CSSProperties = {
   transform: "translateX(-50%)",
   maxWidth: "calc(var(--nl-app-max) - 40px)",
   background: "var(--nl-surface-2)",
-  border: "1px solid var(--nl-accent-soft)",
   borderRadius: 12,
   padding: "12px 18px",
   fontSize: 13,
   color: "var(--nl-text-primary)",
-  boxShadow: "0 8px 30px rgba(0,0,0,0.4)",
+  boxShadow: "var(--nl-shadow-float)",
   zIndex: 60,
 };
 

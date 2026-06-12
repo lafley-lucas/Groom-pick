@@ -14,7 +14,7 @@ const card: CSSProperties = {
   padding: "12px 14px",
   marginTop: 10,
   borderRadius: "var(--nl-radius-sm)",
-  border: "1px solid var(--nl-border)",
+  boxShadow: "var(--nl-shadow-card)",
   background: "var(--nl-surface)",
 };
 

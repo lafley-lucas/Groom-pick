@@ -71,9 +71,10 @@ function Accordion({ questId, steps }: { questId: string; steps: GuideStep[] }) 
           padding: "14px 16px",
           fontSize: 15,
           fontWeight: 600,
-          border: "1px solid var(--nl-border)",
+          border: "none", // 라이트 리프레시 — 구분선 대신 섀도 위계
           borderRadius: "var(--nl-card-radius)",
           background: "var(--nl-surface)",
+          boxShadow: "var(--nl-shadow-card)",
           color: "var(--nl-text-primary)",
           cursor: "pointer",
           font: "inherit",
@@ -106,7 +107,8 @@ function ProductCardView({ product, axis }: { product: ProductCard; axis: string
     <li
       style={{
         listStyle: "none",
-        border: "1px solid var(--nl-border)",
+        background: "var(--nl-surface)",
+        boxShadow: "var(--nl-shadow-card)",
         borderRadius: "var(--nl-card-radius)",
         padding: "var(--nl-card-pad)",
         marginTop: 12,
@@ -172,9 +174,10 @@ function MarkerDetail({ scan }: { scan: ScanResponse }) {
           padding: "14px 16px",
           fontSize: 15,
           fontWeight: 600,
-          border: "1px solid var(--nl-border)",
+          border: "none", // 라이트 리프레시 — 구분선 대신 섀도 위계
           borderRadius: "var(--nl-card-radius)",
           background: "var(--nl-surface)",
+          boxShadow: "var(--nl-shadow-card)",
           color: "var(--nl-text-primary)",
           cursor: "pointer",
           font: "inherit",
@@ -296,8 +299,8 @@ export function Quest() {
             marginTop: 20,
             padding: "var(--nl-card-pad)",
             borderRadius: "var(--nl-card-radius)",
-            border: "1px solid var(--nl-border)",
             background: "var(--nl-surface)",
+            boxShadow: "var(--nl-shadow-card)",
           }}
         >
           <div style={{ fontSize: 15, fontWeight: 600 }}>{copy.quickWin.title}</div>

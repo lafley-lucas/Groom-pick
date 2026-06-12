@@ -22,8 +22,8 @@ const TIME_LABEL: Record<string, string> = { both: "아침·저녁", am: "아침
 
 const card: CSSProperties = {
   background: "var(--nl-surface)",
-  border: "1px solid var(--nl-border)",
   borderRadius: "var(--nl-radius-sm)",
+  boxShadow: "var(--nl-shadow-card)",
   marginTop: 10,
   overflow: "hidden",
 };
@@ -85,7 +85,7 @@ function StepBody({ step, owned }: { step: SkinStep; owned: boolean }) {
       <div style={{ padding: "0 14px 14px" }}>
         <div
           style={{
-            background: "rgba(127,166,138,0.07)",
+            background: "color-mix(in srgb, var(--nl-ok) 8%, transparent)",
             border: "1px solid var(--nl-ok)",
             borderRadius: "var(--nl-radius-sm)",
             padding: 14,

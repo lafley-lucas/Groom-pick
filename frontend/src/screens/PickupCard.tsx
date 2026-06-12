@@ -15,7 +15,7 @@ const wrap: CSSProperties = {
   borderRadius: "var(--nl-card-radius)",
   // 시안 §10: 픽업 카드는 --surface-2 로 살짝 떠 보이게.
   background: "var(--nl-surface-2)",
-  border: "1px solid var(--nl-accent-soft)",
+  boxShadow: "var(--nl-shadow-card)",
 };
 
 const confirmBtn: CSSProperties = {
@@ -37,7 +37,7 @@ const laterBtn: CSSProperties = {
   borderRadius: "var(--nl-radius-sm)",
   background: "transparent",
   color: "var(--nl-text-secondary)",
-  border: "1px solid var(--nl-border)",
+  border: "1px solid var(--nl-border-strong)", // 라이트 위 고스트 버튼 윤곽 확보
   fontSize: 14,
   fontWeight: 600,
   cursor: "pointer",
