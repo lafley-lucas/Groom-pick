@@ -198,6 +198,45 @@ export function postSkinRoutine(owned: string[]): Promise<{ owned: string[] }> {
   return postJson<{ owned: string[] }>("/api/skin-routine", { owned });
 }
 
+// --- 피부타입 자가 설문 (핸드오프 copy_skintype PART B) ----------------------
+
+// 판정은 서버 권위(B3 결정론, 2차 LLM 금지 B2): 클라는 보기 코드 3개만 보내고 재계산하지 않는다.
+// 진단 아님(#8) — 결과 카피는 "~에 가까워"가 계약.
+export type SkinTypeCode = "dry" | "oily" | "combination" | "normal";
+export type SensitiveFlag = "none" | "mild" | "strong";
+
+export interface SkinTypeAnswers {
+  q1: "A" | "B" | "C" | "D"; // 유분 baseline (무도포 30분)
+  q2: "A" | "B" | "C"; // 당김·각질 (건성 강도)
+  q3: "A" | "B" | "C"; // 민감 (별도 flag)
+}
+
+// 무사진 루틴 단계(CP-SKIN-4) — 스캔 skin.steps와 같은 카드 모양, 스팟 제외 4단계.
+// 제품 정렬은 타입 가중(B5) 반영본. 카탈로그가 빈 카테고리는 product_* null(준비중 처리).
+export interface SkinTypeStep {
+  category: string; // cleansing|toner|moisture|suncream
+  time_of_day: "both" | "am" | "pm";
+  product_primary: ProductCard | null;
+  product_alt: ProductCard | null;
+  rest: ProductCard[];
+}
+
+// skin_type null = 설문 전(GET 전용 상태). POST 응답은 항상 non-null.
+export interface SkinTypeResponse {
+  skin_type: SkinTypeCode | null;
+  sensitive_flag: SensitiveFlag | null;
+  steps: SkinTypeStep[];
+}
+
+export function postSkinType(answers: SkinTypeAnswers): Promise<SkinTypeResponse> {
+  return postJson<SkinTypeResponse>("/api/skin-type", answers);
+}
+
+// 저장된 타입 재조회(결과 재진입·MBTI 모먼트). read-only — 유저 행을 만들지 않는다.
+export function getSkinType(): Promise<SkinTypeResponse> {
+  return getJson<SkinTypeResponse>("/api/skin-type");
+}
+
 export function postConvert(intakeId: string): Promise<{ id: string; converted_to_selfie: boolean }> {
   return postJson(`/api/intake/${intakeId}/convert`, {});
 }

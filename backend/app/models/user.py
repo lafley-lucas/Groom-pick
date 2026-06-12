@@ -61,6 +61,13 @@ class User(PkMixin, TimestampMixin, Base):
     # 빈 리스트(기본)면 전 단계 정상 추천(부담 0).
     skin_routine_owned: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
+    # 피부타입 자가 설문(핸드오프 copy_skintype PART B, B3 데이터 필드). 진단 아님(#8) —
+    # 관찰 가능한 답 3개에서 결정론 판정한 값. null = 설문 전. 닫힌 집합은 services/skin_type.py
+    # (SKIN_TYPES / SENSITIVE_FLAGS)가 권위이고 엔드포인트가 검증한다(자유 텍스트 저장 금지).
+    # B1: 건성↔지성 축은 엔진 미지원 → 항상 이 설문 값이 우선(추천 제형 가중치 B5의 입력).
+    skin_type_self_report: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    sensitive_flag: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+
     # --- C3 progress state (mutated only via ProgressService, single txn) ---
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     total_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

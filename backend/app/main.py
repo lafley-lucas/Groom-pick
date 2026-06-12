@@ -93,7 +93,13 @@ from app.services.quest_gen import _completed_axes, generate_first_quest, next_l
 from app.services.recommendation import categories_for
 from app.services.scan_branch import BRANCH_RESCAN_VALID, decide_branch
 from app.services.scan_persist import persist_scan
-from app.services.skin_step_mapping import SKIN_CATEGORIES, SkinPlan, map_skin_steps
+from app.services.skin_step_mapping import (
+    SKIN_CATEGORIES,
+    SKIN_STEP_TIME,
+    SkinPlan,
+    map_skin_steps,
+)
+from app.services.skin_type import judge_skin_type, type_boost
 from app.services.share import build_share_payload, sign_payload, verify_token
 from app.services.supabase_auth import AuthNotConfigured
 from app.services.supabase_auth import verify_token as verify_auth_token
@@ -240,6 +246,18 @@ class SkinRoutineRequest(BaseModel):
         if unknown:
             raise ValueError(f"unknown skin category: {unknown}")
         return self
+
+
+class SkinTypeRequest(BaseModel):
+    """POST /api/skin-type — 피부타입 자가 설문 3문항(핸드오프 copy_skintype B2).
+
+    보기 코드(닫힌 집합)만 받는다 — 자유 텍스트/임의 JSON은 422. 판정은 서버가 권위
+    (B3 결정론, 2차 LLM 금지 B2): 클라는 코드만 보내고 계산하지 않는다.
+    """
+
+    q1: Literal["A", "B", "C", "D"] = Field(description="유분 baseline (무도포 30분)")
+    q2: Literal["A", "B", "C"] = Field(description="당김·각질 (건성 강도)")
+    q3: Literal["A", "B", "C"] = Field(description="민감 (별도 flag)")
 
 
 class CheckinRequest(BaseModel):
@@ -523,11 +541,20 @@ _SKIN_STEP_TO_CATALOG_CATEGORY = {
 }
 
 
-def _resolve_tiered_products(session: Session, axis: str, category: str):
+def _resolve_tiered_products(
+    session: Session,
+    axis: str,
+    category: str,
+    *,
+    skin_type: str | None = None,
+    sensitive_flag: str | None = None,
+):
     """카탈로그에서 (axis, category) 제품을 tier 순으로 → (primary, alt, rest) 카드.
 
     노출 슬롯은 edu_note 필수(핸드오프 §2.1 — '왜 골랐나'가 신뢰의 근거). T1→primary, T2→alt,
-    나머지→더보기. 정렬 입력은 tier→score100→name 뿐(#5: ad/sponsor 컬럼 없음). 피부·눈썹 공용.
+    나머지→더보기. 정렬 입력은 [타입 가중치(B5)→]tier→score100→name 뿐(#5: ad/sponsor 컬럼 없음).
+    피부·눈썹 공용 — skin_type/sensitive_flag(자가 설문, PART B)가 없으면 기존 정렬 그대로이고,
+    있으면 제형 키워드 부스트가 tier보다 먼저 선다(B5 '정렬 weight만', SKU 증설 0).
     """
     rows = list(
         session.scalars(
@@ -535,23 +562,45 @@ def _resolve_tiered_products(session: Session, axis: str, category: str):
         )
     )
     shown = [p for p in rows if (p.edu_note or "").strip()]
-    shown.sort(key=lambda p: (_TIER_ORDER.get(p.tier or "T3", 3), -(p.score100 or 0), p.name))
+    shown.sort(
+        key=lambda p: (
+            -type_boost(p.name, category, skin_type or "normal", sensitive_flag or "none"),
+            _TIER_ORDER.get(p.tier or "T3", 3),
+            -(p.score100 or 0),
+            p.name,
+        )
+    )
     primary = _product_card(shown[0]) if len(shown) >= 1 else None
     alt = _product_card(shown[1]) if len(shown) >= 2 else None
     rest = [_product_card(p) for p in shown[2:]]
     return primary, alt, rest
 
 
-def _resolve_skin_products(session: Session, category: str):
+def _resolve_skin_products(
+    session: Session,
+    category: str,
+    *,
+    skin_type: str | None = None,
+    sensitive_flag: str | None = None,
+):
     """피부 단계 카테고리(cleansing 등)를 카탈로그 어휘(gentle_cleanser 등)로 별칭 변환 후
     tier 해석에 위임. BUG1 별칭은 여기 한 곳에 유지된다(_skin_step_payload·테스트가 의존)."""
     catalog_category = _SKIN_STEP_TO_CATALOG_CATEGORY.get(category, category)
-    return _resolve_tiered_products(session, "skin", catalog_category)
+    return _resolve_tiered_products(
+        session, "skin", catalog_category, skin_type=skin_type, sensitive_flag=sensitive_flag
+    )
 
 
-def _skin_step_payload(session: Session, s) -> dict:
+def _skin_step_payload(
+    session: Session,
+    s,
+    *,
+    skin_type: str | None = None,
+    sensitive_flag: str | None = None,
+) -> dict:
     """한 SkinStep 직렬화. recommend면 제품을 채운다(map_skin_steps가 명시 id를 줬으면 우선,
-    아니면 category로 카탈로그에서 자동 해석). owned/medical은 제품 없음(§5.3)."""
+    아니면 category로 카탈로그에서 자동 해석 — 설문 타입이 있으면 B5 가중 정렬).
+    owned/medical은 제품 없음(§5.3)."""
     primary = alt = None
     rest: list[dict] = []
     if s.state == "recommend":
@@ -560,7 +609,9 @@ def _skin_step_payload(session: Session, s) -> dict:
             alt = _resolve_product_card(session, s.product_alt_id)
             rest = [c for c in (_resolve_product_card(session, p) for p in s.rest_ids) if c]
         else:
-            primary, alt, rest = _resolve_skin_products(session, s.category)
+            primary, alt, rest = _resolve_skin_products(
+                session, s.category, skin_type=skin_type, sensitive_flag=sensitive_flag
+            )
     return {
         "category": s.category,
         "order": s.order,
@@ -572,18 +623,54 @@ def _skin_step_payload(session: Session, s) -> dict:
     }
 
 
-def _skin_plan_payload(session: Session, plan: SkinPlan, observations: str = "") -> dict:
+def _skin_plan_payload(
+    session: Session,
+    plan: SkinPlan,
+    observations: str = "",
+    *,
+    skin_type: str | None = None,
+    sensitive_flag: str | None = None,
+) -> dict:
     """SkinPlan → 결과 화면 §7 직렬화. 절대점수 비노출(M5): band 라벨만, 숫자 없음.
 
     observations는 엔진이 본 것(표시 전용, §5.1 — 매핑 로직엔 미사용). state별
     (recommend=제품/owned=보유중/medical=피부과) 렌더는 프론트(§5.3).
+    skin_type/sensitive_flag: 유저의 자가 설문 값(있으면 제품 정렬에 B5 가중 — B1: 타입 축은
+    엔진이 못 보므로 셀피 경로에서도 항상 설문이 우선).
     """
     return {
         "band": plan.band,
         "observations": observations,
         "medical_routing": plan.medical_routing,
-        "steps": [_skin_step_payload(session, s) for s in plan.steps],
+        "steps": [
+            _skin_step_payload(session, s, skin_type=skin_type, sensitive_flag=sensitive_flag)
+            for s in plan.steps
+        ],
     }
+
+
+def _skin_type_payload(session: Session, skin_type: str, sensitive_flag: str) -> dict:
+    """피부타입 설문 응답(PART B) — 타입/flag + 무사진 루틴 4단계(CP-SKIN-4).
+
+    스캔의 skin.steps와 같은 카드 모양이되, 스팟 단계는 뺀다(스팟은 트러블 자가보고가
+    게이트인데 이 설문은 트러블을 묻지 않는다 — §5.5와 분리). 절대점수·밴드 없음(M5):
+    셀피를 안 봤으니 '상태'는 아예 말하지 않는다. 제품 정렬은 B5 타입 가중.
+    """
+    steps: list[dict] = []
+    for cat in (c for c in SKIN_CATEGORIES if c != "spot_bha"):
+        primary, alt, rest = _resolve_skin_products(
+            session, cat, skin_type=skin_type, sensitive_flag=sensitive_flag
+        )
+        steps.append(
+            {
+                "category": cat,
+                "time_of_day": SKIN_STEP_TIME[cat],  # 아침/저녁 칩 (both|am|pm)
+                "product_primary": primary,
+                "product_alt": alt,
+                "rest": rest,
+            }
+        )
+    return {"skin_type": skin_type, "sensitive_flag": sensitive_flag, "steps": steps}
 
 
 def _product_card(product: Product) -> dict:
@@ -882,6 +969,54 @@ def create_app() -> FastAPI:
         user.skin_routine_owned = owned
         session.commit()
         return JSONResponse(content={"owned": owned})
+
+    # --- 피부타입 자가 설문 (핸드오프 copy_skintype PART B) -----------------
+    @app.get("/api/skin-type")
+    async def get_skin_type(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """저장된 피부타입 설문 결과 + 타입 가중 루틴 재조회(결과 재진입·MBTI 모먼트).
+
+        Read-only — 유저 행이 없거나 설문 전이면 null을 돌려주고 행을 만들지 않는다
+        (GET이 쓰기 유발 안 함, get_skin_routine과 동일 패턴).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        if user is None or user.skin_type_self_report is None:
+            return JSONResponse(
+                content={"skin_type": None, "sensitive_flag": None, "steps": []}
+            )
+        return JSONResponse(
+            content=_skin_type_payload(
+                session, user.skin_type_self_report, user.sensitive_flag or "none"
+            )
+        )
+
+    @app.post("/api/skin-type", dependencies=[Depends(enforce_write_rate_limit)])
+    async def submit_skin_type(
+        body: SkinTypeRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """설문 3문항 판정 + 저장 + 무사진 루틴 응답(CP-SKIN-4 — 셀피 없이 타입→추천 완결).
+
+        판정은 서버 권위·결정론(B3, 2차 LLM 금지 B2). 재설문은 덮어쓰기(타입은 변한다).
+        저장값은 이후 셀피 스캔의 제품 정렬에도 가중된다(B1: 타입 축은 항상 설문 우선).
+        A5: 보기 코드 3개만 — 이미지/점수/자유 텍스트 없음.
+        """
+        skin_type, sensitive_flag = judge_skin_type(body.q1, body.q2, body.q3)
+        user = _upsert_user(session, device_id)
+        user.skin_type_self_report = skin_type
+        user.sensitive_flag = sensitive_flag
+        log_event(
+            session,
+            event_type="skin_type_survey",
+            user_id=user.id,
+            # CP-12 관측성: 판정 결과 코드만(닫힌 집합 2개 — 답변 원문/PII 아님).
+            meta={"skin_type": skin_type, "sensitive_flag": sensitive_flag},
+        )
+        session.commit()  # C3: 저장 + 이벤트가 한 트랜잭션으로
+        return JSONResponse(content=_skin_type_payload(session, skin_type, sensitive_flag))
 
     # --- 구매->재방문 픽업 루프 (핸드오프 v2.1 §6, CP-9) --------------------
     @app.post("/api/product-action", dependencies=[Depends(enforce_write_rate_limit)])
@@ -1188,7 +1323,12 @@ def create_app() -> FastAPI:
                 owned_categories=get_owned_categories(user),
             )
             payload["skin"] = _skin_plan_payload(
-                session, skin_plan, observations=result.skin.observations or ""
+                session,
+                skin_plan,
+                observations=result.skin.observations or "",
+                # B1: 건성↔지성/민감은 엔진 미지원 → 설문 값(있으면)이 제품 정렬을 가중(B5).
+                skin_type=user.skin_type_self_report,
+                sensitive_flag=user.sensitive_flag,
             )
             # 눈썹도 피부와 대칭으로: 매 face-visible 스캔 결과에 추천 제품을 실어 결과/모아보기에서
             # 바로 보이게 한다. (기존엔 첫 스캔의 routed 퀘스트에만 들어가 눈썹이 비는 비대칭이었음.)
