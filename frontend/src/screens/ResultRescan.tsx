@@ -138,9 +138,7 @@ export default function ResultRescan({
       {anyImprovement && (
         <LinkButton onClick={handleMakeShareCard}>{copy.shareCard.makeCta}</LinkButton>
       )}
-
-      {/* #6: comparison only with past self; friend-share defaults OFF. */}
-      <Notice>{copy.rescanValid.shareOffNote}</Notice>
+      {/* 글자 다이어트: '친구 공유는 꺼져 있어요' 안내 문구 제거. 공유 OFF 기본값(#6) 동작은 그대로. */}
     </Screen>
   );
 }

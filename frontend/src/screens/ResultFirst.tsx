@@ -31,9 +31,7 @@ export default function ResultFirst({ scan }: { scan: ScanResponse }) {
 
       {/* 공통 하단 네비: 이대로 진행하기(/picks) · 다시 찍기 · 홈으로. */}
       <ResultActions scan={scan} />
-
-      {/* #6: comparison only with past self; friend-share OFF by default. */}
-      <Notice>{copy.resultFirst.shareOffNote}</Notice>
+      {/* 글자 다이어트: '친구 공유는 꺼져 있어요' 안내 문구 제거. 공유 OFF 기본값(#6) 동작은 그대로. */}
     </Screen>
   );
 }

@@ -91,8 +91,8 @@ export default function FeltFeedback({ scanId }: { scanId: string }) {
       <p style={{ fontSize: 13, color: "var(--nl-text-muted)", marginTop: 4 }}>
         {copy.feedback.hint}
       </p>
-      {/* C1: two distinct questions, each posting its OWN key independently. */}
-      <Question prompt={copy.feedback.scoreQ} onAnswer={(ok) => send("felt_score_ok", ok)} />
+      {/* 글자 다이어트: 점수 질문(scoreQ) 제거 — 사용자는 점수를 모르므로(M5/§6.3 미노출) 답하기
+          어려운 질문이었다. 관찰 내용(obsQ)만 남긴다. 각 질문은 자기 키만 독립 전송. */}
       <Question prompt={copy.feedback.obsQ} onAnswer={(ok) => send("felt_obs_ok", ok)} />
     </section>
   );
