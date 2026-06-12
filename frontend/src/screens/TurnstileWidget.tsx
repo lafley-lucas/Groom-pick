@@ -47,8 +47,12 @@ function loadTurnstileScript(): Promise<void> {
 
 export default function TurnstileWidget({
   onToken,
+  hidden = false,
 }: {
   onToken: (token: string | null) => void;
+  // 카메라 모드에선 토큰을 이미 받은 뒤라 위젯 박스가 화면만 밀어낸다 → display:none 으로 공간을
+  // 회수하되 언마운트하진 않는다(토큰 만료 자동 갱신 콜백을 살려 둬, 셔터 직전 403 을 예방).
+  hidden?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -89,5 +93,8 @@ export default function TurnstileWidget({
 
   // 사이트키 없으면 DOM 에 아무것도 안 그린다(개발/CI no-op).
   if (!SITE_KEY) return null;
-  return <div ref={containerRef} style={{ marginTop: 12 }} />;
+  // hidden 이면 display:none — 위젯은 마운트된 채 동작하고(토큰 자동 갱신 유지) 레이아웃 공간만 0.
+  return (
+    <div ref={containerRef} style={{ marginTop: hidden ? 0 : 12, display: hidden ? "none" : undefined }} />
+  );
 }

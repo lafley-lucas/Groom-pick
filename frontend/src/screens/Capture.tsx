@@ -185,8 +185,14 @@ export default function Capture() {
   return (
     <Screen>
       <Kicker>셀카</Kicker>
-      <Head>{copy.capture.head}</Head>
-      <Body>{copy.capture.reassure}</Body>
+      {/* 카메라 모드에선 헤드라인·소개문구를 접는다 — 라이브 카메라+촬영 버튼이 스크롤 없이 한 화면에
+          들어오도록 위쪽 chrome 을 최소화(선택 화면에서만 노출). */}
+      {mode === "choose" && (
+        <>
+          <Head>{copy.capture.head}</Head>
+          <Body>{copy.capture.reassure}</Body>
+        </>
+      )}
 
       {/* 눈썹 정확도 팁: 앞머리 올리고 이마/눈썹 노출. 카메라 모드에선 이 팁 바로 아래에서 라이브
           카메라가 켜진다(아래 mode === "camera" 분기). #10 face-only 하드라인은 라이브 카메라
@@ -209,8 +215,10 @@ export default function Capture() {
       {livenessKey && <Notice tone="warn">{copy.liveness[livenessKey]}</Notice>}
       {camNotice && <Notice tone="warn">{camNotice}</Notice>}
 
-      {/* G3: Turnstile 위젯. 사이트키 없으면 아무것도 안 그린다(개발 no-op). 토큰을 받으면 게이팅 해제. */}
-      <TurnstileWidget onToken={setCaptchaToken} />
+      {/* G3: Turnstile 위젯. 사이트키 없으면 아무것도 안 그린다(개발 no-op). 토큰을 받으면 게이팅 해제.
+          카메라 모드에선 hidden — 토큰은 이미 받은 뒤라(입구에서 게이팅) 위젯 박스가 촬영 버튼만
+          밀어낸다. display:none 으로 공간만 회수하고 위젯은 살려 둔다(토큰 자동 갱신 유지). */}
+      <TurnstileWidget onToken={setCaptchaToken} hidden={mode === "camera"} />
       {/* 활성인데 아직 토큰 전이면 잠깐 안내(보통 1초 내). 버튼은 아래에서 비활성화된다. */}
       {turnstileEnabled && !captchaToken && mode === "choose" && (
         <Notice>잠깐, 보안 확인 중이에요…</Notice>

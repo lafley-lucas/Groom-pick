@@ -185,17 +185,15 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
         </p>
       </div>
 
-      <p style={{ marginTop: 12, fontSize: 12, color: "var(--nl-text-muted)" }}>{copy.camera.faceOnly}</p>
-      {/* 사진 미저장 안내(#9/A5) — 셔터 직전, 데이터 보관 우려를 덜어준다. */}
-      <p style={{ marginTop: 6, fontSize: 12, color: "var(--nl-text-muted)" }}>🔒 {copy.privacy.noStore}</p>
-
+      {/* 촬영 버튼을 프리뷰 '바로 아래'에 둔다 — 안내문구가 사이에 끼어 버튼을 화면 밖으로 밀어내지
+          않게(스크롤 없이 한 화면에 촬영하기까지 들어오도록). 안내(#10·미저장)는 버튼 아래로 내린다. */}
       <button
         type="button"
         onClick={capture}
         disabled={!ready}
         style={{
           width: "100%",
-          marginTop: 16,
+          marginTop: 12,
           padding: "16px",
           borderRadius: "var(--nl-card-radius)",
           border: "none",
@@ -209,6 +207,10 @@ export default function CameraCapture({ onCapture, onError, onFallbackToFile }: 
       >
         {ready ? copy.camera.shoot : copy.camera.starting}
       </button>
+
+      {/* #10 face-only + 사진 미저장 안내(#9/A5) — 버튼 아래에 둬도 같은 화면에서 보인다. */}
+      <p style={{ marginTop: 10, fontSize: 12, color: "var(--nl-text-muted)" }}>{copy.camera.faceOnly}</p>
+      <p style={{ marginTop: 6, fontSize: 12, color: "var(--nl-text-muted)" }}>🔒 {copy.privacy.noStore}</p>
 
       <button
         type="button"
