@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import Intro from "./screens/Intro";
 import { TabShell } from "./screens/TabShell";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
@@ -20,7 +21,10 @@ import ShareCard from "./screens/ShareCard";
 // 서버 branch가 권위 — /result 가 분기별 화면을 렌더(클라는 재계산 안 함).
 export default function App() {
   return (
-    <Routes>
+    <>
+      {/* 디자인 리프레시: 첫 방문 인트로 / 세션 첫 진입 스플래시(어느 라우트로 들어와도). */}
+      <Intro />
+      <Routes>
       {/* 메인 3탭 (하단 셸) */}
       <Route path="/" element={<TabShell><Home /></TabShell>} />
       <Route path="/progress" element={<TabShell><Progress /></TabShell>} />
@@ -40,6 +44,7 @@ export default function App() {
       <Route path="/picks" element={<RecommendSummary />} />
       <Route path="/routine" element={<Routine />} />
       <Route path="/share" element={<ShareCard />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }

@@ -17,14 +17,7 @@ import PickupCard from "./PickupCard";
 import XpToast from "./XpToast";
 import { copy } from "../copy";
 import { readCache, writeCache } from "../cache";
-
-function Logo() {
-  return (
-    <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
-      groom<span style={{ color: "var(--nl-accent)" }}>·</span>pick
-    </div>
-  );
-}
+import { Wordmark } from "../ui";
 
 function LevelBadge({ level, xp }: { level: number; xp: number }) {
   return (
@@ -59,15 +52,19 @@ const card: CSSProperties = {
 };
 
 const ctaCard: CSSProperties = {
-  display: "block",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
   width: "100%",
   textAlign: "left",
-  marginTop: 18,
-  padding: "16px",
-  borderRadius: "var(--nl-card-radius)",
+  marginTop: 20,
+  padding: "18px 16px",
+  borderRadius: "var(--nl-radius-lg)", // 히어로급 radius — 일반 카드와 차등
   border: "none",
   background: "var(--nl-accent)",
   color: "var(--nl-accent-ink)",
+  boxShadow: "var(--nl-shadow-cta)", // 화면의 유일한 골드 글로우 — 시선의 정점
   cursor: "pointer",
   fontFamily: "inherit",
 };
@@ -190,6 +187,7 @@ export default function Home() {
 
   return (
     <div
+      className="nl-stagger" // 헤더→헤드라인→CTA 시차 등장(앱 질감)
       style={{
         maxWidth: "var(--nl-app-max)",
         margin: "0 auto",
@@ -204,7 +202,7 @@ export default function Home() {
           padding: "10px 0 18px",
         }}
       >
-        <Logo />
+        <Wordmark />
         {progress && <LevelBadge level={progress.level} xp={progress.total_xp} />}
       </header>
 
@@ -223,26 +221,43 @@ export default function Home() {
       {/* 재방문 픽업 카드(§6.2, CP-9) — 홈 최상단. 응답 시 재조회로 다음 단계/소멸 + XP 토스트. */}
       {pickup && <PickupCard card={pickup} onResolved={onPickupResolved} />}
 
+      {/* 레퍼런스 위계: 큰 헤드라인 + 아주 작은 보조 — 중간 크기 텍스트를 없앤다. */}
       <h1
         style={{
-          fontSize: 22,
+          fontSize: 26,
           fontWeight: 800,
-          lineHeight: 1.35,
-          letterSpacing: "-0.02em",
-          margin: 0,
+          lineHeight: 1.3,
+          letterSpacing: "-0.03em",
+          margin: "6px 0 0",
         }}
       >
-        복잡한 거 싫지? 사진 한 장이면 돼.
+        복잡한 거 싫지?
+        <br />
+        사진 한 장이면 돼.
       </h1>
-      <p style={{ fontSize: 13, color: "var(--nl-text-secondary)", lineHeight: 1.6, marginTop: 8 }}>
-        눈썹·피부, 사진 한 장으로 오늘 할 관리만 딱 골라줄게.
-      </p>
 
-      <button type="button" onClick={() => nav("/start")} style={ctaCard}>
-        <span style={{ fontSize: 16, fontWeight: 700 }}>📸 사진으로 분석 시작</span>
-        <span style={{ display: "block", fontSize: 13, marginTop: 4, color: "rgba(26,18,6,0.72)" }}>
-          약 1분 · 눈썹·피부 중 골라서
+      <button type="button" className="nl-press" onClick={() => nav("/start")} style={ctaCard}>
+        <span>
+          <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>사진으로 분석 시작</span>
+          <span style={{ display: "block", fontSize: 12, marginTop: 4, color: "rgba(26,18,6,0.72)" }}>
+            약 1분 · 눈썹·피부 중 골라서
+          </span>
         </span>
+        {/* 진행 방향 어포던스 — 이모지 대신 미니멀 화살표(레퍼런스 톤). */}
+        <svg
+          aria-hidden
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ flexShrink: 0 }}
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
       </button>
 
       {/* 사진 미저장 안내(#9/A5) — "얼굴 데이터가 남을까봐" 망설이는 사용자를 위해 결정 직전에 노출. */}
@@ -260,7 +275,7 @@ export default function Home() {
 
       {/* 오늘의 루틴 출첵 — 홈에서 바로 진입(매일 작은 인증, §6.2). */}
       <button type="button" onClick={() => nav("/routine")} style={ghostCta}>
-        ✅ 오늘의 루틴 출첵
+        오늘의 루틴 출첵
       </button>
 
       {quest && (

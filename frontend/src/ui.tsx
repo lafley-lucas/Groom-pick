@@ -1,11 +1,30 @@
 // Small shared presentational primitives (design system v0.1 tokens — no hardcoded colors).
 import type { CSSProperties, ReactNode } from "react";
 
+// 브랜드 워드마크 — 영문 세리프(Fraunces) + 골드 중점(·). 헤더/인트로/스플래시 공용.
+// 워드마크에만 세리프를 쓴다(레퍼런스 hims의 세리프 로고 모먼트) — 한글은 항상 Pretendard.
+export function Wordmark({ size = 18 }: { size?: number }) {
+  return (
+    <span
+      style={{
+        fontFamily: "var(--nl-font-display)",
+        fontWeight: 560 as never, // Fraunces 가변축 — 로드한 단일 weight
+        fontSize: size,
+        letterSpacing: "-0.01em",
+        color: "var(--nl-text-primary)",
+      }}
+    >
+      groom<span style={{ color: "var(--nl-accent)" }}>·</span>pick
+    </span>
+  );
+}
+
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <main
+      className="nl-screen-in" // 라우트 전환마다 떠오르는 진입 모션(앱 질감)
       style={{
-        maxWidth: 390,
+        maxWidth: "var(--nl-app-max)", // 탭 화면과 동일 폭 — 플로우 전환 시 폭이 출렁이지 않게
         margin: "0 auto",
         padding: "48px var(--nl-screen-pad-x) 64px",
         minHeight: "100vh",
@@ -79,12 +98,14 @@ export function ChoiceCard({
     border: emphasis ? "none" : "1px solid var(--nl-border)",
     background: emphasis ? "var(--nl-accent)" : "var(--nl-surface)",
     color: emphasis ? "var(--nl-accent-ink)" : "var(--nl-text-primary)",
+    // 주(emphasis) 카드에만 골드 글로우 — 화면당 한 곳, 시선의 정점을 만든다.
+    boxShadow: emphasis ? "var(--nl-shadow-cta)" : undefined,
     cursor: disabled ? "default" : "pointer",
     opacity: disabled ? 0.5 : 1,
     font: "inherit",
   };
   return (
-    <button type="button" style={style} onClick={onClick} disabled={disabled}>
+    <button type="button" className="nl-press" style={style} onClick={onClick} disabled={disabled}>
       <span style={{ fontSize: 16, fontWeight: 600 }}>{title}</span>
       {sub && (
         <span
@@ -114,6 +135,7 @@ export function PrimaryButton({
   return (
     <button
       type="button"
+      className="nl-press"
       onClick={onClick}
       disabled={disabled}
       style={{
@@ -124,6 +146,7 @@ export function PrimaryButton({
         border: "none",
         background: disabled ? "var(--nl-border-strong)" : "var(--nl-accent)",
         color: disabled ? "var(--nl-text-muted)" : "var(--nl-accent-ink)",
+        boxShadow: disabled ? undefined : "var(--nl-shadow-cta)",
         fontSize: 16,
         fontWeight: 600,
         cursor: disabled ? "default" : "pointer",
@@ -139,6 +162,7 @@ export function LinkButton({ children, onClick }: { children: ReactNode; onClick
   return (
     <button
       type="button"
+      className="nl-press"
       onClick={onClick}
       style={{
         width: "100%",

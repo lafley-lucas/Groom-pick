@@ -31,12 +31,23 @@
   /* Typography */
   --nl-font: 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+  /* 디자인 리프레시: 브랜드 워드마크/인트로 전용 세리프(레퍼런스 hims의 세리프 로고 모먼트).
+     영문 워드마크에만 쓴다 — 한글 본문은 항상 Pretendard. */
+  --nl-font-display: 'Fraunces', 'Pretendard', Georgia, serif;
 
-  /* Spacing / radius */
+  /* Spacing / radius — 컴포넌트 위계별 차등(전체 통일 X): 모달/히어로 > 카드 > 버튼/입력 */
   --nl-screen-pad-x: 20px;
   --nl-card-pad: 16px;
-  --nl-card-radius: 16px;
-  --nl-radius-sm: 10px;
+  --nl-radius-lg: 20px;          /* 히어로 CTA·모달 */
+  --nl-card-radius: 16px;        /* 일반 카드 */
+  --nl-radius-sm: 10px;          /* 보조 버튼·입력 */
+
+  /* Elevation — 다크 위 깊이감. 골드 글로우는 히어로 CTA 한 곳에만(과용 금지). */
+  --nl-shadow-cta: 0 10px 30px rgba(201, 168, 106, 0.16);
+  --nl-shadow-float: 0 8px 30px rgba(0, 0, 0, 0.4);
+
+  /* Motion — 앱 질감의 핵심. 모든 전환은 이 ease 하나로 통일. */
+  --nl-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
   /* 모바일 폭(웹에서도 모바일 폭 중앙정렬) + 하단 탭 높이 */
   --nl-app-max: 420px;
@@ -60,15 +71,62 @@
   }
 }
 
+/* 진입 모션(디자인 리프레시) — 화면/요소가 아래에서 살짝 떠오르며 등장. 한 번의 잘 짜인
+   로드 모션이 산발적 마이크로 인터랙션보다 '앱 같다'는 인상을 만든다. */
+@keyframes nl-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 화면 단위 진입(라우트 전환 체감). Screen/메인 컨테이너에 부착. */
+.nl-screen-in {
+  animation: nl-fade-up 0.4s var(--nl-ease) both;
+}
+
+/* 직계 자식 staggered reveal — 헤더→본문→CTA 순서로 시차 등장(레퍼런스 공통 패턴). */
+.nl-stagger > * {
+  animation: nl-fade-up 0.45s var(--nl-ease) both;
+}
+.nl-stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.nl-stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.nl-stagger > *:nth-child(3) { animation-delay: 0.13s; }
+.nl-stagger > *:nth-child(4) { animation-delay: 0.18s; }
+.nl-stagger > *:nth-child(5) { animation-delay: 0.23s; }
+.nl-stagger > *:nth-child(6) { animation-delay: 0.28s; }
+.nl-stagger > *:nth-child(7) { animation-delay: 0.33s; }
+.nl-stagger > *:nth-child(8) { animation-delay: 0.38s; }
+
+/* 탭/카드/버튼 press 피드백 — 네이티브 앱의 촉각적 눌림감. */
+.nl-press {
+  transition:
+    transform 0.15s var(--nl-ease),
+    background 0.18s var(--nl-ease),
+    border-color 0.18s var(--nl-ease),
+    opacity 0.18s var(--nl-ease);
+}
+.nl-press:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+    transition: none !important;
   }
 }
 
 body {
   margin: 0;
-  background: var(--nl-bg);
+  /* 상단에 아주 옅은 골드 분위기광 — 단색 배경의 밋밋함을 걷어내는 깊이 레이어(과하지 않게 5%). */
+  background:
+    radial-gradient(640px 320px at 50% -120px, rgba(201, 168, 106, 0.05), transparent),
+    var(--nl-bg);
   color: var(--nl-text-primary);
   font-family: var(--nl-font);
   -webkit-font-smoothing: antialiased;
