@@ -117,6 +117,8 @@
 }
 .nl-carousel > * {
   scroll-snap-align: center;
+  /* 세게 플링해도 스냅을 건너뛰지 않게 — 한 번 스와이프 = 한 카드(감도 보정). */
+  scroll-snap-stop: always;
   flex: 0 0 86%; /* 86% — 다음 카드 peek */
 }
 

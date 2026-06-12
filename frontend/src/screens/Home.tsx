@@ -47,21 +47,33 @@ function questTitle(axis: string | null): string {
 // 홈 메뉴 캐러셀 카드 수(분석 / 퀘스트 / 피부타입 / 루틴) — 도트·인덱스 계산 공용.
 const MENU_COUNT = 4;
 
-// 캐러셀 메뉴 카드 — 한 화면에 큰 버튼 하나(스와이프로 다음 메뉴). hero(골드)는 분석 시작 한 장만.
+// 퀘스트 카드 아이콘(깃발) — 열린 퀘스트/준비중 두 분기가 공유.
+const questIcon = (
+  <>
+    <path d="M5.5 21V4" />
+    <path d="M5.5 4h11.8l-2.6 4 2.6 4H5.5" />
+  </>
+);
+
+// 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 히어로 카드(세로 4:5).
+// 사진 에셋 대신 카드별 컬러 글로우 + 대형 라인 아이콘이 '이미지 영역'을 맡고(다크 무드 유지),
+// 텍스트는 하단 중앙(키커/타이틀/서브). hero(분석 시작)만 골드 보더+글로우로 차등.
 function MenuCard({
   kicker,
   title,
   sub,
   hero = false,
+  tint = "var(--nl-accent)",
+  icon,
   onClick,
-  children,
 }: {
   kicker: string;
   title: string;
   sub?: string;
   hero?: boolean;
+  tint?: string; // 카드별 무드 색(글로우+아이콘+키커) — 팔레트 토큰만 사용
+  icon: ReactNode; // 24x24 viewBox stroke 패스(대형 렌더)
   onClick: () => void;
-  children?: ReactNode;
 }) {
   return (
     <button
@@ -69,65 +81,91 @@ function MenuCard({
       className="nl-press"
       onClick={onClick}
       style={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        textAlign: "left",
-        minHeight: 148,
-        padding: "16px",
+        justifyContent: "flex-end",
+        alignItems: "center",
+        textAlign: "center",
+        aspectRatio: "2 / 3", // 화면을 채우는 세로 히어로(올영 배너처럼 풀블리드 느낌)
+        overflow: "hidden",
+        padding: "22px 18px",
         borderRadius: "var(--nl-radius-lg)",
-        border: hero ? "none" : "1px solid var(--nl-border)",
-        background: hero ? "var(--nl-accent)" : "var(--nl-surface)",
-        color: hero ? "var(--nl-accent-ink)" : "var(--nl-text-primary)",
+        border: hero ? "1px solid var(--nl-accent)" : "1px solid var(--nl-border)",
+        background: "var(--nl-surface)",
+        color: "var(--nl-text-primary)",
         boxShadow: hero ? "var(--nl-shadow-cta)" : undefined, // 골드 글로우는 히어로 한 장만
         cursor: "pointer",
         fontFamily: "inherit",
       }}
     >
+      {/* '이미지 영역' — 상단 2/3을 채우는 무드 글로우 + 대형 아이콘. */}
       <span
+        aria-hidden
         style={{
-          fontSize: 11,
-          fontWeight: 700,
-          letterSpacing: "0.06em",
-          color: hero ? "rgba(26,18,6,0.65)" : "var(--nl-accent)",
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          paddingBottom: "34%", // 아이콘을 살짝 위로 — 하단은 텍스트 자리
+          background: `radial-gradient(70% 55% at 50% 30%, color-mix(in srgb, ${tint} 16%, transparent), transparent)`,
         }}
       >
-        {kicker}
+        <svg
+          width="96"
+          height="96"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={tint}
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ opacity: 0.92 }}
+        >
+          {icon}
+        </svg>
       </span>
-      <span style={{ display: "block" }}>
-        <span style={{ display: "block", fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em" }}>
+
+      {/* 하단 텍스트 블록(올영 패턴: 중앙 정렬, 타이틀이 주인공). */}
+      <span style={{ position: "relative", display: "block" }}>
+        <span
+          style={{
+            display: "block",
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.14em",
+            color: tint,
+          }}
+        >
+          {kicker}
+        </span>
+        <span
+          style={{
+            display: "block",
+            fontSize: 23,
+            fontWeight: 800,
+            lineHeight: 1.3,
+            letterSpacing: "-0.02em",
+            marginTop: 8,
+          }}
+        >
           {title}
         </span>
         {sub && (
           <span
             style={{
               display: "block",
-              fontSize: 12,
-              marginTop: 5,
-              lineHeight: 1.5,
-              color: hero ? "rgba(26,18,6,0.72)" : "var(--nl-text-muted)",
+              fontSize: 12.5,
+              marginTop: 7,
+              lineHeight: 1.55,
+              color: "var(--nl-text-muted)",
             }}
           >
             {sub}
           </span>
         )}
-        {children}
       </span>
-      {/* 진행 방향 어포던스 — 모든 카드 공통 화살표. */}
-      <svg
-        aria-hidden
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ alignSelf: "flex-end" }}
-      >
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </svg>
     </button>
   );
 }
@@ -302,6 +340,12 @@ export default function Home() {
           kicker="START"
           title="사진으로 분석 시작"
           sub="약 1분 · 눈썹·피부 중 골라서"
+          icon={
+            <>
+              <path d="M4 8h3.2L9 5.5h6L16.8 8H20a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+              <circle cx="12" cy="13.5" r="3.6" />
+            </>
+          }
           onClick={() => nav("/start")}
         />
 
@@ -311,11 +355,15 @@ export default function Home() {
             kicker="오늘의 퀘스트"
             title={questTitle(quest.axis)}
             sub="이어서 하면 비포/애프터가 쌓여"
+            tint="var(--nl-band-amber)"
+            icon={questIcon}
             onClick={() => nav("/quest")}
           />
         ) : (
           <MenuCard
             kicker="오늘의 퀘스트"
+            tint="var(--nl-band-amber)"
+            icon={questIcon}
             title={
               questData?.next_locked ? "다음 퀘스트 준비중" : "오늘의 관리 이어가기"
             }
@@ -352,6 +400,8 @@ export default function Home() {
           kicker="피부타입"
           title="30초 피부타입 테스트"
           sub="사진 없이 3문항 · 내 타입에 맞는 추천까지"
+          tint="var(--nl-ok)"
+          icon={<path d="M12 3.5s5.8 6.6 5.8 10.6a5.8 5.8 0 11-11.6 0C6.2 10.1 12 3.5 12 3.5z" />}
           onClick={() => nav("/skin-type")}
         />
 
@@ -360,6 +410,13 @@ export default function Home() {
           kicker="데일리"
           title="오늘의 루틴 출첵"
           sub="하루 한 번, 가볍게 XP 적립"
+          tint="var(--nl-text-secondary)"
+          icon={
+            <>
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+              <path d="M8 3v4M16 3v4M3.5 10h17M8.8 14.6l2.3 2.3 4.4-4.4" />
+            </>
+          }
           onClick={() => nav("/routine")}
         />
       </div>
