@@ -83,8 +83,9 @@ export default function RecommendSummary() {
 
       {!hasAny && <Notice>아직 모인 추천이 없어. 결과 화면에서 단계를 펼쳐보면 제품이 나와.</Notice>}
 
-      {/* 눈썹 '따라하기' 가이드/퀘스트로 — scan 전달(#9: 점수만, 이미지 없음). */}
-      <LinkButton onClick={() => nav("/quest", { state: { scan } })}>눈썹 따라하기 가이드 보기</LinkButton>
+      {/* #3 FIX: 눈썹 '따라하기' 가이드 — 축을 못 박아 /guide/eyebrow 로 간다. 이전엔 /quest 로 가서
+          '현재 열린 퀘스트'(피부일 수 있음)를 보여줘 '피부 관리 순서'가 뜨던 버그가 있었다. */}
+      <LinkButton onClick={() => nav("/guide/eyebrow")}>눈썹 따라하기 가이드 보기</LinkButton>
 
       <PrimaryButton onClick={() => nav("/")}>홈으로 돌아가기</PrimaryButton>
 

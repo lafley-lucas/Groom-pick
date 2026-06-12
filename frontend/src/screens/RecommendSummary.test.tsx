@@ -51,7 +51,7 @@ function renderAt(state: unknown) {
       <Routes>
         <Route path="/picks" element={<RecommendSummary />} />
         <Route path="/" element={<HomeProbe />} />
-        <Route path="/quest" element={<div>QUEST</div>} />
+        <Route path="/guide/:axis" element={<div>GUIDE</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -66,10 +66,12 @@ describe("RecommendSummary (/picks)", () => {
     expect(screen.getAllByText(/구매하러 가기/).length).toBe(2);
   });
 
-  it("has a guide link to /quest and a home button to /", () => {
+  it("has an eyebrow guide link to /guide/eyebrow and a home button to /", () => {
+    // #3 FIX: '눈썹 따라하기 가이드'는 /guide/eyebrow 로 — 현재 열린 퀘스트(피부일 수 있음)가 아니라
+    // 항상 눈썹 가이드를 보여준다.
     renderAt({ scan: scan() });
     fireEvent.click(screen.getByText(/눈썹 따라하기/));
-    expect(screen.getByText("QUEST")).toBeTruthy();
+    expect(screen.getByText("GUIDE")).toBeTruthy();
   });
 
   it("home button returns to /", () => {

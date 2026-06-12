@@ -327,6 +327,19 @@ export function getCurrentQuest(): Promise<CurrentQuestResponse> {
   return getJson<CurrentQuestResponse>("/api/quest/current");
 }
 
+// A specific axis's canonical how-to guide — independent of the user's single open quest.
+// Used by the result '가이드 보기' link and the pickup '응, 왔어' flow so an eyebrow guide is
+// always the eyebrow guide (never the current quest's axis). No score (M5).
+export interface AxisGuideResponse {
+  axis: string;
+  title: string;
+  guide_steps: GuideStep[];
+}
+
+export function getAxisGuide(axis: string): Promise<AxisGuideResponse> {
+  return getJson<AxisGuideResponse>(`/api/guide?axis=${encodeURIComponent(axis)}`);
+}
+
 // F4.4: register interest in a LOCKED axis's launch (the "출시되면 알림 받기" demand signal).
 // `axis` must be a notifiable (unvalidated) axis — shave/sideburn — else the server 400s. The
 // device header is the only identity; idempotent per (device, axis), so a re-tap just returns

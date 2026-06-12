@@ -1270,6 +1270,38 @@ def create_app() -> FastAPI:
             }
         )
 
+    @app.get("/api/guide")
+    async def axis_guide(
+        axis: str,
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """A specific AXIS's canonical how-to guide (first-party steps, #7), independent of the
+        user's single open quest.
+
+        Why this exists: /api/quest/current returns whatever ONE quest is open (M5 — one at a
+        time). The result screen's '눈썹 따라하기 가이드 보기' and the pickup '응, 왔어' flow want
+        a SPECIFIC axis's usage guide; routing them through the current quest showed the wrong
+        axis (e.g. the skin routine for an eyebrow guide). This reads the seeded Guide for the
+        requested axis directly. No score (M5/§6.3); same first-party content for everyone, so
+        no device scoping is needed (cheap read).
+        """
+        if axis not in ACTION_AXES:
+            raise HTTPException(status_code=400, detail={"error": "unknown_axis"})
+        axis_row = session.scalar(select(Axis).where(Axis.code == axis))
+        if axis_row is None:
+            raise HTTPException(status_code=404, detail={"error": "axis_not_found"})
+        # One guide per validated axis is seeded; order_by(code) keeps the pick deterministic
+        # if more are ever added for the same axis.
+        guide = session.scalar(
+            select(Guide).where(Guide.axis_id == axis_row.id).order_by(Guide.code)
+        )
+        if guide is None:
+            raise HTTPException(status_code=404, detail={"error": "guide_not_found"})
+        steps = [
+            {"step_no": st.step_no, "title": st.title, "body": st.body} for st in guide.steps
+        ]
+        return JSONResponse(content={"axis": axis, "title": guide.title, "guide_steps": steps})
+
     @app.post(
         "/api/quest/{quest_id}/complete",
         # Write endpoint -> same IP-only write cap as the onboarding writes (B3). A bot

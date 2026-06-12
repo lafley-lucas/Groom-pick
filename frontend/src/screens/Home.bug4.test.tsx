@@ -1,8 +1,8 @@
 /**
- * BUG4 / #1: 홈 재방문 픽업 카드에서 '응, 왔어'(배송확인)를 누르면 — 포인트 토스트(+XP)가 뜨고,
- * 토스트가 끝난 뒤 '사용법 → 변화 기록'으로 이어진다.
- *   - 받은 제품 '그 축' 퀘스트가 열려 있으면 → /quest(가이드=사용법) → 거기서 완료/재촬영 시 전/후 기록.
- *   - 그 축 퀘스트가 없으면 → 막다른 빈 퀘스트 대신 /capture로 바로 가서 전/후 기록(checkAxis).
+ * 홈 재방문 픽업 카드에서 '응, 왔어'(배송확인)를 누르면 — 딜레이(XP 토스트) 없이 즉시 받은 제품의
+ * '사용법 가이드'(/guide/:axis)로 이동한다. 눈썹 제품이면 눈썹, 피부 제품이면 피부 가이드(#4).
+ * 축은 '현재 열린 퀘스트'가 아니라 '받은 제품의 축'에서 온다(이전엔 /quest로 가 엉뚱한 축이 떴다).
+ * XP는 서버에서 적립만 되고, 토스트로 흐름을 막지 않는다.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -70,9 +70,9 @@ beforeEach(() => {
   });
 });
 
-describe("Home — 배송확인 후 사용법→변화기록 연결 (BUG4/#1)", () => {
-  it("그 축 퀘스트가 열려 있으면: +XP 토스트 후 /quest(사용법)로 이동", async () => {
-    mockGetQuest.mockResolvedValue(skinQuest); // 열린 skin 퀘스트 = 배송 제품 축과 동일
+describe("Home — '응, 왔어'(배송확인) → 즉시 제품 축 사용법 가이드 (#4)", () => {
+  it("딜레이(토스트) 없이 즉시 /guide/{제품 축}으로 이동", async () => {
+    mockGetQuest.mockResolvedValue(skinQuest);
     render(
       <MemoryRouter>
         <Home />
@@ -80,13 +80,12 @@ describe("Home — 배송확인 후 사용법→변화기록 연결 (BUG4/#1)", 
     );
 
     fireEvent.click(await screen.findByText("응, 왔어"));
-    // 배송확인도 포인트를 보여준다(이전 버그: 토스트 없이 빠져나감).
-    expect(await screen.findByText("+10 XP")).toBeTruthy();
-    expect(navigateMock).not.toHaveBeenCalled(); // 토스트 중엔 이동 보류
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/quest"), { timeout: 2500 });
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/guide/skin"));
+    // 토스트(딜레이) 없이 바로 이동 — '+10 XP'를 기다리지 않는다.
+    expect(screen.queryByText("+10 XP")).toBeNull();
   });
 
-  it("그 축 퀘스트가 없으면: 막다른 빈 퀘스트 대신 /capture로 바로 가 전/후 기록", async () => {
+  it("현재 열린 퀘스트 축과 무관하게 '제품의 축' 가이드로 간다(퀘스트 없어도 동일)", async () => {
     mockGetQuest.mockResolvedValue({ quest: null, locked_axes: [] });
     render(
       <MemoryRouter>
@@ -95,10 +94,6 @@ describe("Home — 배송확인 후 사용법→변화기록 연결 (BUG4/#1)", 
     );
 
     fireEvent.click(await screen.findByText("응, 왔어"));
-    expect(await screen.findByText("+10 XP")).toBeTruthy();
-    await waitFor(
-      () => expect(navigateMock).toHaveBeenCalledWith("/capture", { state: { checkAxis: "skin" } }),
-      { timeout: 2500 },
-    );
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/guide/skin"));
   });
 });

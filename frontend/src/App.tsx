@@ -12,6 +12,7 @@ import Analyzing from "./screens/Analyzing";
 import Result from "./screens/Result";
 import ScanError from "./screens/ScanError";
 import { Quest } from "./screens/Quest";
+import GuideView from "./screens/GuideView";
 import RecommendSummary from "./screens/RecommendSummary";
 import Routine from "./screens/Routine";
 import Progress from "./screens/Progress";
@@ -44,6 +45,7 @@ export default function App() {
       <Route path="/result" element={<Result />} />
       <Route path="/scan-error" element={<ScanError />} />
       <Route path="/quest" element={<Quest />} />
+      <Route path="/guide/:axis" element={<GuideView />} />
       <Route path="/picks" element={<RecommendSummary />} />
       <Route path="/routine" element={<Routine />} />
       <Route path="/share" element={<ShareCard />} />
