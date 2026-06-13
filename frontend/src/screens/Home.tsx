@@ -43,7 +43,7 @@ function questTitle(axis: string | null): string {
   return "오늘의 관리 이어가기";
 }
 
-// 홈 메뉴 캐러셀 카드 수(분석 / 퀘스트 / 피부타입 / 루틴) — 도트·인덱스 계산 공용.
+// 홈 메뉴 캐러셀 카드 수(분석 / 피부타입 / 퀘스트 / 루틴) — 도트·인덱스 계산 공용.
 const MENU_COUNT = 4;
 
 // 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
@@ -368,7 +368,7 @@ export default function Home() {
         사진 한 장이면 돼.
       </h1>
 
-      {/* ── 메뉴 캐러셀: 한 화면에 큰 버튼 하나, 옆으로 스와이프(분석/퀘스트/피부타입/루틴).
+      {/* ── 메뉴 캐러셀: 한 화면에 큰 버튼 하나, 옆으로 스와이프(분석/피부타입/퀘스트/루틴).
           음수 마진 + 패딩으로 화면 가장자리까지 흘리고(scroll bleed) 다음 카드를 살짝 보여준다. */}
       <div
         ref={trackRef}
@@ -392,24 +392,33 @@ export default function Home() {
           onClick={() => nav("/start")}
         />
 
-        {/* ② 오늘의 퀘스트 — 열린 퀘스트가 없으면 완료 표시 + 다음 축 알림 신청으로 동작. */}
+        {/* ② 피부타입 테스트(핸드오프 PART B) — 사진 없이 3문항. '진단' 표현 금지(#8) → '테스트'. */}
+        <MenuCard
+          kicker="피부타입"
+          title="30초 피부타입 테스트"
+          sub="사진 없이 3문항 · 내 타입에 맞는 추천까지"
+          tint="var(--nl-ok)"
+          image="/home/card-skin.jpg"
+          onClick={() => nav("/skin-type")}
+        />
+
+        {/* ③ 오늘의 퀘스트 — 타이틀은 '오늘의 퀘스트' 고정(메뉴 위계), 구체 퀘스트는 작은 보조줄로.
+            열린 퀘스트가 없으면 완료 표시 + 다음 축 알림 신청으로 동작(보조줄에 상태). */}
         {quest ? (
           <MenuCard
-            kicker="오늘의 퀘스트"
-            title={questTitle(quest.axis)}
-            sub="이어서 하면 비포/애프터가 쌓여"
+            kicker="QUEST"
+            title="오늘의 퀘스트"
+            sub={questTitle(quest.axis)}
             tint="var(--nl-band-amber)"
             image="/home/card-quest.jpg"
             onClick={() => nav("/quest")}
           />
         ) : (
           <MenuCard
-            kicker="오늘의 퀘스트"
+            kicker="QUEST"
+            title="오늘의 퀘스트"
             tint="var(--nl-band-amber)"
             image="/home/card-quest.jpg"
-            title={
-              questData?.next_locked ? "다음 퀘스트 준비중" : "오늘의 관리 이어가기"
-            }
             sub={
               questData
                 ? [
@@ -437,16 +446,6 @@ export default function Home() {
             }}
           />
         )}
-
-        {/* ③ 피부타입 테스트(핸드오프 PART B) — 사진 없이 3문항. '진단' 표현 금지(#8) → '테스트'. */}
-        <MenuCard
-          kicker="피부타입"
-          title="30초 피부타입 테스트"
-          sub="사진 없이 3문항 · 내 타입에 맞는 추천까지"
-          tint="var(--nl-ok)"
-          image="/home/card-skin.jpg"
-          onClick={() => nav("/skin-type")}
-        />
 
         {/* ④ 루틴 출첵 — 매일 작은 인증(§6.2). 사진이 어두운 웜톤(사우나) → tone="dark". */}
         <MenuCard

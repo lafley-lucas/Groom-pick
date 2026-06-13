@@ -63,9 +63,9 @@ describe("Home screen", () => {
         <Home />
       </MemoryRouter>,
     );
-    // 캐러셀 퀘스트 카드: 준비중 타이틀 + "다음은 털정리 — 눌러서 출시 알림 받기" 서브.
+    // 캐러셀 퀘스트 카드: '오늘의 퀘스트' 타이틀(고정) + "다음은 털정리 — 눌러서 출시 알림 받기" 서브.
     const hint = await screen.findByText(/다음은 털정리/);
-    expect(screen.getByText(/다음 퀘스트 준비중/)).toBeTruthy();
+    expect(screen.getByText("오늘의 퀘스트")).toBeTruthy();
     expect(hint.textContent).toContain("출시 알림 받기");
     // 카드(버튼) 탭 = 출시 알림 신청.
     fireEvent.click(hint.closest("button")!);
