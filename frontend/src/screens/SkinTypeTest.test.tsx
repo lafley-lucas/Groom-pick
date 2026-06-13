@@ -115,7 +115,8 @@ describe("SkinTypeTest — 설문 플로우 (CP-SKIN-1)", () => {
     await answerAll({ q1: /당기고 푸석해/, q2: /가끔/, q3: /가끔/ });
 
     expect(await screen.findByText(/건성에 가까워/)).toBeTruthy();
-    expect(screen.getByText(/자극에 좀 예민한 편이야/)).toBeTruthy();
+    // 예민 플래그는 본문 줄이 아닌 작은 칩(태그)으로 노출.
+    expect(screen.getByText(/자극에 예민한 편/)).toBeTruthy();
   });
 });
 
@@ -147,7 +148,7 @@ describe("SkinTypeTest — 저장 결과 재진입·다시 해보기", () => {
     expect(await screen.findByText(/지성에 가까워/)).toBeTruthy();
     expect(mockedPost).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText(/다시 해보기/));
+    fireEvent.click(screen.getByText("다시"));
     expect(await screen.findByText(/아무것도 안 바른 채로 30분/)).toBeTruthy();
   });
 
@@ -179,7 +180,7 @@ describe("SkinTypeTest — 결과 공유 (CP-SKIN-3 바이럴 훅)", () => {
     await renderScreen();
     await answerAll({ q1: /코·이마만 번들/, q2: /가끔/, q3: /없어/ });
 
-    await clickAsync(await screen.findByText(/결과 공유하기/));
+    await clickAsync(await screen.findByText("공유"));
     expect(share).toHaveBeenCalledOnce();
     expect(share.mock.calls[0][0].text).toMatch(/복합성/);
     vi.unstubAllGlobals();
@@ -192,8 +193,8 @@ describe("SkinTypeTest — 결과 공유 (CP-SKIN-3 바이럴 훅)", () => {
     await renderScreen();
     await answerAll({ q1: /당기고 푸석해/, q2: /자주 그래/, q3: /없어/ });
 
-    await clickAsync(await screen.findByText(/결과 공유하기/));
-    expect(await screen.findByText(/복사했어/)).toBeTruthy();
+    await clickAsync(await screen.findByText("공유"));
+    expect(await screen.findByText(/복사됨/)).toBeTruthy();
     expect(writeText).toHaveBeenCalledOnce();
     expect(writeText.mock.calls[0][0]).toMatch(/건성/);
     vi.unstubAllGlobals();

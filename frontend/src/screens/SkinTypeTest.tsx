@@ -3,7 +3,7 @@
 // "~에 가까워"(단정 금지). 판정 재계산·2차 LLM 없음(B2) — 화면은 보기 코드만 보내고 응답을 그린다.
 // 무사진 완결(CP-SKIN-4): 결과의 '루틴 보기'가 타입 가중(B5) 추천 4단계를 인라인으로 연다.
 // 말투(A3): 헤드라인·문항·결과 훅은 반말, 제품 설명은 ProductCards의 해요체 그대로.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getSkinType,
@@ -67,6 +67,29 @@ const TIME_LABEL: Record<string, string> = { both: "아침·저녁", am: "아침
 // 한 단계의 노출 제품(대표 → 대안 → 더보기). ProductPicks가 빈 배열이면 null 렌더(graceful).
 function stepProducts(s: SkinTypeStep): ProductCard[] {
   return [s.product_primary, s.product_alt, ...s.rest].filter((p): p is ProductCard => !!p);
+}
+
+// 결과 하단 유틸 링크(공유·다시·홈) — 전체폭 링크 스택 대신 한 줄로 압축(어수선함 제거).
+function UtilLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className="nl-press"
+      onClick={onClick}
+      style={{
+        background: "transparent",
+        border: "none",
+        color: "var(--nl-text-muted)",
+        fontSize: 13,
+        fontWeight: 600,
+        padding: "6px 10px",
+        cursor: "pointer",
+        font: "inherit",
+      }}
+    >
+      {children}
+    </button>
+  );
 }
 
 type Phase = "loading" | "survey" | "submitting" | "result" | "error";
@@ -175,7 +198,23 @@ export default function SkinTypeTest() {
         {/* #8: "~다" 단정 금지 — "~에 가까워". */}
         <Head>넌 {card.label}에 가까워</Head>
         <Body>{card.trait}</Body>
-        {sensitive && <Body>+ 자극에 좀 예민한 편이야</Body>}
+        {/* 예민 플래그 — 또 한 줄의 본문 대신 작은 칩(태그)으로 가볍게. */}
+        {sensitive && (
+          <span
+            style={{
+              display: "inline-block",
+              marginTop: 10,
+              padding: "5px 11px",
+              borderRadius: 99,
+              background: "var(--nl-accent-soft)",
+              color: "var(--nl-accent)",
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            자극에 예민한 편
+          </span>
+        )}
 
         <PrimaryButton onClick={() => setRoutineOpen((v) => !v)}>
           {routineOpen ? "루틴 접기" : "이 타입에 맞는 루틴 보기"}
@@ -196,16 +235,55 @@ export default function SkinTypeTest() {
             <Notice>이 타입에 맞춘 추천템을 채우는 중이야. 타입은 저장해뒀어.</Notice>
           ))}
 
-        <LinkButton onClick={() => void share(card.label)}>
-          {copied ? "복사했어! 붙여넣기만 하면 돼" : "결과 공유하기"}
-        </LinkButton>
-        {/* 모든 길은 결국 셀피로(§3 불변식) — 무사진 완결 후의 정확도 업셀. */}
-        <LinkButton onClick={() => nav("/start")}>사진으로 더 정확하게 보기</LinkButton>
-        <LinkButton onClick={restart}>다시 해보기</LinkButton>
-        <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>
+        {/* 보조 CTA — 모든 길은 결국 셀피로(§3 불변식). 유일한 보조 버튼(고스트). */}
+        <button
+          type="button"
+          className="nl-press"
+          onClick={() => nav("/start")}
+          style={{
+            width: "100%",
+            marginTop: 14,
+            padding: "15px",
+            borderRadius: "var(--nl-card-radius)",
+            background: "transparent",
+            border: "1px solid var(--nl-border-strong)",
+            color: "var(--nl-text-primary)",
+            fontSize: 15,
+            fontWeight: 600,
+            cursor: "pointer",
+            font: "inherit",
+          }}
+        >
+          사진으로 더 정확하게 보기
+        </button>
 
-        {/* #8/#4: 진단·불안 톤 0. 자가보고 화면과 같은 고정 문구. */}
-        <Notice>진단이 아니야. 네가 고른 답으로 타입 경향만 본 거야.</Notice>
+        {/* 유틸 한 줄 — 전체폭 링크 4개를 공유·다시·홈 한 줄로 압축. */}
+        <div
+          style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, marginTop: 16 }}
+        >
+          <UtilLink onClick={() => void share(card.label)}>{copied ? "복사됨 ✓" : "공유"}</UtilLink>
+          <span aria-hidden style={{ color: "var(--nl-text-faint)", fontSize: 11 }}>
+            ·
+          </span>
+          <UtilLink onClick={restart}>다시</UtilLink>
+          <span aria-hidden style={{ color: "var(--nl-text-faint)", fontSize: 11 }}>
+            ·
+          </span>
+          <UtilLink onClick={() => nav("/")}>홈으로</UtilLink>
+        </div>
+
+        {/* #8/#4: 진단·불안 톤 0. 박스 대신 옅은 한 줄. */}
+        <p
+          style={{
+            marginTop: 16,
+            textAlign: "center",
+            fontSize: 12,
+            lineHeight: 1.5,
+            color: "var(--nl-text-faint)",
+          }}
+        >
+          진단이 아니야 · 고른 답으로 타입 경향만 본 거야
+        </p>
       </Screen>
     );
   }
