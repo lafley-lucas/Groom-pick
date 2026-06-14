@@ -7,6 +7,7 @@ import { Navigate, useLocation, useNavigate, type Location } from "react-router-
 import { Screen, Head, Notice, PrimaryButton, LinkButton } from "../ui";
 import type { ProductCard, ScanResponse } from "../api";
 import ProductPicks from "./ProductPicks";
+import BundleCta from "./BundleCta";
 
 // 카테고리 코드 → 표시 이름(후보군 섹션 제목용).
 const CATEGORY_NAME: Record<string, string> = {
@@ -82,6 +83,13 @@ export default function RecommendSummary() {
       )}
 
       {!hasAny && <Notice>아직 모인 추천이 없어. 결과 화면에서 단계를 펼쳐보면 제품이 나와.</Notice>}
+
+      {/* PB '한번에 집으로(최저가)' — 추천을 한 번에 담는 수요 신호 CTA(관심 수집형). 추천이
+          하나라도 있을 때만(없으면 컴포넌트가 null). 피부+눈썹 대표 픽을 합쳐 개수/축구성만 전달. */}
+      <BundleCta
+        products={[...skin, ...eyebrow]}
+        axisMix={[skin.length ? "skin" : "", eyebrow.length ? "eyebrow" : ""].filter(Boolean).join("+")}
+      />
 
       {/* #3 FIX: 눈썹 '따라하기' 가이드 — 축을 못 박아 /guide/eyebrow 로 간다. 이전엔 /quest 로 가서
           '현재 열린 퀘스트'(피부일 수 있음)를 보여줘 '피부 관리 순서'가 뜨던 버그가 있었다. */}

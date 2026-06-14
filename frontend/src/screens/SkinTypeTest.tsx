@@ -15,54 +15,8 @@ import {
 } from "../api";
 import { Screen, Kicker, Head, Body, PrimaryButton, LinkButton, Notice } from "../ui";
 import ProductPicks from "./ProductPicks";
-
-// B2 문항·보기 (코드 닫힌 집합 — 서버 SkinTypeRequest와 1:1).
-const QUESTIONS: { key: keyof SkinTypeAnswers; question: string; options: { code: string; label: string }[] }[] = [
-  {
-    key: "q1",
-    question: "주말에 세수하고 귀찮아서 아무것도 안 바르면, 좀 지나서 얼굴이 어때?",
-    options: [
-      { code: "A", label: "가뭄 난 것처럼 당기고 푸석해" },
-      { code: "B", label: "코랑 이마(T존)만 개기름 끼고, 볼은 당겨" },
-      { code: "C", label: "얼굴 전체에 기름이 번들거려 (근데 속은 당김)" },
-      { code: "D", label: "아무 느낌 없고 그냥 편안해" },
-    ],
-  },
-  {
-    key: "q2",
-    question: "환절기나 겨울만 되면 얼굴이 하얗게 뜨거나 찢어질 듯이 당겨?",
-    options: [
-      { code: "A", label: "겨울엔 늘 하얗게 뜨고 보습 필수야" },
-      { code: "B", label: "가끔 컨디션 안 좋으면 그래" },
-      { code: "C", label: "그런 적 거의 없어, 늘 맨들맨들해" },
-    ],
-  },
-  {
-    key: "q3",
-    question: "화장품 새로 바꾸거나 면도하고 나면 얼굴 따갑고 붉어져?",
-    options: [
-      { code: "A", label: "툭하면 뒤집어지고 엄청 따가워" },
-      { code: "B", label: "가끔 독한 거 바르면 화끈거려" },
-      { code: "C", label: "아무거나 막 발라도 멀쩡해" },
-    ],
-  },
-];
-
-// B4 타입 카드: 라벨 + 한 줄 특징. "~에 가까워"는 결과 헤드라인에서 조립(#8 단정 금지).
-const TYPE_CARD: Record<string, { label: string; trait: string }> = {
-  dry: { label: "건성", trait: "수분이 잘 마르는 편이라 보습이 1순위야" },
-  oily: { label: "지성", trait: "유분이 많은 편이라 가벼운 제형이 잘 맞아" },
-  combination: { label: "복합성", trait: "T존은 기름지고 볼·속은 당기는 편이야. 한국 남자한테 제일 흔해" },
-  normal: { label: "중성", trait: "밸런스 좋은 편이야. 기본만 잘 챙기면 돼" },
-};
-
-const STEP_NAME: Record<string, string> = {
-  cleansing: "클렌징",
-  toner: "토너",
-  moisture: "보습",
-  suncream: "선크림",
-};
-const TIME_LABEL: Record<string, string> = { both: "아침·저녁", am: "아침", pm: "저녁" };
+// 문항·타입카드는 단일 출처(survey/skinQuestions) — 통합 설문(IntakeSurvey)과 공유.
+import { SKIN_QUESTIONS, TYPE_CARD, STEP_NAME, TIME_LABEL } from "../survey/skinQuestions";
 
 // 한 단계의 노출 제품(대표 → 대안 → 더보기). ProductPicks가 빈 배열이면 null 렌더(graceful).
 function stepProducts(s: SkinTypeStep): ProductCard[] {
@@ -290,7 +244,7 @@ export default function SkinTypeTest() {
 
   // --- 설문 (한 화면 한 문항, 탭 진행 — CP-SKIN-1) -------------------------
   const idx = !answers.q1 ? 0 : !answers.q2 ? 1 : 2;
-  const q = QUESTIONS[idx];
+  const q = SKIN_QUESTIONS[idx];
   return (
     <Screen>
       <Kicker>피부타입 · {idx + 1}/3</Kicker>

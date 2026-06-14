@@ -4,7 +4,7 @@ import Intro from "./screens/Intro";
 import { TabShell } from "./screens/TabShell";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
-import IntakeStart from "./screens/IntakeStart";
+import IntakeSurvey from "./screens/IntakeSurvey";
 import IntakeChoice from "./screens/IntakeChoice";
 import TroubleReport from "./screens/TroubleReport";
 import Capture from "./screens/Capture";
@@ -35,8 +35,10 @@ export default function App() {
       <Route path="/progress" element={<TabShell><Progress /></TabShell>} />
       <Route path="/profile" element={<TabShell><Profile /></TabShell>} />
 
-      {/* 축-먼저 인테이크 퍼널 (피부 축은 셀카 직전 /trouble 자가보고 경유) */}
-      <Route path="/start" element={<IntakeStart />} />
+      {/* 방향 전환: /start = 통합 설문(피부타입3+그루밍2) → /trouble → 셀피. 모든 길은 사진으로(불변식).
+          축 선택(IntakeStart)/입구 선택(IntakeChoice)은 메인 흐름에서 분리 — /intake/:axis 는 딥링크
+          호환용으로만 남긴다. 피부 축은 셀카 직전 /trouble 자가보고 경유. */}
+      <Route path="/start" element={<IntakeSurvey />} />
       <Route path="/intake/:axis" element={<IntakeChoice />} />
       <Route path="/trouble" element={<TroubleReport />} />
 

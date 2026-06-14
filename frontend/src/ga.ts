@@ -42,3 +42,10 @@ export function trackPageview(path: string) {
     page_location: window.location.origin + path,
   });
 }
+
+// 범용 커스텀 이벤트(예: PB '한번에 집으로' 수요 신호). pageview와 같은 ENABLED/booted 가드 —
+// 미설정/개발이면 전부 no-op. A5: 이미지·PII는 절대 params에 싣지 않는다(불투명 카운트·코드만).
+export function trackEvent(name: string, params?: Record<string, unknown>) {
+  if (!ENABLED || !booted) return;
+  window.gtag("event", name, params ?? {});
+}

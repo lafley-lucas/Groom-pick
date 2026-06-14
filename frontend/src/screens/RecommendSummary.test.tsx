@@ -66,6 +66,20 @@ describe("RecommendSummary (/picks)", () => {
     expect(screen.getAllByText(/구매하러 가기/).length).toBe(2);
   });
 
+  it("추천이 있으면 PB '한번에 집으로' CTA를 노출한다", () => {
+    renderAt({ scan: scan() });
+    expect(screen.getByText(/한번에 집으로/)).toBeTruthy();
+  });
+
+  it("추천이 하나도 없으면 CTA를 숨긴다", () => {
+    const empty = scan({
+      skin: { band: "관리 필요", observations: "", medical_routing: false, steps: [] },
+      eyebrow_products: [],
+    });
+    renderAt({ scan: empty });
+    expect(screen.queryByText(/한번에 집으로/)).toBeNull();
+  });
+
   it("has an eyebrow guide link to /guide/eyebrow and a home button to /", () => {
     // #3 FIX: '눈썹 따라하기 가이드'는 /guide/eyebrow 로 — 현재 열린 퀘스트(피부일 수 있음)가 아니라
     // 항상 눈썹 가이드를 보여준다.

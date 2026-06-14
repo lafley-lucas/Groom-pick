@@ -4,6 +4,7 @@ import { copy } from "../copy";
 import AxisResults from "./AxisResults";
 import ResultActions from "./ResultActions";
 import FeltFeedback from "./FeltFeedback";
+import GroomingRecap from "./GroomingRecap";
 
 // S-First (§6.1, M5). The headline is the START + the first quest CTA — NEVER a big
 // absolute score (that lives only on /progress, §6.3). If the overall band is "start"
@@ -22,6 +23,9 @@ export default function ResultFirst({ scan }: { scan: ScanResponse }) {
 
       {isStartBand && <Notice>{copy.resultFirst.startReframe}</Notice>}
       {scan.overall_note && <Body>{scan.overall_note}</Body>}
+
+      {/* 설문(피부타입+그루밍) 반영 — '물어본 걸 반영했다'는 신뢰 라인. 세션에 답 없으면 미노출. */}
+      <GroomingRecap />
 
       {/* 두 축(눈썹/피부)을 같은 형태로: 헤더(밴드칩)+관찰+추천. 절대점수 비노출(M5). */}
       <AxisResults scan={scan} />
