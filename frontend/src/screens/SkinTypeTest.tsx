@@ -20,30 +20,30 @@ import ProductPicks from "./ProductPicks";
 const QUESTIONS: { key: keyof SkinTypeAnswers; question: string; options: { code: string; label: string }[] }[] = [
   {
     key: "q1",
-    question: "세수하고 아무것도 안 바른 채로 30분쯤 지나면, 얼굴이 어때?",
+    question: "주말에 세수하고 귀찮아서 아무것도 안 바르면, 좀 지나서 얼굴이 어때?",
     options: [
-      { code: "A", label: "당기고 푸석해" },
-      { code: "B", label: "코·이마만 번들, 볼은 보통이거나 당겨" },
-      { code: "C", label: "얼굴 전체가 번들거려" },
-      { code: "D", label: "별 느낌 없이 편안해" },
+      { code: "A", label: "가뭄 난 것처럼 당기고 푸석해" },
+      { code: "B", label: "코랑 이마(T존)만 개기름 끼고, 볼은 당겨" },
+      { code: "C", label: "얼굴 전체에 기름이 번들거려 (근데 속은 당김)" },
+      { code: "D", label: "아무 느낌 없고 그냥 편안해" },
     ],
   },
   {
     key: "q2",
-    question: "세안 직후나 겨울에 얼굴 당기거나 각질 일어나?",
+    question: "환절기나 겨울만 되면 얼굴이 하얗게 뜨거나 찢어질 듯이 당겨?",
     options: [
-      { code: "A", label: "자주 그래" },
-      { code: "B", label: "가끔" },
-      { code: "C", label: "거의 없어" },
+      { code: "A", label: "겨울엔 늘 하얗게 뜨고 보습 필수야" },
+      { code: "B", label: "가끔 컨디션 안 좋으면 그래" },
+      { code: "C", label: "그런 적 거의 없어, 늘 맨들맨들해" },
     ],
   },
   {
     key: "q3",
-    question: "새 화장품 바르면 따갑거나 붉어진 적 있어?",
+    question: "화장품 새로 바꾸거나 면도하고 나면 얼굴 따갑고 붉어져?",
     options: [
-      { code: "A", label: "자주" },
-      { code: "B", label: "가끔" },
-      { code: "C", label: "없어" },
+      { code: "A", label: "툭하면 뒤집어지고 엄청 따가워" },
+      { code: "B", label: "가끔 독한 거 바르면 화끈거려" },
+      { code: "C", label: "아무거나 막 발라도 멀쩡해" },
     ],
   },
 ];
@@ -52,7 +52,7 @@ const QUESTIONS: { key: keyof SkinTypeAnswers; question: string; options: { code
 const TYPE_CARD: Record<string, { label: string; trait: string }> = {
   dry: { label: "건성", trait: "수분이 잘 마르는 편이라 보습이 1순위야" },
   oily: { label: "지성", trait: "유분이 많은 편이라 가벼운 제형이 잘 맞아" },
-  combination: { label: "복합성", trait: "T존은 기름지고 볼은 건조한, 한국 남자한테 제일 흔한 타입이야" },
+  combination: { label: "복합성", trait: "T존은 기름지고 볼·속은 당기는 편이야. 한국 남자한테 제일 흔해" },
   normal: { label: "중성", trait: "밸런스 좋은 편이야. 기본만 잘 챙기면 돼" },
 };
 

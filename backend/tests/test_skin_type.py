@@ -2,7 +2,7 @@
 
 Covers:
   * judge_skin_type(): B3 결정론 판정 — 12개 (Q1,Q2) 전조합 기대표 + Q3 민감 flag 독립성;
-  * B6 엣지: Q1=C(전체 번들)+Q2=A(당김 자주) = 수분부족지성 → v0는 oily(타이 시 oily 우선);
+  * 수분부족지성: Q1=C(전체 번들)+Q2=A(겨울당김) → combination 분기(v2) + 약산성·순한 클렌저 가중;
   * type_boost(): B5 제형 가중치 — (타입, 카탈로그 카테고리)별 키워드 부스트, 민감 flag는 선크림만.
 
 판정은 결정론(B2: 2차 LLM 금지). 이 테스트가 B3 의사코드와 1:1임을 고정한다(CP-SKIN-2).
@@ -21,8 +21,8 @@ from app.services.skin_type import (
 
 # --- B3 판정: (Q1, Q2) 전조합 기대표 ----------------------------------------
 # combo=2 if Q1==B; dry=(2 if Q1==A)+(2/1/0 for Q2 A/B/C... wait — see service);
-# 기대값은 B3 의사코드를 손으로 계산한 것: Q1=A→dry, B→combination, C→oily(타이 포함),
-# Q1=D는 Q2가 가른다(A→dry, B/C→normal).
+# 기대값은 B3 의사코드를 손으로 계산: Q1=A→dry, B→combination; C는 Q2가 가른다
+# (A→combination 수분부족지성, B/C→oily); Q1=D도 Q2가 가른다(A→dry, B/C→normal).
 FULL_MATRIX = [
     ("A", "A", "dry"),
     ("A", "B", "dry"),
@@ -30,7 +30,7 @@ FULL_MATRIX = [
     ("B", "A", "combination"),
     ("B", "B", "combination"),
     ("B", "C", "combination"),
-    ("C", "A", "oily"),  # B6 엣지: 수분부족지성 → v0는 oily 우선
+    ("C", "A", "combination"),  # 수분부족지성: 전체 번들(C)+겨울당김(A) → 복합성 분기(v2)
     ("C", "B", "oily"),
     ("C", "C", "oily"),
     ("D", "A", "dry"),
@@ -81,6 +81,16 @@ def test_dry_boosts_cream_moisturizer():
 def test_combination_boosts_light_texture_moisturizer():
     """combination → 부위별(T존 가볍게) = 가벼운 제형 보습 ↑ (B5)."""
     assert type_boost("라운드랩 포맨 1025 독도 올인원 플루이드", "moisturizer", "combination", "none") > 0
+
+
+def test_combination_boosts_gentle_not_oil_stripping_cleanser():
+    """수분부족지성(→combination)은 약산성·순한·저자극 클렌저만 ↑. 오일컷·모공 류는 지성
+    전용 — 속당김 피부를 더 벗겨내지 않게. 같은 오일컷 제품이 oily엔 ↑, combination엔 0."""
+    assert type_boost("코스알엑스 약산성 굿모닝 젤", "gentle_cleanser", "combination", "none") > 0
+    assert type_boost("토리든 다이브인 저자극 클렌저", "gentle_cleanser", "combination", "none") > 0
+    oil_cut = "그루밍 모공 오일컷 폼클렌저"
+    assert type_boost(oil_cut, "gentle_cleanser", "oily", "none") > 0
+    assert type_boost(oil_cut, "gentle_cleanser", "combination", "none") == 0
 
 
 def test_sensitive_boosts_gentle_sunscreen_for_any_type():

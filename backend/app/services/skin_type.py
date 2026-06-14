@@ -8,7 +8,7 @@ B5 제형 가중치: 타입은 별도 SKU 라인이 아니라 기존 T1/T2 정�
 (SKU 증설 0). 카탈로그에 제형 컬럼이 없으므로 제품명 키워드 매칭(결정론)으로 본다 —
 recommendation_rules.json 의 keyword_boosts 와 같은 패턴. 키워드는 (타입, 카탈로그
 카테고리) 페어에만 작용한다(B5 표 그대로: dry=크림형 보습·순한 클렌저, oily=젤형
-보습·약산성/오일컷 클렌저, combination=가벼운 제형 보습, 민감 flag=저자극 선크림만).
+보습·약산성/오일컷 클렌저, combination=가벼운 제형 보습·약산성/순한 클렌저, 민감 flag=저자극 선크림만).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from __future__ import annotations
 SKIN_TYPES: tuple[str, ...] = ("dry", "oily", "combination", "normal")
 SENSITIVE_FLAGS: tuple[str, ...] = ("none", "mild", "strong")
 
-# 설문 보기 코드 (B2). 부위편차 문항(구 Q2)은 제거됨 — 복합성은 Q1-B 단일 신호(B6 한계).
+# 설문 보기 코드 (B2). 복합성은 Q1-B(T존 따로) 또는 수분부족지성(Q1=C+Q2=A)으로 분기(v2).
 Q1_CODES: tuple[str, ...] = ("A", "B", "C", "D")
 Q2_CODES: tuple[str, ...] = ("A", "B", "C")
 Q3_CODES: tuple[str, ...] = ("A", "B", "C")
@@ -28,7 +28,8 @@ _SENSITIVE_BY_Q3 = {"A": "strong", "B": "mild", "C": "none"}
 def judge_skin_type(q1: str, q2: str, q3: str) -> tuple[str, str]:
     """(Q1, Q2, Q3) 보기 코드 → (skin_type, sensitive_flag). B3 의사코드 그대로.
 
-    타이 시 oily 우선(B6: Q1=C+Q2=A 수분부족지성은 v0에서 oily로 단순 처리).
+    수분부족지성(Q1=C 겉기름 + Q2=A 겨울당김)은 oily가 아니라 combination으로 분기한다
+    (v2, B6 트리거 반영) — 단순 oily면 오일컷 클렌저로 더 벗겨내므로. 그 외 타이는 oily 우선.
     닫힌 집합 밖 코드는 ValueError — 자유 문자열이 판정·저장에 흘러들지 않게.
     """
     if q1 not in Q1_CODES or q2 not in Q2_CODES or q3 not in Q3_CODES:
@@ -39,6 +40,10 @@ def judge_skin_type(q1: str, q2: str, q3: str) -> tuple[str, str]:
     oily = (2 if q1 == "C" else 0) + (1 if q2 == "C" else 0)
 
     if combo >= 2:
+        skin_type = "combination"
+    elif oily >= 2 and dry >= 2:
+        # 수분부족지성: 전체 번들(Q1=C)이면서 겨울에 늘 당김(Q2=A) — 겉기름·속당김이
+        # 동시에 터지는 유일한 칸(C,A). 단순 oily면 오일컷 클렌저로 더 벗겨내므로 복합성으로.
         skin_type = "combination"
     elif oily >= dry and oily >= 2:
         skin_type = "oily"
@@ -59,8 +64,10 @@ _TYPE_CATEGORY_KEYWORDS: dict[tuple[str, str], tuple[str, ...]] = {
     # oily: 젤형 보습 ↑, 약산성/오일컷 클렌저.
     ("oily", "moisturizer"): ("젤", "플루이드", "로션", "워터"),
     ("oily", "gentle_cleanser"): ("약산성", "오일컷", "오일 컨트롤", "모공", "포어"),
-    # combination: 부위별(T존 가볍게) — 가벼운 제형 보습만 v0 반영.
+    # combination: 가벼운 제형 보습 + 수분부족지성용 약산성·순한 클렌저.
+    # 오일컷·모공·포어는 일부러 뺀다 — 속당김 피부를 더 벗겨내지 않게, 지성과 구별.
     ("combination", "moisturizer"): ("젤", "플루이드", "로션", "워터"),
+    ("combination", "gentle_cleanser"): ("약산성", "순한", "저자극"),
 }
 
 # 민감 flag(mild|strong) → '선크림만' ↑ (B5 표 그대로: 무향·저자극·무기자차 + 민감 전용 표기).
