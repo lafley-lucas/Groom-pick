@@ -7,7 +7,12 @@ __pycache__/
 
 # Secrets / local config (NEVER COMMIT)
 .env
+.env.*
+!.env.example
 *.env.local
+
+# Vercel CLI local config (프로젝트 링크 ID 등 — 커밋 불필요)
+.vercel
 
 # Databases (process-and-discard; no image data anyway)
 *.db
@@ -19,6 +24,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 shots/
+shots-light/
 
 # Logs
 *.log
