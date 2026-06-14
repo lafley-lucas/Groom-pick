@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://groom-pick.vercel.app/sitemap.xml
+Sitemap: https://groompick.vercel.app/sitemap.xml
