@@ -228,6 +228,56 @@ export interface SkinTypeResponse {
   steps: SkinTypeStep[];
 }
 
+// --- 바우만 빠른 진단 (2026-06-16 spec) ---
+// 보기 코드는 백엔드 BaumannRequest와 1:1 닫힌 집합. q1~q12만 서버로(그루밍은 sessionStorage).
+export interface BaumannAnswers {
+  q1: "whole_oily" | "tzone_only" | "neutral" | "dry";
+  q2: "yes" | "no" | "unsure";
+  q3: "often" | "some" | "none";
+  q4: "often" | "some" | "none";
+  q5: "often" | "some" | "none";
+  q6: "yes" | "some" | "none";
+  q7: "long" | "some" | "short";
+  q8: "yes" | "mid" | "indoor";
+  q9: "u20" | "30s" | "40s" | "50p";
+  q10: "none" | "mild" | "severe";
+  q11: "electric" | "wet" | "none";
+  q12: "no_sticky" | "any" | "rich";
+}
+
+export interface ConcernBand {
+  dim: string;
+  label: string;
+  level: "good" | "normal" | "watch";
+  score: number;
+}
+
+export interface RoutineStep {
+  time: "both" | "am" | "pm";
+  category: string;
+  product: ProductCard | null;
+  edu_note: string | null;
+}
+
+export interface SkinReport {
+  baumann_type: string; // "OSPW"
+  type_name: string;
+  axes: Record<string, { pole: string; score: number; confidence: string }>;
+  flags: { combination: boolean; dehydration: boolean };
+  safety_gate: "none" | "mild" | "severe";
+  concern_bands: ConcernBand[];
+  routine: { base: string; addons: string[]; steps: RoutineStep[] };
+  confidence: "low" | "med" | "high";
+}
+
+export function postSkinReport(answers: BaumannAnswers): Promise<SkinReport> {
+  return postJson<SkinReport>("/api/skin-report", answers);
+}
+
+export function getSkinReportType(): Promise<{ baumann_type: string | null }> {
+  return getJson<{ baumann_type: string | null }>("/api/skin-report");
+}
+
 export function postSkinType(answers: SkinTypeAnswers): Promise<SkinTypeResponse> {
   return postJson<SkinTypeResponse>("/api/skin-type", answers);
 }
