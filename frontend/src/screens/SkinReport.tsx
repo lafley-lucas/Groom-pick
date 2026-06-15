@@ -56,9 +56,11 @@ export default function SkinReport() {
         ) : (
           <>
             {/* 컨셉 밴드 — '답변 기반' 명시(측정 아님 #4) */}
-            <p style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 20 }}>
-              네 답변 기반 — 측정값이 아니라 셀피로 더 정확하게 잡을 수 있어.
-            </p>
+            {report.concern_bands.length > 0 && (
+              <p style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 20 }}>
+                네 답변 기반 — 측정값이 아니라 셀피로 더 정확하게 잡을 수 있어.
+              </p>
+            )}
             {report.concern_bands.map((b) => (
               <div key={b.dim} style={{ marginTop: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
@@ -81,7 +83,9 @@ export default function SkinReport() {
             ))}
 
             {/* 추천 루틴 — 카테고리별 1 + edu_note */}
-            <Head>추천 루틴</Head>
+            <p style={{ fontSize: 18, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 24 }}>
+              추천 루틴
+            </p>
             {report.routine.steps.map((s) => (
               <div
                 key={s.category}

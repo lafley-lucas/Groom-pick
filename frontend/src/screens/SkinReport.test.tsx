@@ -11,7 +11,6 @@ vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
   return { ...actual, useNavigate: () => navigate };
 });
-vi.mock("../api", () => ({ getSkinReportType: vi.fn() }));
 
 const REPORT: SkinReportData = {
   baumann_type: "OSPW",
@@ -74,5 +73,11 @@ describe("SkinReport", () => {
   it("stash 없으면 /start로 리다이렉트", () => {
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
     expect(navigate).toHaveBeenCalledWith("/start", { replace: true });
+  });
+
+  it("저신뢰(low)면 셀피 권유 보조 문구가 보인다", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(screen.getByText(/셀피 한 장이면/)).toBeInTheDocument();
   });
 });
