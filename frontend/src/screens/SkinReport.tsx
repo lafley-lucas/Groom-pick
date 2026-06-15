@@ -1,0 +1,122 @@
+// 바우만 리포트(2026-06-16) — 사진 전 미리보기. 타입 히어로 → 컨셉 밴드 → 추천 루틴 → 사진 CTA.
+// 디자인: 현재 웜 크림 테마(--nl-*)·ui.tsx 재사용, 새 색/이모지 금지. 밴드색은 빨강 금지(#4):
+// good=세이지, normal=뮤트, watch=브론즈(긍정 프레임). severe → 피부과 권유 카드(제품 차단 §7).
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { SkinReport as SkinReportData } from "../api";
+import { readReport } from "../survey/reportStash";
+import { Screen, Kicker, Head, Body, Notice, PrimaryButton } from "../ui";
+
+const LEVEL_COLOR: Record<string, string> = {
+  good: "var(--nl-ok)",        // 세이지
+  normal: "var(--nl-text-faint)",
+  watch: "var(--nl-accent)",   // 브론즈 — 신호등 빨강 금지(#4)
+};
+const LEVEL_LABEL: Record<string, string> = { good: "양호", normal: "보통", watch: "주의" };
+
+export default function SkinReport() {
+  const nav = useNavigate();
+  const [report] = useState<SkinReportData | null>(() => readReport());
+
+  // 직접 진입/새로고침으로 stash 없음 → 설문부터 다시(graceful).
+  useEffect(() => {
+    if (!report) nav("/start", { replace: true });
+  }, [report, nav]);
+  if (!report) return null;
+
+  const severe = report.safety_gate === "severe";
+
+  return (
+    <Screen>
+      <div className="nl-stagger">
+        <Kicker>빠른 피부 리포트</Kicker>
+
+        {/* 타입 히어로 — 4글자 크게 + 친근한 이름 + 신뢰도 */}
+        <div style={{ marginTop: 8 }}>
+          <div
+            style={{
+              fontFamily: "var(--nl-font-display)",
+              fontSize: 44,
+              fontWeight: 560 as never,
+              letterSpacing: "0.08em",
+              color: "var(--nl-text-primary)",
+            }}
+          >
+            {report.baumann_type}
+          </div>
+          <Head>{report.type_name}</Head>
+        </div>
+
+        {severe ? (
+          /* 안전 게이트 severe — 제품/루틴 숨기고 피부과 권유 (§7) */
+          <Notice tone="warn">
+            지금은 올라온 트러블이 넓고 따가운 단계로 보여. 제품을 권하기보다,
+            가까운 <b>피부과</b> 진료를 먼저 받아보길 권해. 가라앉은 다음에 다시 봐줄게.
+          </Notice>
+        ) : (
+          <>
+            {/* 컨셉 밴드 — '답변 기반' 명시(측정 아님 #4) */}
+            <p style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 20 }}>
+              네 답변 기반 — 측정값이 아니라 셀피로 더 정확하게 잡을 수 있어.
+            </p>
+            {report.concern_bands.map((b) => (
+              <div key={b.dim} style={{ marginTop: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                  <span style={{ color: "var(--nl-text-secondary)" }}>{b.label}</span>
+                  <span style={{ color: LEVEL_COLOR[b.level], fontWeight: 600 }}>
+                    {LEVEL_LABEL[b.level]}
+                  </span>
+                </div>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--nl-surface-2)", marginTop: 6 }}>
+                  <div
+                    style={{
+                      width: `${b.score}%`,
+                      height: "100%",
+                      borderRadius: 3,
+                      background: LEVEL_COLOR[b.level],
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+
+            {/* 추천 루틴 — 카테고리별 1 + edu_note */}
+            <Head>추천 루틴</Head>
+            {report.routine.steps.map((s) => (
+              <div
+                key={s.category}
+                style={{
+                  marginTop: 12,
+                  padding: "var(--nl-card-pad)",
+                  borderRadius: "var(--nl-card-radius)",
+                  background: "var(--nl-surface)",
+                  boxShadow: "var(--nl-shadow-card)",
+                }}
+              >
+                <div style={{ fontSize: 11, color: "var(--nl-text-muted)" }}>
+                  {s.time === "am" ? "아침" : s.time === "pm" ? "저녁" : "아침·저녁"}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 2 }}>
+                  {s.product ? s.product.name : "준비 중"}
+                </div>
+                {s.edu_note && (
+                  <div style={{ fontSize: 13, color: "var(--nl-text-secondary)", marginTop: 4 }}>
+                    {s.edu_note}
+                  </div>
+                )}
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* 사진 정밀화 CTA — 저신뢰면 더 강하게 권한다 */}
+        <PrimaryButton onClick={() => nav("/trouble")}>
+          {severe ? "그래도 사진 찍어볼래" : "사진 한 장으로 더 정확하게"}
+        </PrimaryButton>
+        {report.confidence === "low" && !severe && (
+          <Body>지금은 답변만으로 잡은 거라, 셀피 한 장이면 훨씬 정확해져.</Body>
+        )}
+      </div>
+    </Screen>
+  );
+}

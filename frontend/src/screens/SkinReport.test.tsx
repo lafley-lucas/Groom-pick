@@ -1,0 +1,78 @@
+/** 리포트 화면: stash에서 읽어 타입 히어로/밴드/루틴 렌더, severe면 피부과 카드, CTA→/trouble. */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import SkinReport from "./SkinReport";
+import { REPORT_STASH_KEY } from "../survey/reportStash";
+import type { SkinReport as SkinReportData } from "../api";
+
+const navigate = vi.fn();
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+  return { ...actual, useNavigate: () => navigate };
+});
+vi.mock("../api", () => ({ getSkinReportType: vi.fn() }));
+
+const REPORT: SkinReportData = {
+  baumann_type: "OSPW",
+  type_name: "예민 지성형",
+  axes: {},
+  flags: { combination: false, dehydration: false },
+  safety_gate: "none",
+  concern_bands: [
+    { dim: "sebum", label: "유분", level: "watch", score: 90 },
+    { dim: "hydration", label: "수분", level: "normal", score: 50 },
+  ],
+  routine: {
+    base: "oily_sensitive",
+    addons: ["aging"],
+    steps: [
+      { time: "both", category: "gentle_cleanser", product: { id: "1", name: "약산성 젤", category: "gentle_cleanser", price_band: "₩10,000", source_url: null, edu_note: "왜 골랐나", is_starter: true }, edu_note: "왜 골랐나" },
+    ],
+  },
+  confidence: "low",
+};
+
+beforeEach(() => {
+  navigate.mockClear();
+  sessionStorage.clear();
+});
+
+describe("SkinReport", () => {
+  it("stash 리포트로 타입 코드+이름과 밴드를 그린다", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(screen.getByText("OSPW")).toBeInTheDocument();
+    expect(screen.getByText(/예민 지성형/)).toBeInTheDocument();
+    expect(screen.getByText("유분")).toBeInTheDocument();
+    expect(screen.getByText(/약산성 젤/)).toBeInTheDocument();
+  });
+
+  it("'답변 기반(측정 아님)' 문구를 노출한다(#4)", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(screen.getByText(/답변 기반/)).toBeInTheDocument();
+  });
+
+  it("CTA를 누르면 /trouble로 간다(사진 정밀화)", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    fireEvent.click(screen.getByText(/사진/));
+    expect(navigate).toHaveBeenCalledWith("/trouble");
+  });
+
+  it("severe면 피부과 권유 카드, 루틴 제품 숨김", () => {
+    sessionStorage.setItem(
+      REPORT_STASH_KEY,
+      JSON.stringify({ ...REPORT, safety_gate: "severe", routine: { base: "SAFE_DERM", addons: [], steps: [] } }),
+    );
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(screen.getByText(/피부과/)).toBeInTheDocument();
+    expect(screen.queryByText(/약산성 젤/)).not.toBeInTheDocument();
+  });
+
+  it("stash 없으면 /start로 리다이렉트", () => {
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(navigate).toHaveBeenCalledWith("/start", { replace: true });
+  });
+});
