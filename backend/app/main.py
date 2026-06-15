@@ -100,6 +100,13 @@ from app.services.skin_step_mapping import (
     map_skin_steps,
 )
 from app.services.skin_type import judge_skin_type, type_boost
+from app.services.baumann import score_baumann, BaumannProfile
+from app.services.baumann_routine import (
+    resolve_routine,
+    routine_categories,
+    concern_keyword_boost,
+    CATEGORY_TIME,
+)
 from app.services.share import build_share_payload, sign_payload, verify_token
 from app.services.supabase_auth import AuthNotConfigured
 from app.services.supabase_auth import verify_token as verify_auth_token
@@ -258,6 +265,25 @@ class SkinTypeRequest(BaseModel):
     q1: Literal["A", "B", "C", "D"] = Field(description="유분 baseline (무도포 30분)")
     q2: Literal["A", "B", "C"] = Field(description="당김·각질 (건성 강도)")
     q3: Literal["A", "B", "C"] = Field(description="민감 (별도 flag)")
+
+
+class BaumannRequest(BaseModel):
+    """POST /api/skin-report — 바우만 빠른 진단 12문항(2026-06-16 spec). 그루밍 2문항(brow/hair)은
+    프론트 sessionStorage 전용이라 서버로 오지 않는다. 보기 코드(닫힌 집합)만 — 자유 텍스트 422.
+    """
+
+    q1: Literal["whole_oily", "tzone_only", "neutral", "dry"]
+    q2: Literal["yes", "no", "unsure"]
+    q3: Literal["often", "some", "none"]
+    q4: Literal["often", "some", "none"]
+    q5: Literal["often", "some", "none"]
+    q6: Literal["yes", "some", "none"]
+    q7: Literal["long", "some", "short"]
+    q8: Literal["yes", "mid", "indoor"]
+    q9: Literal["u20", "30s", "40s", "50p"]
+    q10: Literal["none", "mild", "severe"]
+    q11: Literal["electric", "wet", "none"]
+    q12: Literal["no_sticky", "any", "rich"]
 
 
 class CheckinRequest(BaseModel):
@@ -649,6 +675,79 @@ def _skin_plan_payload(
     }
 
 
+# 컨셉 밴드(리포트 화면용): concern_vector dim → 표시 라벨 + 레벨. 빨강 금지(#4) — 프론트가 색 결정.
+_CONCERN_BAND_DIMS = [
+    ("sebum", "유분"),
+    ("hydration", "수분"),
+    ("redness", "민감"),
+    ("pigment", "색소"),
+    ("wrinkle", "탄력"),
+]
+
+
+def _concern_bands(vector: dict[str, int]) -> list[dict]:
+    """5개 표시 밴드. level: good(<33)/normal(33~66)/watch(>66). '답변 기반'은 프론트 카피."""
+    out = []
+    for dim, label in _CONCERN_BAND_DIMS:
+        score = vector.get(dim, 0)
+        level = "good" if score < 33 else "normal" if score <= 66 else "watch"
+        out.append({"dim": dim, "label": label, "level": level, "score": score})
+    return out
+
+
+def _baumann_type_name(profile: BaumannProfile) -> str:
+    """친근한 타입명(설계 카피 — 보정 가능). 4글자 코드는 화면이 따로 크게 보여준다."""
+    od, sens = profile.baumann_type[0], profile.baumann_type[1]
+    if profile.legacy_skin_type == "normal":
+        return "균형 잡힌 중성형"
+    skin_word = "지성" if od == "O" else "건성"
+    sens_word = "예민" if sens == "S" else "단단"
+    combo = " 복합" if profile.flags["combination"] else ""
+    return f"{sens_word} {skin_word}{combo}형"
+
+
+def _routine_payload(session: Session, profile: BaumannProfile) -> dict:
+    """base+addon → 카테고리별 제품 1개(concern_vector 적합도로 재정렬) + AM/PM 단계.
+
+    제품 정렬 = (concern 적합도 ↓, 기존 타입 가중 type_boost ↓, tier, score100 ↓, name).
+    적합도가 핸드오프 §4의 새 입력(C2) — concern_keyword_boost가 seam. severe면 steps=[].
+    """
+    routing = resolve_routine(profile.baumann_type, profile.safety_gate, profile.flags)
+    steps: list[dict] = []
+    for category in routine_categories(routing["base"], routing["addons"]):
+        rows = list(session.scalars(select(Product).where(Product.category == category)))
+        shown = [p for p in rows if (p.edu_note or "").strip()]
+        shown.sort(
+            key=lambda p: (
+                -concern_keyword_boost(p.name, category, profile.concern_vector),
+                -type_boost(p.name, category, profile.legacy_skin_type, profile.legacy_sensitive_flag),
+                _TIER_ORDER.get(p.tier or "T3", 3),
+                -(p.score100 or 0),
+                p.name,
+            )
+        )
+        steps.append({
+            "time": CATEGORY_TIME.get(category, "both"),
+            "category": category,
+            "product": _product_card(shown[0]) if shown else None,
+            "edu_note": shown[0].edu_note if shown else None,
+        })
+    return {"base": routing["base"], "addons": routing["addons"], "steps": steps}
+
+
+def _skin_report_payload(session: Session, profile: BaumannProfile) -> dict:
+    return {
+        "baumann_type": profile.baumann_type,
+        "type_name": _baumann_type_name(profile),
+        "axes": profile.axes,
+        "flags": profile.flags,
+        "safety_gate": profile.safety_gate,
+        "concern_bands": _concern_bands(profile.concern_vector),
+        "routine": _routine_payload(session, profile),
+        "confidence": profile.overall_confidence,
+    }
+
+
 def _skin_type_payload(session: Session, skin_type: str, sensitive_flag: str) -> dict:
     """피부타입 설문 응답(PART B) — 타입/flag + 무사진 루틴 4단계(CP-SKIN-4).
 
@@ -1017,6 +1116,45 @@ def create_app() -> FastAPI:
         )
         session.commit()  # C3: 저장 + 이벤트가 한 트랜잭션으로
         return JSONResponse(content=_skin_type_payload(session, skin_type, sensitive_flag))
+
+    # --- 바우만 빠른 진단 리포트 (2026-06-16 spec) -------------------------
+    @app.post("/api/skin-report", dependencies=[Depends(enforce_write_rate_limit)])
+    async def submit_skin_report(
+        body: BaumannRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """14문항 중 q1~q12 판정 → 리포트(타입/밴드/루틴) 응답 + users 영속.
+
+        영속은 baumann_type + 파생 2값(skin_type_self_report/sensitive_flag) — 이후 셀피
+        스캔 제품정렬·'타입 확인' 칩이 그대로 작동. 채점 권위는 서버(결정론, 2차 LLM 금지).
+        A5/#9: 보기 코드만 — 이미지/점수/자유 텍스트 없음.
+        """
+        profile = score_baumann(body.model_dump())
+        user = _upsert_user(session, device_id)
+        user.baumann_type = profile.baumann_type
+        user.skin_type_self_report = profile.legacy_skin_type
+        user.sensitive_flag = profile.legacy_sensitive_flag
+        log_event(
+            session,
+            event_type="baumann_report",
+            user_id=user.id,
+            meta={"baumann_type": profile.baumann_type, "gate": profile.safety_gate},
+        )
+        session.commit()
+        return JSONResponse(content=_skin_report_payload(session, profile))
+
+    @app.get("/api/skin-report")
+    async def get_skin_report(
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """저장된 baumann_type 재조회(MBTI 모먼트). read-only — 행 생성 안 함.
+
+        루틴/밴드는 원답이 없으면 재계산할 수 없으므로 baumann_type만 돌려준다(화면이 칩으로만 표시).
+        """
+        user = session.scalar(select(User).where(User.device_id == device_id))
+        return JSONResponse(content={"baumann_type": user.baumann_type if user else None})
 
     # --- 구매->재방문 픽업 루프 (핸드오프 v2.1 §6, CP-9) --------------------
     @app.post("/api/product-action", dependencies=[Depends(enforce_write_rate_limit)])
