@@ -32,6 +32,7 @@ _ADDON_CATEGORIES = {
     "hydration_boost": ["toner"],
 }
 
+# build_routine_steps(엔드포인트, task 4)가 소비 — 단계별 아침/저녁 칩.
 # 단계별 시간대(아침/저녁 칩). gentle_cleanser/moisturizer/toner=both, sunscreen=am, soothing=pm.
 CATEGORY_TIME = {
     "gentle_cleanser": "both",
@@ -57,6 +58,8 @@ def resolve_routine(baumann_type: str, gate: str, flags: dict[str, bool]) -> dic
     if gate == "severe":
         return {"base": "SAFE_DERM", "addons": []}
     od, sens = baumann_type[0], baumann_type[1]
+    if (od, sens) not in _BASE_BY_AXES:
+        raise ValueError(f"unknown baumann axes: {baumann_type!r} (expected [OD][SR]..)")
     base = _BASE_BY_AXES[(od, sens)]
     addons: list[str] = []
     if baumann_type[3] == "W":

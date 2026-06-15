@@ -48,6 +48,9 @@ def test_routine_categories_core_plus_addon():
     assert "gentle_cleanser" in cats and "moisturizer" in cats and "sunscreen" in cats
     assert "soothing" in cats          # sensitive base
     assert "toner" in cats             # hydration_boost
+    assert routine_categories("oily_sensitive", ["hydration_boost"]) == [
+        "gentle_cleanser", "soothing", "moisturizer", "sunscreen", "toner"
+    ]
     assert routine_categories("SAFE_DERM", []) == []
 
 
@@ -61,6 +64,18 @@ def test_concern_boost_only_when_strong_and_keyword_matches():
     assert concern_keyword_boost("코스알엑스 약산성 젤", "gentle_cleanser", {"sebum": 40}) == 0
     # 카테고리 불일치 → 0
     assert concern_keyword_boost("진정 시카 크림", "gentle_cleanser", {"redness": 90}) == 0
+
+
+def test_concern_boost_threshold_boundary():
+    # 임계 경계(설계값 60): 정확히 60이면 부스트, 59면 안 함.
+    assert concern_keyword_boost("코스알엑스 약산성 젤", "gentle_cleanser", {"sebum": 60}) == 1
+    assert concern_keyword_boost("코스알엑스 약산성 젤", "gentle_cleanser", {"sebum": 59}) == 0
+
+
+def test_resolve_routine_raises_on_unknown_axes():
+    """첫 두 글자가 유효한 O/D·S/R 조합이 아니면 ValueError를 올린다."""
+    with pytest.raises(ValueError, match="unknown baumann axes"):
+        resolve_routine("XXNT", "none", {"combination": False, "dehydration": False})
 
 
 def test_concern_boost_is_deterministic():
