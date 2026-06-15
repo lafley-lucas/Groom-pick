@@ -1,91 +1,69 @@
-// 통합 설문 (방향 전환) — 사진 직전 5문항: 피부타입 3 + 그루밍 난이도 2. 한 화면 한 문항·탭
-// 자동 진행. 진단 아님(#8): 관찰/습관만 묻고, 피부타입 판정은 서버(postSkinType) 권위.
-// 완료 → 그루밍 답 세션 저장 + (백그라운드) 피부타입 확정 → /trouble → /capture로 funnel.
-// 모든 길은 결국 사진으로(§3 불변식): 이 화면이 새 입구이고, 끝은 항상 셀피다.
+// 통합 설문(2026-06-16): 바우만 12문항 + 그루밍 2문항 = 14. 한 화면 한 문항·탭 자동진행.
+// q1~q12 → postSkinReport(서버 채점), 그루밍 2 → sessionStorage. 완료 → 리포트 stash → /report.
+// 끝은 여전히 셀피: /report의 CTA가 /trouble→/capture로 잇는다(§3 불변식). 진단 아님(#8).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { postSkinType, type SkinTypeAnswers } from "../api";
+import { postSkinReport, type BaumannAnswers, type SkinReport } from "../api";
 import { preloadFaceLandmarker } from "../camera/useFaceLandmarker";
-import { SKIN_QUESTIONS, setSkinTypeCode } from "../survey/skinQuestions";
+import { BAUMANN_QUESTIONS, GROOMING_QUESTIONS } from "../survey/baumannQuestions";
 import { setGrooming, type GroomingAnswers } from "../survey/grooming";
+import { stashReport } from "../survey/reportStash";
 import { Screen, Kicker, Head, Body, Notice } from "../ui";
 
-// 그루밍 난이도 2문항 — 보기 코드는 grooming 타입과 1:1(닫힌 집합).
-const GROOM_QUESTIONS: {
-  key: keyof GroomingAnswers;
-  question: string;
-  options: { code: string; label: string }[];
-}[] = [
-  {
-    key: "brow",
-    question: "눈썹 정리, 할 줄 알아?",
-    options: [
-      { code: "can", label: "할 줄 알아" },
-      { code: "novice", label: "안 해봤어" },
-    ],
-  },
-  {
-    key: "hair",
-    question: "털 정리는 어디까지 해?",
-    options: [
-      { code: "full", label: "수염·눈썹·코털·구렛나루까지 다 해" },
-      { code: "some", label: "눈썹이랑 면도 정도만" },
-      { code: "minimal", label: "면도만 해" },
-    ],
-  },
-];
-
-const TOTAL = SKIN_QUESTIONS.length + GROOM_QUESTIONS.length; // 5
+const TOTAL = BAUMANN_QUESTIONS.length + GROOMING_QUESTIONS.length; // 14
 
 export default function IntakeSurvey() {
   const nav = useNavigate();
-  const [skin, setSkin] = useState<Partial<SkinTypeAnswers>>({});
+  const [baumann, setBaumann] = useState<Partial<BaumannAnswers>>({});
   const [groom, setGroom] = useState<Partial<GroomingAnswers>>({});
 
-  // 진행 인덱스 0..4 — 피부 3개를 먼저 채우고, 그다음 그루밍 2개.
-  const skinIdx = !skin.q1 ? 0 : !skin.q2 ? 1 : !skin.q3 ? 2 : 3;
-  const idx = skinIdx < 3 ? skinIdx : 3 + (!groom.brow ? 0 : 1);
-  const inSkin = idx < 3;
-  const q = inSkin ? SKIN_QUESTIONS[idx] : GROOM_QUESTIONS[idx - 3];
+  // 진행 인덱스: 바우만 12개를 순서대로 채우고, 그다음 그루밍 2개.
+  const bIdx = BAUMANN_QUESTIONS.findIndex((q) => !(baumann as Record<string, unknown>)[q.key]);
+  const inBaumann = bIdx !== -1;
+  const gIdx = GROOMING_QUESTIONS.findIndex((q) => !(groom as Record<string, unknown>)[q.key]);
+  const idx = inBaumann ? bIdx : BAUMANN_QUESTIONS.length + (gIdx === -1 ? 0 : gIdx);
+  const q = inBaumann ? BAUMANN_QUESTIONS[bIdx] : GROOMING_QUESTIONS[Math.max(gIdx, 0)];
 
-  // 완료 — 그루밍 답 세션 저장 + 피부타입은 백그라운드 확정(비차단), 그리고 셀피 전 트러블로.
-  function finalize(s: SkinTypeAnswers, g: GroomingAnswers) {
+  function finalize(b: BaumannAnswers, g: GroomingAnswers) {
     setGrooming(g);
-    // 피부타입 '확인용'(설문 3문항): 서버가 판정한 코드를 세션에 남겨 결과 칩으로 띄운다.
-    // 비차단 — 실패해도 사진 흐름은 그대로 진행(칩만 생략, graceful).
-    postSkinType(s)
-      .then((r) => {
-        if (r.skin_type) setSkinTypeCode(r.skin_type);
+    preloadFaceLandmarker(); // 카메라 화면 체감 단축(IntakeChoice와 동일 패턴)
+    postSkinReport(b)
+      .then((report: SkinReport) => {
+        stashReport(report); // 세션 stash → /report가 즉시 읽는다(새로고침 폴백은 GET)
+        nav("/report");
       })
-      .catch(() => {});
-    // 카메라 화면이 '시작 중'에 머무는 시간을 줄이려 미리 로드(IntakeChoice와 동일 패턴).
-    preloadFaceLandmarker();
-    // 피부 트러블 자가보고(§5.5) → /capture. 이미지 0(#9), 트러블 문자열만 다음 화면으로.
-    nav("/trouble");
+      .catch(() => {
+        // 리포트 실패: 핵심 흐름(셀피)은 그대로 — 트러블 자가보고로 직행(graceful).
+        nav("/trouble");
+      });
   }
 
   function pick(code: string) {
-    if (inSkin) {
-      const next = { ...skin, [q.key as keyof SkinTypeAnswers]: code };
-      setSkin(next);
-      if (next.q1 && next.q2 && next.q3 && groom.brow && groom.hair) {
-        finalize(next as SkinTypeAnswers, groom as GroomingAnswers);
-      }
+    if (inBaumann) {
+      const next = { ...baumann, [q.key]: code } as Partial<BaumannAnswers>;
+      setBaumann(next);
+      maybeFinish(next, groom);
       return;
     }
-    const next = { ...groom, [q.key as keyof GroomingAnswers]: code };
+    const next = { ...groom, [q.key]: code } as Partial<GroomingAnswers>;
     setGroom(next);
-    if (skin.q1 && skin.q2 && skin.q3 && next.brow && next.hair) {
-      finalize(skin as SkinTypeAnswers, next as GroomingAnswers);
-    }
+    maybeFinish(baumann, next);
+  }
+
+  function maybeFinish(b: Partial<BaumannAnswers>, g: Partial<GroomingAnswers>) {
+    const bDone = BAUMANN_QUESTIONS.every((x) => (b as Record<string, unknown>)[x.key]);
+    const gDone = GROOMING_QUESTIONS.every((x) => (g as Record<string, unknown>)[x.key]);
+    if (bDone && gDone) finalize(b as BaumannAnswers, g as GroomingAnswers);
   }
 
   return (
     <Screen>
       <Kicker>설문 · {idx + 1}/{TOTAL}</Kicker>
       <Head>{q.question}</Head>
-      {idx === 0 && <Body>대충 평소 느낌이면 돼. 1분이면 끝나.</Body>}
-      {idx === 3 && <Body>이제 그루밍 습관만 두 개 더 — 너한테 맞게 골라주려고.</Body>}
+      {"hint" in q && q.hint && <Body>{q.hint}</Body>}
+      {idx === BAUMANN_QUESTIONS.length && (
+        <Body>이제 그루밍 습관만 두 개 더 — 너한테 맞게 골라주려고.</Body>
+      )}
 
       {q.options.map((o) => (
         <button
@@ -113,7 +91,6 @@ export default function IntakeSurvey() {
         </button>
       ))}
 
-      {/* #8 / #4: 진단·불안 톤 0. 트러블 자가보고와 동일한 비진단 고정 문구. */}
       <Notice>진단이 아니야. 네 답으로 더 잘 맞는 걸 고르려는 거야.</Notice>
     </Screen>
   );
