@@ -715,7 +715,11 @@ def _routine_payload(session: Session, profile: BaumannProfile) -> dict:
     routing = resolve_routine(profile.baumann_type, profile.safety_gate, profile.flags)
     steps: list[dict] = []
     for category in routine_categories(routing["base"], routing["addons"]):
-        rows = list(session.scalars(select(Product).where(Product.category == category)))
+        rows = list(
+            session.scalars(
+                select(Product).where(Product.axis == "skin", Product.category == category)
+            )
+        )
         shown = [p for p in rows if (p.edu_note or "").strip()]
         shown.sort(
             key=lambda p: (
@@ -726,11 +730,12 @@ def _routine_payload(session: Session, profile: BaumannProfile) -> dict:
                 p.name,
             )
         )
+        top = shown[0] if shown else None
         steps.append({
             "time": CATEGORY_TIME.get(category, "both"),
             "category": category,
-            "product": _product_card(shown[0]) if shown else None,
-            "edu_note": shown[0].edu_note if shown else None,
+            "product": _product_card(top) if top else None,
+            "edu_note": top.edu_note if top else None,
         })
     return {"base": routing["base"], "addons": routing["addons"], "steps": steps}
 

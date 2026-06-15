@@ -136,3 +136,11 @@ def test_get_before_survey_returns_null(client):
     r = c.get("/api/skin-report", headers={"X-Device-Id": "dev-fresh"})
     assert r.status_code == 200
     assert r.json()["baumann_type"] is None
+
+
+def test_type_name_friendly_label(client):
+    c, _ = client
+    # neutral baseline → 중성형
+    assert _post(c, _answers(q1="neutral")).json()["type_name"] == "균형 잡힌 중성형"
+    # 복합(tzone) → 이름에 '복합' 포함
+    assert "복합" in _post(c, _answers(q1="tzone_only"), device="dev2").json()["type_name"]
