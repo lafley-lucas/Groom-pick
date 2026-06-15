@@ -68,6 +68,10 @@ class User(PkMixin, TimestampMixin, Base):
     skin_type_self_report: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     sensitive_flag: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
 
+    # 바우만 빠른 진단(2026-06-16 spec). 4글자 코드(예 "OSPW"). null = 설문 전. 채점 권위는
+    # services/baumann.py. 이 컬럼은 'MBTI 모먼트' 재조회용 — 제품 정렬엔 위의 파생 2값을 쓴다.
+    baumann_type: Mapped[Optional[str]] = mapped_column(String(4), nullable=True)
+
     # --- C3 progress state (mutated only via ProgressService, single txn) ---
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     total_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
