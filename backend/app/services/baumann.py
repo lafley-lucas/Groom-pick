@@ -27,14 +27,17 @@ Q_CODES: dict[str, tuple[str, ...]] = {
 }
 
 _OD_BY_Q1 = {"whole_oily": "O", "tzone_only": "O", "neutral": None, "dry": "D"}
+_SEBUM_BY_Q1 = {"whole_oily": 90, "tzone_only": 65, "neutral": 40, "dry": 15}
 _S_WEIGHT = {"often": 3, "some": 1, "none": 0, "yes": 3}  # q3~q6 공용
+# q6(아토피/접촉성)은 subtype 라벨 없이 s 합에만 기여 — 의도적 제외.
 _SUBTYPE = {"q3": "folliculitis", "q4": "redness", "q5": "sting_allergic"}
 _P_Q7 = {"long": 3, "some": 1, "short": 0}
-_P_Q8 = {"yes": 2, "mid": 1, "indoor": 0}
-_W_Q8 = {"yes": 2, "mid": 1, "indoor": 0}
+# q8(자외선 노출/선크림 습관)은 색소(P)와 노화(W) 두 축에 같은 가중으로 들어간다.
+_SUN_Q8 = {"yes": 2, "mid": 1, "indoor": 0}
 _W_Q9 = {"u20": 0, "30s": 1, "40s": 2, "50p": 3}
 
 
+# frozen은 필드 재할당만 막는다 — axes/flags/concern_vector dict는 생성 후 변경 금지(관례).
 @dataclass(frozen=True)
 class BaumannProfile:
     baumann_type: str                 # "OSPW"
@@ -43,7 +46,7 @@ class BaumannProfile:
     safety_gate: str                 # none|mild|severe
     subtype_hint: str | None         # folliculitis|redness|sting_allergic|None
     concern_vector: dict[str, int]   # 10 dims 0-100
-    overall_confidence: str          # low|med|high
+    overall_confidence: str          # low|med (high: Phase 2 photo only)
     grooming_shave: str              # q11
     texture_pref: str                # q12
     legacy_skin_type: str            # dry|oily|combination|normal (기존 2컬럼 호환)
@@ -58,6 +61,7 @@ def _validate(answers: dict[str, str]) -> None:
 
 
 def _argmax_subtype(answers: dict[str, str]) -> str | None:
+    """가장 강한 민감 축의 subtype(동점이면 dict 순서상 먼저 = q3 folliculitis). 전부 0이면 None."""
     best, best_w = None, 0
     for q, subtype in _SUBTYPE.items():
         w = _S_WEIGHT[answers[q]]
@@ -68,7 +72,7 @@ def _argmax_subtype(answers: dict[str, str]) -> str | None:
 
 def _concern_vector(answers: dict[str, str], p: int, w: int) -> dict[str, int]:
     """설문 답 → 10dim concern 강도(0-100, 높을수록 두드러짐). Phase2 사진이 덮어쓸 슬롯(§6)."""
-    sebum = {"whole_oily": 90, "tzone_only": 65, "neutral": 40, "dry": 15}[answers["q1"]]
+    sebum = _SEBUM_BY_Q1[answers["q1"]]
     # hydration: 높을수록 '건조/속당김' 강함(=수분 부족). q2 dehydration + 건성 baseline.
     hydration = {"yes": 80, "unsure": 55, "no": 30}[answers["q2"]]
     if answers["q1"] == "dry":
@@ -89,6 +93,7 @@ def _concern_vector(answers: dict[str, str], p: int, w: int) -> dict[str, int]:
 
 def _overall_confidence(od: str | None, s: int) -> str:
     """neutral baseline(유분 신호 약함)이거나 S/R 임계(4) 근처면 low — 사진이 정밀화한다."""
+    # low|med (high: Phase 2 photo only)
     if od is None:
         return "low"
     if 3 <= s <= 5:
@@ -109,10 +114,10 @@ def score_baumann(answers: dict[str, str]) -> BaumannProfile:
     sensitivity = "S" if s >= 4 else "R"
     subtype_hint = _argmax_subtype(answers)
 
-    p = _P_Q7[answers["q7"]] + _P_Q8[answers["q8"]]
+    p = _P_Q7[answers["q7"]] + _SUN_Q8[answers["q8"]]
     pigment = "P" if p >= 3 else "N"
 
-    w = _W_Q8[answers["q8"]] + _W_Q9[answers["q9"]]
+    w = _SUN_Q8[answers["q8"]] + _W_Q9[answers["q9"]]
     aging = "W" if w >= 3 else "T"
 
     baumann_type = od_letter + sensitivity + pigment + aging
@@ -130,7 +135,7 @@ def score_baumann(answers: dict[str, str]) -> BaumannProfile:
     return BaumannProfile(
         baumann_type=baumann_type,
         axes={
-            "oil_dry": {"pole": od_letter, "score": sebum_score(answers), "confidence": od_conf},
+            "oil_dry": {"pole": od_letter, "score": _SEBUM_BY_Q1[answers["q1"]], "confidence": od_conf},
             "sensitivity": {"pole": sensitivity, "score": s, "confidence": "med"},
             "pigment": {"pole": pigment, "score": p, "confidence": "med"},
             "aging": {"pole": aging, "score": w, "confidence": "med"},
@@ -145,7 +150,3 @@ def score_baumann(answers: dict[str, str]) -> BaumannProfile:
         legacy_skin_type=legacy_skin_type,
         legacy_sensitive_flag=legacy_sensitive_flag,
     )
-
-
-def sebum_score(answers: dict[str, str]) -> int:
-    return {"whole_oily": 90, "tzone_only": 65, "neutral": 40, "dry": 15}[answers["q1"]]

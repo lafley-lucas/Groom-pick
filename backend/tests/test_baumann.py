@@ -78,7 +78,7 @@ def test_concern_vector_is_ten_bounded_dims():
 def test_neutral_baseline_lowers_confidence():
     """q1=neutral → 유분축 신호 약함 → overall_confidence low."""
     assert score_baumann(_answers(q1="neutral")).overall_confidence == "low"
-    assert score_baumann(_answers(q1="dry")).overall_confidence != "low"
+    assert score_baumann(_answers(q1="dry")).overall_confidence == "med"
 
 
 def test_legacy_skin_type_mapping():
