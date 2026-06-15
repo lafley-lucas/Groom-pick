@@ -1,6 +1,6 @@
 /** 바우만 14문항 데이터 무결성 — 백엔드 닫힌 집합과 1:1, 12 baumann + 2 grooming. */
 import { describe, it, expect } from "vitest";
-import { BAUMANN_QUESTIONS, GROOMING_QUESTIONS, baumannTypeName } from "./baumannQuestions";
+import { BAUMANN_QUESTIONS, GROOMING_QUESTIONS } from "./baumannQuestions";
 
 describe("문항 데이터", () => {
   it("바우만 12 + 그루밍 2 = 14문항", () => {
@@ -28,13 +28,5 @@ describe("문항 데이터", () => {
     for (const q of BAUMANN_QUESTIONS) {
       expect(q.question).not.toMatch(/진단/);
     }
-  });
-});
-
-describe("baumannTypeName", () => {
-  it("코드+플래그로 친근한 이름을 만든다(설계 카피)", () => {
-    expect(baumannTypeName("OSPW", { combination: false })).toContain("지성");
-    expect(baumannTypeName("DRNT", { combination: false })).toContain("건성");
-    expect(baumannTypeName("OSPW", { combination: true })).toContain("복합");
   });
 });

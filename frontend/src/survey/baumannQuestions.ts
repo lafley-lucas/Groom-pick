@@ -149,24 +149,3 @@ export const GROOMING_QUESTIONS: SurveyQuestion<keyof GroomingAnswers>[] = [
   },
 ];
 
-// 친근한 타입명(설계 카피 — 보정 가능). 4글자 코드는 화면이 따로 크게 보여준다.
-export function baumannTypeName(
-  baumannType: string,
-  flags: { combination: boolean },
-): string {
-  const od = baumannType[0];
-  const sens = baumannType[1];
-  const skinWord = od === "O" ? "지성" : "건성";
-  const sensWord = sens === "S" ? "예민" : "단단";
-  const combo = flags.combination ? " 복합" : "";
-  return `${sensWord} ${skinWord}${combo}형`;
-}
-
-// 컨셉 밴드 라벨(서버 _CONCERN_BAND_DIMS와 일치). dim → 한글 라벨.
-export const CONCERN_BAND_LABEL: Record<string, string> = {
-  sebum: "유분",
-  hydration: "수분",
-  redness: "민감",
-  pigment: "색소",
-  wrinkle: "탄력",
-};
