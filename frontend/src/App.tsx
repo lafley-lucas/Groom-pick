@@ -16,6 +16,7 @@ import GuideView from "./screens/GuideView";
 import RecommendSummary from "./screens/RecommendSummary";
 import Routine from "./screens/Routine";
 import SkinTypeTest from "./screens/SkinTypeTest";
+import SkinReport from "./screens/SkinReport";
 import Progress from "./screens/Progress";
 import ShareCard from "./screens/ShareCard";
 
@@ -39,6 +40,7 @@ export default function App() {
           축 선택(IntakeStart)/입구 선택(IntakeChoice)은 메인 흐름에서 분리 — /intake/:axis 는 딥링크
           호환용으로만 남긴다. 피부 축은 셀카 직전 /trouble 자가보고 경유. */}
       <Route path="/start" element={<IntakeSurvey />} />
+      <Route path="/report" element={<SkinReport />} />
       <Route path="/intake/:axis" element={<IntakeChoice />} />
       <Route path="/trouble" element={<TroubleReport />} />
 

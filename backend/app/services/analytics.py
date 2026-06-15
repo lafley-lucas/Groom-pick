@@ -36,6 +36,7 @@ EVENT_TYPES = (
     "axis_notify_requested",
     "product_action",  # 구매 루프 이벤트(link_clicked/purchase/delivery/skipped) — CP-12 관측성
     "skin_type_survey",  # 피부타입 자가 설문 판정(PART B) — 닫힌 집합 결과 코드 2개만
+    "baumann_report",   # 바우만 빠른 진단 판정(2026-06-16 spec) — 닫힌 집합 결과 코드만
 )
 
 # Keys that must NEVER appear in `meta` — a defensive A5 backstop so no caller can smuggle
