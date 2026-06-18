@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import type { SkinReport as SkinReportData } from "../api";
 import { readReport } from "../survey/reportStash";
 import { Screen, Kicker, Head, Body, Notice, PrimaryButton } from "../ui";
+import { trackEvent } from "../ga";
 
 const LEVEL_COLOR: Record<string, string> = {
   good: "var(--nl-ok)",        // 세이지
@@ -22,6 +23,18 @@ export default function SkinReport() {
   useEffect(() => {
     if (!report) nav("/start", { replace: true });
   }, [report, nav]);
+
+  // 리포트가 실제 렌더될 때 1회 — 전환 분모(report는 lazy init라 안정적, 중복 발화 없음).
+  useEffect(() => {
+    if (report) {
+      trackEvent("report_view", {
+        baumann_type: report.baumann_type,
+        safety_gate: report.safety_gate,
+        confidence: report.confidence,
+      });
+    }
+  }, [report]);
+
   if (!report) return null;
 
   const severe = report.safety_gate === "severe";
@@ -114,7 +127,15 @@ export default function SkinReport() {
         )}
 
         {/* 사진 정밀화 CTA — 저신뢰면 더 강하게 권한다 */}
-        <PrimaryButton onClick={() => nav("/trouble")}>
+        <PrimaryButton
+          onClick={() => {
+            trackEvent("report_to_photo", {
+              baumann_type: report.baumann_type,
+              safety_gate: report.safety_gate,
+            });
+            nav("/trouble");
+          }}
+        >
           {severe ? "그래도 사진 찍어볼래" : "사진 한 장으로 더 정확하게"}
         </PrimaryButton>
         {report.confidence === "low" && !severe && (

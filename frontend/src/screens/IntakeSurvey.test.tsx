@@ -14,11 +14,15 @@ const postSkinReport = vi.fn();
 vi.mock("../api", () => ({ postSkinReport: (a: unknown) => postSkinReport(a) }));
 vi.mock("../camera/useFaceLandmarker", () => ({ preloadFaceLandmarker: vi.fn() }));
 
+const h = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+vi.mock("../ga", () => ({ trackEvent: h.trackEvent }));
+
 beforeEach(() => {
   navigate.mockClear();
   postSkinReport.mockReset();
   postSkinReport.mockResolvedValue({ baumann_type: "DRNT", safety_gate: "none" });
   sessionStorage.clear();
+  h.trackEvent.mockClear();
 });
 
 function answerAll() {
@@ -41,6 +45,7 @@ describe("IntakeSurvey", () => {
     await waitFor(() => expect(postSkinReport).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/report"));
     expect(sessionStorage.getItem("gp_skin_report")).toContain("DRNT");
+    expect(h.trackEvent).toHaveBeenCalledWith("survey_complete");
   });
 
   it("postSkinReport 실패 시 폴백으로 /trouble 이동(흐름 유지)", async () => {
@@ -48,5 +53,6 @@ describe("IntakeSurvey", () => {
     render(<MemoryRouter><IntakeSurvey /></MemoryRouter>);
     answerAll();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/trouble"));
+    expect(h.trackEvent).toHaveBeenCalledWith("report_unavailable");
   });
 });

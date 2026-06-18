@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401  register models on Base.metadata
 from app.db import Base, get_session
 from app.main import create_app
+from app.models.analytics import AnalyticsEvent
 from app.models.catalog import Product
 from app.models.user import User
 
@@ -144,3 +145,20 @@ def test_type_name_friendly_label(client):
     assert _post(c, _answers(q1="neutral")).json()["type_name"] == "균형 잡힌 중성형"
     # 복합(tzone) → 이름에 '복합' 포함
     assert "복합" in _post(c, _answers(q1="tzone_only"), device="dev2").json()["type_name"]
+
+
+def test_baumann_report_event_logs_confidence(client):
+    """baumann_report 이벤트 meta에 baumann_type·gate·confidence(닫힌 집합 코드만)."""
+    c, TestingSession = client
+    _post(c, _answers(q1="neutral"))  # neutral → confidence low
+    s = TestingSession()
+    try:
+        ev = s.scalar(
+            select(AnalyticsEvent).where(AnalyticsEvent.event_type == "baumann_report")
+        )
+        assert ev is not None
+        assert ev.meta["confidence"] == "low"
+        assert ev.meta["baumann_type"]
+        assert ev.meta["gate"] == "none"
+    finally:
+        s.close()
