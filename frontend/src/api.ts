@@ -278,6 +278,48 @@ export function getSkinReportType(): Promise<{ baumann_type: string | null }> {
   return getJson<{ baumann_type: string | null }>("/api/skin-report");
 }
 
+// --- 64문항 정밀 피부 유형 (2026-06-19 spec §3) ---
+export interface InstrumentOption { id: string; label: string; }
+export interface InstrumentQuestion { id: string; axis: string | string[]; order: number; text: string; options: InstrumentOption[]; }
+export interface InstrumentAxisLabel { name: string; first_label: string; second_label: string; }
+export interface Instrument {
+  id: string;
+  title: string;
+  axes: Record<string, InstrumentAxisLabel>;
+  questions: InstrumentQuestion[];
+}
+
+export interface AxisResult {
+  axis_name: string; first_label: string; second_label: string;
+  pole: string; sum: number; strength_band: string; strength_label: string;
+}
+export interface SkinReportFull {
+  instrument_id: string;
+  type_code: string;
+  nickname: string;
+  axes: Record<string, AxisResult>;
+  routing: { base: string; addons: string[] };
+  effect_tags: string[];
+  care_directions: string[];
+  products: ProductCard[];
+  disclaimer: string;
+  confidence: string;
+  safety_gate: string;
+}
+
+export function getInstrument(id: string): Promise<Instrument> {
+  return getJson<Instrument>(`/api/instrument/${id}`);
+}
+// 채점은 서버 권위 — 클라는 {question_id, option_id}만 보낸다.
+export function postSkinReportFull(
+  answers: { question_id: string; option_id: string }[],
+): Promise<SkinReportFull> {
+  return postJson<SkinReportFull>("/api/skin-report-full", {
+    instrument_id: "baumann_male_64",
+    answers,
+  });
+}
+
 export function postSkinType(answers: SkinTypeAnswers): Promise<SkinTypeResponse> {
   return postJson<SkinTypeResponse>("/api/skin-type", answers);
 }
