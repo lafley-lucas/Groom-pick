@@ -1144,7 +1144,11 @@ def create_app() -> FastAPI:
             session,
             event_type="baumann_report",
             user_id=user.id,
-            meta={"baumann_type": profile.baumann_type, "gate": profile.safety_gate},
+            meta={
+                "baumann_type": profile.baumann_type,
+                "gate": profile.safety_gate,
+                "confidence": profile.overall_confidence,
+            },
         )
         session.commit()
         return JSONResponse(content=_skin_report_payload(session, profile))
