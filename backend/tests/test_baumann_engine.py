@@ -23,3 +23,9 @@ def test_validate_rejects_unknown_question():
     inst = load_instrument("baumann_male_64")
     with pytest.raises(ValueError):
         validate_answers(inst, [{"question_id": "XX_99", "option_id": "a"}])
+
+
+def test_validate_accepts_full_valid_answer_set():
+    inst = load_instrument("baumann_male_64")
+    answers = [{"question_id": q["id"], "option_id": q["options"][0]["id"]} for q in inst["questions"]]
+    assert validate_answers(inst, answers) is None
