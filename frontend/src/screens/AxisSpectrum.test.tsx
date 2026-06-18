@@ -20,4 +20,10 @@ describe("AxisSpectrum", () => {
     render(<AxisSpectrum axis={axis} />);
     expect(screen.queryByText("58")).not.toBeInTheDocument();
   });
+
+  it("강도 밴드에 따라 활성 극(첫 라벨)을 굵게 강조한다", () => {
+    render(<AxisSpectrum axis={axis} />);
+    expect(screen.getByText("지성")).toHaveStyle({ fontWeight: 700 });
+    expect(screen.getByText("건성")).toHaveStyle({ fontWeight: 600 });
+  });
 });

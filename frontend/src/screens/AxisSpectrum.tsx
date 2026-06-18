@@ -13,6 +13,8 @@ const POS: Record<string, number> = {
 
 export default function AxisSpectrum({ axis }: { axis: AxisResult }) {
   const left = POS[axis.strength_band] ?? 50;
+  const firstActive = axis.strength_band.endsWith("first");
+  const secondActive = axis.strength_band.endsWith("second");
   return (
     <div style={{ marginTop: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
@@ -30,9 +32,9 @@ export default function AxisSpectrum({ axis }: { axis: AxisResult }) {
         />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-        <span style={{ fontSize: 12, fontWeight: axis.pole === axis.first_label ? 700 : 600,
+        <span style={{ fontSize: 12, fontWeight: firstActive ? 700 : 600,
           color: "var(--nl-text-secondary)" }}>{axis.first_label}</span>
-        <span style={{ fontSize: 12, color: "var(--nl-text-secondary)" }}>{axis.second_label}</span>
+        <span style={{ fontSize: 12, fontWeight: secondActive ? 700 : 600, color: "var(--nl-text-secondary)" }}>{axis.second_label}</span>
       </div>
     </div>
   );
