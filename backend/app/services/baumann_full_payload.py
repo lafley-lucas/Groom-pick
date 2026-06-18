@@ -1,0 +1,76 @@
+"""64문항 ScoreResult → 정밀 피부 유형 리포트 payload(spec §3.3). 순수·DB 무관.
+
+타입코드/별명은 정밀 리포트에서만 노출(D3). 추천은 4 poles → 기존 baumann_routine 재사용,
+제품은 링크아웃만. 신호등·숫자 헤드라인 금지(엔진 계약). safety_gate 개념 없음(트러블 문항 부재).
+"""
+from __future__ import annotations
+
+from .baumann_engine import ScoreResult
+from .baumann_routine import resolve_routine, routine_categories
+
+_STRENGTH_LABEL = {
+    "strong_first": "매우 강함",
+    "moderate_first": "뚜렷함",
+    "weak": "약함(경계)",
+    "moderate_second": "뚜렷함(반대극)",
+    "strong_second": "매우 강함(반대극)",
+    "": "",
+}
+
+# addon → 핵심 관리 방향 한 줄(성분 효능 단정 금지 — '~중심', '~우선' 톤).
+_CARE_LINE = {
+    "aging": "탄력·잔주름 케어를 루틴에 더해요(레티노이드는 낮은 농도부터).",
+    "pigment_care": "자외선 차단을 우선해요 — 색소가 더 짙어지지 않게 막는 게 먼저예요.",
+    "zone_split": "T존·U존을 나눠 관리하면 번들거림과 당김을 같이 잡아요.",
+    "hydration_boost": "토너 한 단계로 속당김을 채워 줘요.",
+}
+_DISCLAIMER = "이 리포트는 시각 인지·관리 방향용이며 의학적 진단을 대체하지 않습니다."
+
+
+def build_full_report(instrument: dict, result: ScoreResult, products_by_category: dict) -> dict:
+    code = result.type_code
+    axes_cfg = instrument["axes"]
+    routing = resolve_routine(code, gate="none", flags={})
+
+    axes_out = {}
+    for ax, cfg in axes_cfg.items():
+        band = result.strengths.get(ax, "")
+        axes_out[ax] = {
+            "axis_name": cfg["name"],
+            "first_label": cfg["first_label"],
+            "second_label": cfg["second_label"],
+            "pole": result.poles[ax],
+            "sum": result.axis_sums[ax],
+            "strength_band": band,
+            "strength_label": _STRENGTH_LABEL.get(band, ""),
+        }
+
+    # 효과 태그: pole별 user_facing_tags 합집합(순서 보존, 중복 제거).
+    tag_map = instrument["routing"]["user_facing_tags"]
+    effect_tags: list[str] = []
+    for ax in instrument["scoring"]["order"]:
+        for tag in tag_map.get(result.poles[ax], []):
+            if tag not in effect_tags:
+                effect_tags.append(tag)
+
+    care = [_CARE_LINE[a] for a in routing["addons"] if a in _CARE_LINE][:4]
+
+    products: list[dict] = []
+    for cat in routine_categories(routing["base"], routing["addons"]):
+        rows = products_by_category.get(cat) or []
+        if rows:
+            products.append(rows[0])
+
+    return {
+        "instrument_id": instrument["instrument"]["id"],
+        "type_code": code,
+        "nickname": instrument["types"][code]["nickname"],
+        "axes": axes_out,
+        "routing": routing,
+        "effect_tags": effect_tags,
+        "care_directions": care,
+        "products": products,
+        "disclaimer": _DISCLAIMER,
+        "confidence": "high",
+        "safety_gate": "none",
+    }
