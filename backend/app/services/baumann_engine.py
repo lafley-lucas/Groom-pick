@@ -42,3 +42,58 @@ def validate_answers(instrument: dict, answers: list[dict]) -> None:
     missing = set(qidx) - seen
     if missing:
         raise ValueError(f"missing answers: {sorted(missing)}")
+
+
+@dataclass(frozen=True)
+class ScoreResult:
+    axis_sums: dict
+    poles: dict
+    strengths: dict
+    type_code: str
+
+
+def _axes_of(question: dict) -> list[str]:
+    ax = question["axis"]
+    return ax if isinstance(ax, list) else [ax]
+
+
+def _midpoint(axis_cfg: dict, scoring: dict) -> float:
+    # 축별 midpoint 우선(12문항: 축별 문항수 다름), 없으면 instrument 전역(64: 40).
+    return axis_cfg.get("midpoint", scoring.get("midpoint"))
+
+
+def _pole_for(axis_sum: int, axis_cfg: dict, scoring: dict) -> str:
+    # pole_rule: axis_sum >= midpoint => first_pole, else second_pole.
+    return axis_cfg["first_pole"] if axis_sum >= _midpoint(axis_cfg, scoring) else axis_cfg["second_pole"]
+
+
+def _strength_band(axis_sum: int, scoring: dict) -> str:
+    bands = scoring.get("strength_bands")
+    if not bands:
+        return ""
+    for band_id, cfg in bands.items():
+        lo, hi = cfg["sum_range"]
+        if lo <= axis_sum <= hi:
+            return band_id
+    return ""
+
+
+def score(instrument: dict, answers: list[dict]) -> ScoreResult:
+    validate_answers(instrument, answers)
+    qidx = _question_index(instrument)
+    scoring = instrument["scoring"]
+    axes = instrument["axes"]
+    sums: dict[str, int] = {ax: 0 for ax in axes}
+    for a in answers:
+        q = qidx[a["question_id"]]
+        opt = next(o for o in q["options"] if o["id"] == a["option_id"])
+        sc = opt.get("score")
+        if sc is None:  # 비채점 문항(12문항 q2/q10/q11/q12) — 검증만, 합산 제외
+            continue
+        for ax in _axes_of(q):
+            if ax in sums:
+                sums[ax] += sc
+    poles = {ax: _pole_for(sums[ax], axes[ax], scoring) for ax in axes}
+    strengths = {ax: _strength_band(sums[ax], scoring) for ax in axes}
+    type_code = "".join(poles[ax] for ax in scoring["order"])
+    return ScoreResult(axis_sums=sums, poles=poles, strengths=strengths, type_code=type_code)
