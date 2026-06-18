@@ -8,6 +8,7 @@ import { preloadFaceLandmarker } from "../camera/useFaceLandmarker";
 import { BAUMANN_QUESTIONS, GROOMING_QUESTIONS } from "../survey/baumannQuestions";
 import { setGrooming, type GroomingAnswers } from "../survey/grooming";
 import { stashReport } from "../survey/reportStash";
+import { trackEvent } from "../ga";
 import { Screen, Kicker, Head, Body, Notice } from "../ui";
 
 const TOTAL = BAUMANN_QUESTIONS.length + GROOMING_QUESTIONS.length; // 14
@@ -27,6 +28,7 @@ export default function IntakeSurvey() {
   function finalize(b: BaumannAnswers, g: GroomingAnswers) {
     setGrooming(g);
     preloadFaceLandmarker(); // 카메라 화면 체감 단축(IntakeChoice와 동일 패턴)
+    trackEvent("survey_complete"); // 퍼널 분모 — 14문항 완료 수(비-PII)
     postSkinReport(b)
       .then((report: SkinReport) => {
         stashReport(report); // 세션 stash → /report가 즉시 읽는다(새로고침 폴백은 GET)
@@ -34,6 +36,7 @@ export default function IntakeSurvey() {
       })
       .catch(() => {
         // 리포트 실패: 핵심 흐름(셀피)은 그대로 — 트러블 자가보고로 직행(graceful).
+        trackEvent("report_unavailable"); // 리포트 렌더 실패 규모 측정 + 전환 분모서 분리
         nav("/trouble");
       });
   }
