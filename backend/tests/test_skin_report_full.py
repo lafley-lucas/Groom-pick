@@ -1,5 +1,43 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import app.models  # noqa: F401  register models on Base.metadata
+from app.db import Base, get_session
+from app.main import create_app
 from app.services.baumann_engine import load_instrument, score
 from app.services.baumann_full_payload import build_full_report
+
+
+# ---------------------------------------------------------------------------
+# Local client fixture — same pattern as test_baumann_endpoint.py
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def client():
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    TestingSession = sessionmaker(bind=engine, future=True, expire_on_commit=False)
+
+    def _override_session():
+        s = TestingSession()
+        try:
+            yield s
+        finally:
+            s.close()
+
+    app = create_app()
+    app.dependency_overrides[get_session] = _override_session
+    try:
+        yield TestClient(app), TestingSession
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
 
 
 def _osp_w_answers(inst):
@@ -41,3 +79,39 @@ def test_full_report_effect_tags_and_disclaimer():
     assert out["confidence"] == "high"
     # safety gate 개념 없음(64는 트러블 문항 없음) → 키 미존재 또는 none
     assert out.get("safety_gate", "none") == "none"
+
+
+# ---------------------------------------------------------------------------
+# Endpoint tests — POST /api/skin-report-full
+# ---------------------------------------------------------------------------
+
+
+def _answers_payload(c, instrument_id, picker):
+    inst = c.get(f"/api/instrument/{instrument_id}").json()
+    return [{"question_id": q["id"], "option_id": picker(q)} for q in inst["questions"]]
+
+
+def test_post_skin_report_full_returns_precision_payload(client):
+    c, _ = client
+    answers = _answers_payload(c, "baumann_male_64", lambda q: q["options"][0]["id"])
+    r = c.post(
+        "/api/skin-report-full",
+        headers={"X-Device-Id": "dev-full-01"},
+        json={"instrument_id": "baumann_male_64", "answers": answers},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["type_code"] == "OSPW"
+    assert body["nickname"]
+    assert body["axes"]["OD"]["strength_label"]
+    assert isinstance(body["products"], list)
+
+
+def test_post_skin_report_full_rejects_bad_option(client):
+    c, _ = client
+    r = c.post(
+        "/api/skin-report-full",
+        headers={"X-Device-Id": "dev-full-02"},
+        json={"instrument_id": "baumann_male_64", "answers": [{"question_id": "OD_01", "option_id": "z"}]},
+    )
+    assert r.status_code == 422
