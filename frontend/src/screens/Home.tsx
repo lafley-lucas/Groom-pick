@@ -45,7 +45,7 @@ function questTitle(axis: string | null): string {
 
 // 홈 메뉴 캐러셀 카드 수(통합분석 / 퀘스트 / 루틴) — 도트·인덱스 계산 공용.
 // 방향 전환: 기존 '사진 분석'+'피부타입 테스트' 두 카드를 '통합 분석'(설문+사진) 하나로 합쳤다.
-const MENU_COUNT = 3;
+const MENU_COUNT = 4;
 
 // 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
 // 사진(셀프호스팅 /home/*.jpg, Unsplash 라이선스: 상업 사용 무료·출처표기 불요)이 카드를 가득
@@ -392,6 +392,22 @@ export default function Home() {
           image="/home/card-start.jpg"
           eager
           onClick={() => nav("/start")}
+        />
+
+        {/* ①-b 피부타입 정밀확인 — 64문항 바우만, 무사진 4축 타입 리포트(설문+사진 통합 분석 옆). */}
+        <MenuCard
+          kicker="정밀 분석"
+          title="피부타입 정밀확인"
+          sub="64문항 · 약 5분 · 내 피부 4축 타입 리포트"
+          tint="var(--nl-band-teal)"
+          icon={
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+              <path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0" />
+            </svg>
+          }
+          onClick={() => nav("/skin-analysis")}
         />
 
         {/* ② 오늘의 퀘스트 — 타이틀은 '오늘의 퀘스트' 고정(메뉴 위계), 구체 퀘스트는 작은 보조줄로.
