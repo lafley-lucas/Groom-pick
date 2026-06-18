@@ -63,3 +63,21 @@ def test_score_64_midpoint_goes_first_pole():
     axis_cfg = inst["axes"]["OD"]
     assert _pole_for(40, axis_cfg, inst["scoring"]) == "O"
     assert _pole_for(39, axis_cfg, inst["scoring"]) == "D"
+
+
+import itertools
+from app.services.baumann import score_baumann, Q_CODES
+
+
+def test_baumann_12_poles_match_legacy_exhaustive():
+    """엔진(baumann_male_12) poles == 기존 score_baumann poles — 모든 입력 조합."""
+    inst = load_instrument("baumann_male_12")
+    # 조합 폭 축소: 축에 기여하는 문항만 전수, 비채점 문항은 대표값 고정.
+    axis_keys = ["q1", "q3", "q4", "q5", "q6", "q7", "q8", "q9"]
+    fixed = {"q2": "no", "q10": "none", "q11": "electric", "q12": "any"}
+    domains = [Q_CODES[k] for k in axis_keys]
+    for combo in itertools.product(*domains):
+        ans = dict(zip(axis_keys, combo)) | fixed
+        legacy = score_baumann(ans)
+        engine = score(inst, [{"question_id": k, "option_id": v} for k, v in ans.items()])
+        assert engine.type_code == legacy.baumann_type, (ans, engine.type_code, legacy.baumann_type)
