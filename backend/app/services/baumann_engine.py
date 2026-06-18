@@ -59,7 +59,10 @@ def _axes_of(question: dict) -> list[str]:
 
 def _midpoint(axis_cfg: dict, scoring: dict) -> float:
     # 축별 midpoint 우선(12문항: 축별 문항수 다름), 없으면 instrument 전역(64: 40).
-    return axis_cfg.get("midpoint", scoring.get("midpoint"))
+    mp = axis_cfg.get("midpoint", scoring.get("midpoint"))
+    if mp is None:
+        raise ValueError("no midpoint configured (axis_cfg nor scoring)")
+    return mp
 
 
 def _pole_for(axis_sum: int, axis_cfg: dict, scoring: dict) -> str:
