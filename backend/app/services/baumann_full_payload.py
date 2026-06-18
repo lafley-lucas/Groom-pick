@@ -27,10 +27,11 @@ _CARE_LINE = {
 _DISCLAIMER = "이 리포트는 시각 인지·관리 방향용이며 의학적 진단을 대체하지 않습니다."
 
 
-def build_full_report(instrument: dict, result: ScoreResult, products_by_category: dict) -> dict:
+def build_full_report(instrument: dict, result: ScoreResult, products_by_category: dict, routing=None) -> dict:
     code = result.type_code
     axes_cfg = instrument["axes"]
-    routing = resolve_routine(code, gate="none", flags={})
+    if routing is None:
+        routing = resolve_routine(code, gate="none", flags={})
 
     axes_out = {}
     for ax, cfg in axes_cfg.items():

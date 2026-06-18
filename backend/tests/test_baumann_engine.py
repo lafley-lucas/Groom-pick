@@ -1,5 +1,8 @@
+import itertools
+
 import pytest
-from app.services.baumann_engine import load_instrument, validate_answers, score
+from app.services.baumann import score_baumann, Q_CODES
+from app.services.baumann_engine import load_instrument, validate_answers, score, _pole_for
 
 
 def test_load_instrument_64_has_64_questions():
@@ -59,14 +62,9 @@ def test_score_64_midpoint_goes_first_pole():
     inst = load_instrument("baumann_male_64")
     # 각 축 16문항: 8개 score4 + 8개 score... 대신 합 40 만들기: 16문항 평균 2.5
     # 간단히: 각 문항 option 중 score 합이 축당 40이 되도록 보기 선택은 복잡 → 합산만 단위 테스트.
-    from app.services.baumann_engine import _pole_for
     axis_cfg = inst["axes"]["OD"]
     assert _pole_for(40, axis_cfg, inst["scoring"]) == "O"
     assert _pole_for(39, axis_cfg, inst["scoring"]) == "D"
-
-
-import itertools
-from app.services.baumann import score_baumann, Q_CODES
 
 
 def test_baumann_12_poles_match_legacy_exhaustive():

@@ -1229,7 +1229,7 @@ def create_app() -> FastAPI:
             if shown:
                 products_by_category[cat] = [_product_card(shown[0])]
 
-        payload = build_full_report(inst, result, products_by_category)
+        payload = build_full_report(inst, result, products_by_category, routing=routing)
         user = _upsert_user(session, device_id)
         user.baumann_type = result.type_code
         log_event(session, event_type="precision_report_view", user_id=user.id,
