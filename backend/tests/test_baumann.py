@@ -103,3 +103,25 @@ def test_legacy_sensitive_flag_buckets():
 def test_rejects_codes_outside_closed_set(bad):
     with pytest.raises(ValueError):
         score_baumann(_answers(**bad))
+
+
+def test_score_baumann_snapshot_stable():
+    """대표 입력들의 핵심 출력 고정 — 엔진 경유 리팩터가 동작을 바꾸지 않음을 보장."""
+    cases = [
+        ({"q1": "whole_oily", "q2": "yes", "q3": "often", "q4": "often", "q5": "some",
+          "q6": "yes", "q7": "long", "q8": "yes", "q9": "40s", "q10": "mild",
+          "q11": "electric", "q12": "no_sticky"}, "OSPW"),
+        ({"q1": "dry", "q2": "no", "q3": "none", "q4": "none", "q5": "none",
+          "q6": "none", "q7": "short", "q8": "indoor", "q9": "u20", "q10": "none",
+          "q11": "none", "q12": "rich"}, "DRNT"),
+        ({"q1": "neutral", "q2": "unsure", "q3": "some", "q4": "some", "q5": "none",
+          "q6": "none", "q7": "some", "q8": "mid", "q9": "30s", "q10": "none",
+          "q11": "wet", "q12": "any"}, None),
+    ]
+    for ans, expected_type in cases:
+        p = score_baumann(ans)
+        if expected_type:
+            assert p.baumann_type == expected_type
+        # 계약 키 존재 확인
+        assert set(p.axes.keys()) == {"oil_dry", "sensitivity", "pigment", "aging"}
+        assert "combination" in p.flags and "dehydration" in p.flags
