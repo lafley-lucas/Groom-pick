@@ -12,6 +12,9 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigate };
 });
 
+const h = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+vi.mock("../ga", () => ({ trackEvent: h.trackEvent }));
+
 const REPORT: SkinReportData = {
   baumann_type: "OSPW",
   type_name: "예민 지성형",
@@ -34,6 +37,7 @@ const REPORT: SkinReportData = {
 
 beforeEach(() => {
   navigate.mockClear();
+  h.trackEvent.mockClear();
   sessionStorage.clear();
 });
 
@@ -79,5 +83,30 @@ describe("SkinReport", () => {
     sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
     expect(screen.getByText(/셀피 한 장이면/)).toBeInTheDocument();
+  });
+
+  it("마운트 시 report_view가 타입·게이트·신뢰도로 발화한다", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(h.trackEvent).toHaveBeenCalledWith("report_view", {
+      baumann_type: "OSPW",
+      safety_gate: "none",
+      confidence: "low",
+    });
+  });
+
+  it("CTA 클릭 시 report_to_photo가 발화한다", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    fireEvent.click(screen.getByText(/사진/));
+    expect(h.trackEvent).toHaveBeenCalledWith("report_to_photo", {
+      baumann_type: "OSPW",
+      safety_gate: "none",
+    });
+  });
+
+  it("stash 없으면(리다이렉트) report_view 미발화", () => {
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(h.trackEvent).not.toHaveBeenCalledWith("report_view", expect.anything());
   });
 });
