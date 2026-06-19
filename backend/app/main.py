@@ -101,6 +101,8 @@ from app.services.skin_step_mapping import (
 )
 from app.services.skin_type import judge_skin_type, type_boost
 from app.services.baumann import score_baumann, BaumannProfile
+from app.services.baumann_engine import load_instrument, score
+from app.services.baumann_full_payload import build_full_report
 from app.services.baumann_routine import (
     resolve_routine,
     routine_categories,
@@ -284,6 +286,20 @@ class BaumannRequest(BaseModel):
     q10: Literal["none", "mild", "severe"]
     q11: Literal["electric", "wet", "none"]
     q12: Literal["no_sticky", "any", "rich"]
+
+
+class FullReportAnswer(BaseModel):
+    question_id: str
+    option_id: str
+
+
+class FullReportRequest(BaseModel):
+    """POST /api/skin-report-full — instrument 기반 정밀 채점(spec §3.3).
+
+    보기 코드(닫힌 집합)만. 채점·분기는 서버 권위(baumann_engine). 클라는 답만 전송.
+    """
+    instrument_id: Literal["baumann_male_64"]
+    answers: list[FullReportAnswer]
 
 
 class CheckinRequest(BaseModel):
@@ -1164,6 +1180,62 @@ def create_app() -> FastAPI:
         """
         user = session.scalar(select(User).where(User.device_id == device_id))
         return JSONResponse(content={"baumann_type": user.baumann_type if user else None})
+
+    @app.get("/api/instrument/{instrument_id}")
+    async def get_instrument(instrument_id: str) -> JSONResponse:
+        """문항 렌더용(표시 전용). 점수·types·routing 미노출 — 채점은 서버 권위."""
+        try:
+            inst = load_instrument(instrument_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail={"error": "unknown_instrument"})
+        return JSONResponse(content={
+            "id": inst["instrument"]["id"],
+            "title": inst["instrument"]["title"],
+            "axes": {
+                ax: {"name": c["name"], "first_label": c["first_label"], "second_label": c["second_label"]}
+                for ax, c in inst["axes"].items()
+            },
+            "questions": [
+                {
+                    "id": q["id"], "axis": q["axis"], "order": q["order"], "text": q["text"],
+                    "options": [{"id": o["id"], "label": o["label"]} for o in q["options"]],
+                }
+                for q in inst["questions"]
+            ],
+        })
+
+    @app.post("/api/skin-report-full", dependencies=[Depends(enforce_write_rate_limit)])
+    async def submit_skin_report_full(
+        body: FullReportRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """64문항 정밀 채점 → 피부 유형 리포트. 채점 권위 서버(결정론, 2차 LLM 금지). 이미지·점수 입력 없음."""
+        inst = load_instrument(body.instrument_id)
+        try:
+            result = score(inst, [a.model_dump() for a in body.answers])
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
+
+        # 추천 카테고리별 제품 1순위(링크아웃) — 빌더에 주입(빌더는 DB 무관).
+        routing = resolve_routine(result.type_code, gate="none", flags={})
+        products_by_category: dict[str, list] = {}
+        for cat in routine_categories(routing["base"], routing["addons"]):
+            rows = list(session.scalars(
+                select(Product).where(Product.axis == "skin", Product.category == cat)
+            ))
+            shown = [p for p in rows if (p.edu_note or "").strip()]
+            shown.sort(key=lambda p: (_TIER_ORDER.get(p.tier or "T3", 3), -(p.score100 or 0), p.name))
+            if shown:
+                products_by_category[cat] = [_product_card(shown[0])]
+
+        payload = build_full_report(inst, result, products_by_category, routing=routing)
+        user = _upsert_user(session, device_id)
+        user.baumann_type = result.type_code
+        log_event(session, event_type="precision_report_view", user_id=user.id,
+                  meta={"type_code": result.type_code, "confidence": payload["confidence"]})
+        session.commit()
+        return JSONResponse(content=payload)
 
     # --- 구매->재방문 픽업 루프 (핸드오프 v2.1 §6, CP-9) --------------------
     @app.post("/api/product-action", dependencies=[Depends(enforce_write_rate_limit)])

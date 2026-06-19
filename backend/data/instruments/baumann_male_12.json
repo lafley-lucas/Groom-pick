@@ -1,0 +1,37 @@
+{
+  "instrument": { "id": "baumann_male_12", "version": "1.0.0", "title": "그룸픽 바우만 빠른 진단 12문항" },
+  "scoring": { "order": ["OD", "SR", "PN", "WT"] },
+  "axes": {
+    "OD": { "name": "유분 균형", "first_pole": "O", "second_pole": "D", "first_label": "지성", "second_label": "건성", "midpoint": 2 },
+    "SR": { "name": "민감도", "first_pole": "S", "second_pole": "R", "first_label": "민감", "second_label": "저항", "midpoint": 4 },
+    "PN": { "name": "색소", "first_pole": "P", "second_pole": "N", "first_label": "색소", "second_label": "비색소", "midpoint": 3 },
+    "WT": { "name": "노화", "first_pole": "W", "second_pole": "T", "first_label": "주름", "second_label": "탄력", "midpoint": 3 }
+  },
+  "questions": [
+    { "id": "q1", "axis": "OD", "order": 1, "options": [
+      { "id": "whole_oily", "score": 4 }, { "id": "tzone_only", "score": 4 },
+      { "id": "neutral", "score": 3 }, { "id": "dry", "score": 1 } ] },
+    { "id": "q2", "order": 2, "options": [
+      { "id": "yes" }, { "id": "no" }, { "id": "unsure" } ] },
+    { "id": "q3", "axis": "SR", "order": 3, "options": [
+      { "id": "often", "score": 3 }, { "id": "some", "score": 1 }, { "id": "none", "score": 0 } ] },
+    { "id": "q4", "axis": "SR", "order": 4, "options": [
+      { "id": "often", "score": 3 }, { "id": "some", "score": 1 }, { "id": "none", "score": 0 } ] },
+    { "id": "q5", "axis": "SR", "order": 5, "options": [
+      { "id": "often", "score": 3 }, { "id": "some", "score": 1 }, { "id": "none", "score": 0 } ] },
+    { "id": "q6", "axis": "SR", "order": 6, "options": [
+      { "id": "yes", "score": 3 }, { "id": "some", "score": 1 }, { "id": "none", "score": 0 } ] },
+    { "id": "q7", "axis": "PN", "order": 7, "options": [
+      { "id": "long", "score": 3 }, { "id": "some", "score": 1 }, { "id": "short", "score": 0 } ] },
+    { "id": "q8", "axis": ["PN", "WT"], "order": 8, "options": [
+      { "id": "yes", "score": 2 }, { "id": "mid", "score": 1 }, { "id": "indoor", "score": 0 } ] },
+    { "id": "q9", "axis": "WT", "order": 9, "options": [
+      { "id": "u20", "score": 0 }, { "id": "30s", "score": 1 }, { "id": "40s", "score": 2 }, { "id": "50p", "score": 3 } ] },
+    { "id": "q10", "order": 10, "options": [
+      { "id": "none" }, { "id": "mild" }, { "id": "severe" } ] },
+    { "id": "q11", "order": 11, "options": [
+      { "id": "electric" }, { "id": "wet" }, { "id": "none" } ] },
+    { "id": "q12", "order": 12, "options": [
+      { "id": "no_sticky" }, { "id": "any" }, { "id": "rich" } ] }
+  ]
+}

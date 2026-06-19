@@ -17,6 +17,7 @@ import RecommendSummary from "./screens/RecommendSummary";
 import Routine from "./screens/Routine";
 import SkinTypeTest from "./screens/SkinTypeTest";
 import SkinReport from "./screens/SkinReport";
+import SkinAnalysis from "./screens/SkinAnalysis";
 import Progress from "./screens/Progress";
 import ShareCard from "./screens/ShareCard";
 
@@ -55,6 +56,8 @@ export default function App() {
       <Route path="/routine" element={<Routine />} />
       {/* 피부타입 테스트(핸드오프 PART B) — 3문항 설문·서버 결정론 판정·무사진 루틴(CP-SKIN-4). */}
       <Route path="/skin-type" element={<SkinTypeTest />} />
+      {/* 64문항 바우만 정밀 피부 유형 리포트(spec 2026-06-19) — 무사진 설문 완결. */}
+      <Route path="/skin-analysis" element={<SkinAnalysis />} />
       <Route path="/share" element={<ShareCard />} />
       </Routes>
     </>

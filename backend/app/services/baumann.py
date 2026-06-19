@@ -104,23 +104,26 @@ def _overall_confidence(od: str | None, s: int) -> str:
 def score_baumann(answers: dict[str, str]) -> BaumannProfile:
     _validate(answers)
 
-    od = _OD_BY_Q1[answers["q1"]]
+    from .baumann_engine import load_instrument, score  # 지연 import(순환 방지)
+    _eng = score(load_instrument("baumann_male_12"),
+                 [{"question_id": k, "option_id": v} for k, v in answers.items()])
+    od = _OD_BY_Q1[answers["q1"]]                 # 표시 점수·combination 판정에 계속 사용
     combination = answers["q1"] == "tzone_only"
     dehydration = answers["q2"] == "yes"
-    od_letter = od or "O"
+    od_letter = _eng.poles["OD"]                  # 엔진 권위
     od_conf = "med" if od else "low"
 
     s = sum(_S_WEIGHT[answers[q]] for q in ("q3", "q4", "q5", "q6"))
-    sensitivity = "S" if s >= 4 else "R"
+    sensitivity = _eng.poles["SR"]                # 엔진 권위
     subtype_hint = _argmax_subtype(answers)
 
     p = _P_Q7[answers["q7"]] + _SUN_Q8[answers["q8"]]
-    pigment = "P" if p >= 3 else "N"
+    pigment = _eng.poles["PN"]                    # 엔진 권위
 
     w = _SUN_Q8[answers["q8"]] + _W_Q9[answers["q9"]]
-    aging = "W" if w >= 3 else "T"
+    aging = _eng.poles["WT"]                      # 엔진 권위
 
-    baumann_type = od_letter + sensitivity + pigment + aging
+    baumann_type = _eng.type_code                 # 엔진 권위
 
     if combination:
         legacy_skin_type = "combination"
