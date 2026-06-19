@@ -5,6 +5,7 @@
 // 말투(A3): 헤드라인·문항·결과 훅 모두 해요체(화해·올리브영 톤), 제품 설명도 ProductCards 해요체.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { usePageMeta } from "../seo";
 import {
   getSkinType,
   postSkinType,
@@ -49,6 +50,10 @@ function UtilLink({ onClick, children }: { onClick: () => void; children: ReactN
 type Phase = "loading" | "survey" | "submitting" | "result" | "error";
 
 export default function SkinTypeTest() {
+  usePageMeta(
+    "남자 피부타입 테스트 — 1분 무료 진단 | 그룸픽",
+    "지성·건성·복합성·민감, 내 피부타입을 1분 설문으로 확인하고 맞춤 스킨케어 루틴을 추천받아요. 무료, 가입 없이.",
+  );
   const nav = useNavigate();
   const [phase, setPhase] = useState<Phase>("loading");
   const [answers, setAnswers] = useState<Partial<SkinTypeAnswers>>({});
