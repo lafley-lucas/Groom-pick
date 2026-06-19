@@ -9,11 +9,16 @@ import { BAUMANN_QUESTIONS, GROOMING_QUESTIONS } from "../survey/baumannQuestion
 import { setGrooming, type GroomingAnswers } from "../survey/grooming";
 import { stashReport } from "../survey/reportStash";
 import { trackEvent } from "../ga";
+import { usePageMeta } from "../seo";
 import { Screen, Kicker, Head, Body, Notice } from "../ui";
 
 const TOTAL = BAUMANN_QUESTIONS.length + GROOMING_QUESTIONS.length; // 14
 
 export default function IntakeSurvey() {
+  usePageMeta(
+    "내 피부·그루밍 맞춤 진단 시작 | 그룸픽",
+    "사진 한 장으로 시작하는 남성 맞춤 그루밍·스킨케어 진단. 무료로 지금 시작해요.",
+  );
   const nav = useNavigate();
   const [baumann, setBaumann] = useState<Partial<BaumannAnswers>>({});
   const [groom, setGroom] = useState<Partial<GroomingAnswers>>({});

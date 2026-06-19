@@ -2,6 +2,7 @@
 // 진단 아님(#8): "리포트"·"분석"만. 숫자 점수 헤드라인·신호등 금지. 답은 라우터 state에 안 실음(#9).
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { usePageMeta } from "../seo";
 import {
   getInstrument, postSkinReportFull,
   type Instrument, type SkinReportFull,
@@ -14,6 +15,10 @@ type Phase = "intro" | "loading" | "survey" | "submitting" | "report" | "error";
 const AXIS_LABEL: Record<string, string> = { OD: "유분 균형", SR: "민감도", PN: "색소", WT: "노화" };
 
 export default function SkinAnalysis() {
+  usePageMeta(
+    "정밀 피부유형 분석 64문항 — 바우만 16타입 | 그룸픽",
+    "64문항으로 바우만 16타입 기반 내 피부유형을 정밀 분석하고 맞춤 그루밍·스킨케어 루틴을 추천받아요. 무료.",
+  );
   const nav = useNavigate();
   const [phase, setPhase] = useState<Phase>("intro");
   const [inst, setInst] = useState<Instrument | null>(null);

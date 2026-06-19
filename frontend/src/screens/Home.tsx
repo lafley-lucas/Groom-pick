@@ -3,6 +3,7 @@
 // 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { usePageMeta } from "../seo";
 import {
   getProgress,
   getCurrentQuest,
@@ -227,6 +228,7 @@ const card: CSSProperties = {
 };
 
 export default function Home() {
+  usePageMeta("그룸픽(groompick) - 사진 한장으로 시작하는 관리");
   const nav = useNavigate();
   // stale-while-revalidate: 마지막으로 본 값을 캐시에서 즉시 띄워 딜레이 0으로 그린다. useEffect가
   // 곧 최신값을 받아 갱신한다(한국↔미국 레이턴시를 사용자가 안 느끼게). 캐시 없으면 null(평소처럼).
