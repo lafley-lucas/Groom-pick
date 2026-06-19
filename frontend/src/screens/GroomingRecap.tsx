@@ -23,8 +23,8 @@ export default function GroomingRecap() {
             fontWeight: 600,
           }}
         >
-          {/* #8: "~다" 단정 금지 — "~에 가까워". */}
-          피부타입 — {typeLabel}에 가까워
+          {/* #8: "~다" 단정 금지 — "~에 가까워요". */}
+          피부타입 — {typeLabel}에 가까워요
         </span>
       )}
       {groom && (

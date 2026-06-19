@@ -63,15 +63,15 @@ export default function SkinReport() {
         {severe ? (
           /* 안전 게이트 severe — 제품/루틴 숨기고 피부과 권유 (§7) */
           <Notice tone="warn">
-            지금은 올라온 트러블이 넓고 따가운 단계로 보여. 제품을 권하기보다,
-            가까운 <b>피부과</b> 진료를 먼저 받아보길 권해. 가라앉은 다음에 다시 봐줄게.
+            지금은 올라온 트러블이 넓고 따가운 단계로 보여요. 제품을 권하기보다,
+            가까운 <b>피부과</b> 진료를 먼저 받아보시길 권해요. 가라앉은 뒤에 다시 봐드릴게요.
           </Notice>
         ) : (
           <>
             {/* 컨셉 밴드 — '답변 기반' 명시(측정 아님 #4) */}
             {report.concern_bands.length > 0 && (
               <p style={{ fontSize: 12, color: "var(--nl-text-muted)", marginTop: 20 }}>
-                네 답변 기반 — 측정값이 아니라 셀피로 더 정확하게 잡을 수 있어.
+                답변 기반이에요 — 측정값이 아니라 셀피로 더 정확하게 잡을 수 있어요.
               </p>
             )}
             {report.concern_bands.map((b) => (
@@ -136,10 +136,10 @@ export default function SkinReport() {
             nav("/trouble");
           }}
         >
-          {severe ? "그래도 사진 찍어볼래" : "사진 한 장으로 더 정확하게"}
+          {severe ? "그래도 사진 찍어 볼래요" : "사진 한 장으로 더 정확하게"}
         </PrimaryButton>
         {report.confidence === "low" && !severe && (
-          <Body>지금은 답변만으로 잡은 거라, 셀피 한 장이면 훨씬 정확해져.</Body>
+          <Body>지금은 답변만으로 잡은 거라, 셀피 한 장이면 훨씬 정확해져요.</Body>
         )}
       </div>
     </Screen>

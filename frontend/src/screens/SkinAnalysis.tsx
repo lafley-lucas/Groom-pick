@@ -66,7 +66,7 @@ export default function SkinAnalysis() {
       <Screen>
         <Kicker>정밀 분석</Kicker>
         <Head>64문항 정밀 피부 유형 리포트</Head>
-        <Body>약 5분 · 면도·야외 노출 등 남성 변수까지 반영해서 내 피부 4축 타입을 알려줘.</Body>
+        <Body>약 5분 · 면도·야외 노출 등 남성 변수까지 반영해 내 피부 4축 타입을 알려드려요.</Body>
         <PrimaryButton onClick={start}>시작하기</PrimaryButton>
         <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>
       </Screen>
@@ -86,8 +86,8 @@ export default function SkinAnalysis() {
     return (
       <Screen>
         <Kicker>정밀 분석</Kicker>
-        <Head>앗, 잠깐 문제가 있었어</Head>
-        <Notice tone="warn">네트워크가 출렁였나 봐. 한 번만 다시 시작해줘.</Notice>
+        <Head>앗, 잠깐 문제가 있었어요</Head>
+        <Notice tone="warn">네트워크가 불안정했나 봐요. 한 번만 다시 시작해 주세요.</Notice>
         <PrimaryButton onClick={restart}>다시 시작</PrimaryButton>
         <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>
       </Screen>
@@ -167,7 +167,7 @@ export default function SkinAnalysis() {
           </button>
         ))}
         {idx > 0 && <LinkButton onClick={() => { answers.current = answers.current.slice(0, -1); setIdx(idx - 1); }}>이전</LinkButton>}
-        <Notice>진단이 아니야. 네 답으로 타입 경향을 보는 거야.</Notice>
+        <Notice>진단이 아니에요. 답변으로 타입 경향을 보는 거예요.</Notice>
       </Screen>
     );
   }

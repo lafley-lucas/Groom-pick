@@ -7,9 +7,9 @@ import { Screen, Head, Body, Notice } from "../ui";
 import type { TroubleLevel } from "../api";
 
 const OPTIONS: { level: TroubleLevel; title: string; sub: string; dots: number }[] = [
-  { level: "none", title: "없음 · 거의 없음", sub: "깨끗한 편이야", dots: 0 },
-  { level: "mild", title: "한두 개 ~ 일곱여덟 개", sub: "군데군데 좀 있어", dots: 4 },
-  { level: "severe", title: "여러 개가 넓게", sub: "꽤 올라와 있어", dots: 9 },
+  { level: "none", title: "없음 · 거의 없음", sub: "깨끗한 편이에요", dots: 0 },
+  { level: "mild", title: "한두 개 ~ 일곱여덟 개", sub: "군데군데 조금 있어요", dots: 4 },
+  { level: "severe", title: "여러 개가 넓게", sub: "꽤 올라와 있어요", dots: 9 },
 ];
 
 function Dots({ n }: { n: number }) {
@@ -64,8 +64,8 @@ export default function TroubleReport() {
 
   return (
     <Screen>
-      <Head>요즘 올라온 트러블, 얼마나 있어?</Head>
-      <Body>대충 느낌이면 돼. 정확히 안 세도 괜찮아.</Body>
+      <Head>요즘 올라온 트러블, 얼마나 있나요?</Head>
+      <Body>대략적인 느낌이면 돼요. 정확히 세지 않아도 괜찮아요.</Body>
 
       {OPTIONS.map((o) => (
         <button key={o.level} type="button" style={optBtn} onClick={() => pick(o.level)}>
@@ -80,7 +80,7 @@ export default function TroubleReport() {
       ))}
 
       {/* #8 / #4: 진단·불안 톤 0. 고정 노출. */}
-      <Notice>진단이 아니야. 더 잘 맞는 걸 고르려고 물어보는 거야.</Notice>
+      <Notice>진단이 아니에요. 더 잘 맞는 걸 골라드리려고 여쭤봐요.</Notice>
     </Screen>
   );
 }

@@ -92,16 +92,16 @@ describe("SkinTypeTest — 설문 플로우 (CP-SKIN-1)", () => {
     await renderScreen();
     expect(await screen.findByText(/아무것도 안 바르면/)).toBeTruthy();
     expect(screen.getByText(/당기고 푸석해/)).toBeTruthy();
-    expect(screen.getByText(/개기름/)).toBeTruthy();
-    expect(screen.getByText(/얼굴 전체에 기름이 번들/)).toBeTruthy();
-    expect(screen.getByText(/아무 느낌 없고/)).toBeTruthy();
-    expect(screen.getByText(/진단이 아니야/)).toBeTruthy();
+    expect(screen.getByText(/기름지고/)).toBeTruthy();
+    expect(screen.getByText(/얼굴 전체가 번들/)).toBeTruthy();
+    expect(screen.getByText(/편안해요/)).toBeTruthy();
+    expect(screen.getByText(/진단이 아니에요/)).toBeTruthy();
   });
 
   it("walks Q1→Q2→Q3, posts the option codes, and shows the verdict", async () => {
     mockedPost.mockResolvedValue(res("combination", "none"));
     await renderScreen();
-    await answerAll({ q1: /개기름/, q2: /보습 필수/, q3: /멀쩡해/ });
+    await answerAll({ q1: /기름지고/, q2: /보습이 꼭 필요/, q3: /끄떡없어요/ });
 
     expect(mockedPost).toHaveBeenCalledWith({ q1: "B", q2: "A", q3: "C" });
     // CP-SKIN-3: 단정("~야/~다") 아닌 "~에 가까워" 톤.
@@ -124,7 +124,7 @@ describe("SkinTypeTest — 결과·루틴 (CP-SKIN-4)", () => {
   it("reveals the no-photo routine with weighted products behind the CTA", async () => {
     mockedPost.mockResolvedValue(res("oily", "none", "코스알엑스 약산성 굿모닝 젤"));
     await renderScreen();
-    await answerAll({ q1: /얼굴 전체에 기름이 번들/, q2: /거의 없어/, q3: /멀쩡해/ });
+    await answerAll({ q1: /얼굴 전체가 번들/, q2: /거의 없고/, q3: /끄떡없어요/ });
 
     fireEvent.click(await screen.findByText(/이 타입에 맞는 루틴 보기/));
     expect(await screen.findByText(/코스알엑스 약산성 굿모닝 젤/)).toBeTruthy();
@@ -133,7 +133,7 @@ describe("SkinTypeTest — 결과·루틴 (CP-SKIN-4)", () => {
   it("offers the selfie bridge (모든 길은 셀피로 — 정확도 업셀)", async () => {
     mockedPost.mockResolvedValue(res("normal"));
     await renderScreen();
-    await answerAll({ q1: /아무 느낌 없고/, q2: /거의 없어/, q3: /멀쩡해/ });
+    await answerAll({ q1: /편안해요/, q2: /거의 없고/, q3: /끄떡없어요/ });
 
     fireEvent.click(await screen.findByText(/사진으로 더 정확하게/));
     expect(await screen.findByText("start-probe")).toBeTruthy();
@@ -163,7 +163,7 @@ describe("SkinTypeTest — 제출 실패", () => {
   it("shows a retry that re-posts the same answers", async () => {
     mockedPost.mockRejectedValueOnce(new Error("network")).mockResolvedValue(res("dry"));
     await renderScreen();
-    await answerAll({ q1: /당기고 푸석해/, q2: /보습 필수/, q3: /멀쩡해/ });
+    await answerAll({ q1: /당기고 푸석해/, q2: /보습이 꼭 필요/, q3: /끄떡없어요/ });
 
     await clickAsync(await screen.findByText(/다시 시도/));
     expect(await screen.findByText(/건성에 가까워/)).toBeTruthy();
@@ -178,7 +178,7 @@ describe("SkinTypeTest — 결과 공유 (CP-SKIN-3 바이럴 훅)", () => {
     vi.stubGlobal("navigator", { ...navigator, share });
     mockedPost.mockResolvedValue(res("combination"));
     await renderScreen();
-    await answerAll({ q1: /개기름/, q2: /가끔/, q3: /멀쩡해/ });
+    await answerAll({ q1: /기름지고/, q2: /가끔/, q3: /끄떡없어요/ });
 
     await clickAsync(await screen.findByText("공유"));
     expect(share).toHaveBeenCalledOnce();
@@ -191,7 +191,7 @@ describe("SkinTypeTest — 결과 공유 (CP-SKIN-3 바이럴 훅)", () => {
     vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
     mockedPost.mockResolvedValue(res("dry"));
     await renderScreen();
-    await answerAll({ q1: /당기고 푸석해/, q2: /보습 필수/, q3: /멀쩡해/ });
+    await answerAll({ q1: /당기고 푸석해/, q2: /보습이 꼭 필요/, q3: /끄떡없어요/ });
 
     await clickAsync(await screen.findByText("공유"));
     expect(await screen.findByText(/복사됨/)).toBeTruthy();

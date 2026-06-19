@@ -58,17 +58,17 @@ export function deriveLevel(a: GroomingAnswers): GroomingLevel {
   return "intermediate";
 }
 
-// 결과 화면 한 줄 — 반말, 진단·불안 톤 0(#4/#8). "물어본 걸 반영"하는 신뢰 라인.
+// 결과 화면 한 줄 — 해요체, 진단·불안 톤 0(#4/#8). "물어본 걸 반영"하는 신뢰 라인.
 export function groomingResultLine(a: GroomingAnswers): string {
   const level = deriveLevel(a);
   if (level === "beginner") {
-    return "눈썹은 아직 안 해봤다 했지? 그래서 제일 쉬운 한 끗부터 골랐어.";
+    return "눈썹은 아직 안 해보셨다고 했죠? 그래서 가장 쉬운 한 끗부터 골랐어요.";
   }
   if (level === "advanced") {
-    return "이미 꼼꼼하게 관리하는구나. 그럼 놓치기 쉬운 디테일만 짚어줄게.";
+    return "이미 꼼꼼하게 관리하고 계시네요. 그럼 놓치기 쉬운 디테일만 짚어드릴게요.";
   }
   // intermediate
   return a.brow === "can"
-    ? "기본은 손에 익었으니, 거기서 한 단계만 더 올려보자."
-    : "면도는 익숙하지? 눈썹만 살짝 더하면 인상이 확 깔끔해져.";
+    ? "기본은 손에 익으셨으니, 거기서 한 단계만 더 올려봐요."
+    : "면도는 익숙하시죠? 눈썹만 살짝 더하면 인상이 한결 깔끔해져요.";
 }

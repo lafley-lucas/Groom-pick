@@ -98,7 +98,7 @@ describe("IntakeChoice", () => {
     mockPostIntakeAxis.mockRejectedValue(new Error("network"));
     renderChoice("skin");
     fireEvent.click(screen.getByText(/정리 방법부터/));
-    expect(await screen.findByText(/다시 눌러줄래/)).toBeTruthy();
+    expect(await screen.findByText(/다시 눌러주세요/)).toBeTruthy();
   });
 
   it("selfie path navigates optimistically even if intake creation fails (no dead end)", async () => {

@@ -1,5 +1,5 @@
 // 재방문 픽업 카드 (핸드오프 v2.1 §6.2, CP-9). 홈 상단 1장.
-// 푸시 없이 리텐션: 구매링크 클릭 후 다시 들어오면 "주문했어?" → "응" → "배송 왔어?" → "왔어".
+// 푸시 없이 리텐션: 구매링크 클릭 후 다시 들어오면 "주문하셨어요?" → "네" → "배송 도착했나요?" → "네".
 // 절대 제약 #4: "아직"을 눌러도 압박·비난 0. "아직"은 서버에 안 쓰고 다음 방문에 재노출.
 import { useState, type CSSProperties } from "react";
 import {
@@ -59,12 +59,12 @@ export default function PickupCard({
 
   const isPurchase = card.stage === "purchase";
   const title = isPurchase
-    ? `${card.product_name} 보러 갔었네. 주문했어?`
-    : "제품 왔어? 같이 정리해보자";
+    ? `${card.product_name} 보러 가셨네요. 주문하셨어요?`
+    : "제품 도착했나요? 같이 정리해 봐요";
   const sub = isPurchase
-    ? "천천히 골라도 돼. 주문했으면 알려줘."
-    : "받았으면 바로 오늘 할 관리로 이어갈게.";
-  const confirmLabel = isPurchase ? "응, 주문했어" : "응, 왔어";
+    ? "천천히 고르셔도 돼요. 주문하셨으면 알려주세요."
+    : "받으셨으면 바로 오늘 할 관리로 이어갈게요.";
+  const confirmLabel = isPurchase ? "네, 주문했어요" : "네, 받았어요";
 
   async function confirm() {
     setBusy(true);

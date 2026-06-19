@@ -30,8 +30,8 @@ export default function IntakeStart() {
 
   return (
     <Screen>
-      <Head>무엇을 관리해볼까?</Head>
-      <Body>하나만 골라. 사진 한 장으로 거기에 맞는 것만 알려줄게.</Body>
+      <Head>무엇을 관리해 볼까요?</Head>
+      <Body>하나만 고르세요. 사진 한 장으로 딱 맞는 것만 알려드려요.</Body>
 
       <ChoiceCard title="눈썹" sub="라인·잔털 정리" onClick={() => nav("/intake/eyebrow")} />
       <ChoiceCard title="피부" sub="5단계 루틴 추천" onClick={() => nav("/intake/skin")} />

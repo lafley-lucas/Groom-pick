@@ -65,7 +65,7 @@ export default function IntakeSurvey() {
       <Head>{q.question}</Head>
       {"hint" in q && q.hint && <Body>{q.hint}</Body>}
       {idx === BAUMANN_QUESTIONS.length && (
-        <Body>이제 그루밍 습관만 두 개 더 — 너한테 맞게 골라주려고.</Body>
+        <Body>이제 그루밍 습관만 두 개 더 — 더 잘 맞게 골라드리려고요.</Body>
       )}
 
       {q.options.map((o) => (
@@ -94,7 +94,7 @@ export default function IntakeSurvey() {
         </button>
       ))}
 
-      <Notice>진단이 아니야. 네 답으로 더 잘 맞는 걸 고르려는 거야.</Notice>
+      <Notice>진단이 아니에요. 답변으로 더 잘 맞는 걸 골라드려요.</Notice>
     </Screen>
   );
 }

@@ -79,7 +79,7 @@ describe("Home — '응, 왔어'(배송확인) → 즉시 제품 축 사용법 �
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByText("응, 왔어"));
+    fireEvent.click(await screen.findByText("네, 받았어요"));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/guide/skin"));
     // 토스트(딜레이) 없이 바로 이동 — '+10 XP'를 기다리지 않는다.
     expect(screen.queryByText("+10 XP")).toBeNull();
@@ -93,7 +93,7 @@ describe("Home — '응, 왔어'(배송확인) → 즉시 제품 축 사용법 �
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByText("응, 왔어"));
+    fireEvent.click(await screen.findByText("네, 받았어요"));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/guide/skin"));
   });
 });

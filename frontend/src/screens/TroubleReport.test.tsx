@@ -30,7 +30,7 @@ describe("TroubleReport (CP-6a)", () => {
     expect(screen.getByText(/없음 · 거의 없음/)).toBeTruthy();
     expect(screen.getByText(/한두 개/)).toBeTruthy();
     expect(screen.getByText(/여러 개가 넓게/)).toBeTruthy();
-    expect(screen.getByText(/진단이 아니야/)).toBeTruthy();
+    expect(screen.getByText(/진단이 아니에요/)).toBeTruthy();
   });
 
   it("picking 'severe' forwards trouble_self_report + intakeId to /capture", () => {

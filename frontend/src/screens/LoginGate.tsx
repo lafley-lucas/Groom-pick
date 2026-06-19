@@ -13,8 +13,8 @@ export default function LoginGate({ scan, onSkip }: { scan: ScanResponse; onSkip
   }
   return (
     <Screen>
-      <Head>거의 다 됐어!</Head>
-      <Body>로그인하면 분석 결과와 추천템을 저장하고, 다음에 와도 비포/애프터가 그대로 이어져.</Body>
+      <Head>거의 다 됐어요!</Head>
+      <Body>로그인하면 분석 결과와 추천템이 저장돼, 다음에 오셔도 비포/애프터가 그대로 이어져요.</Body>
       <button
         type="button"
         onClick={login}
@@ -34,7 +34,7 @@ export default function LoginGate({ scan, onSkip }: { scan: ScanResponse; onSkip
       >
         카카오로 로그인하고 결과 보기
       </button>
-      <LinkButton onClick={onSkip}>로그인 없이 결과만 볼게</LinkButton>
+      <LinkButton onClick={onSkip}>로그인 없이 결과만 볼게요</LinkButton>
     </Screen>
   );
 }

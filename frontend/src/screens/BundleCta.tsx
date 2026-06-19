@@ -73,7 +73,7 @@ export default function BundleCta({
             color: "var(--nl-text-secondary)",
           }}
         >
-          곧 추천템을 <b>한 번에 최저가로</b> 보내주는 기능을 준비 중이야. 관심 등록해뒀어 — 가장 먼저 알려줄게.
+          곧 추천템을 <b>한 번에 최저가로</b> 보내드리는 기능을 준비 중이에요. 관심 등록해 뒀어요 — 가장 먼저 알려드릴게요.
         </p>
       ) : (
         <p
@@ -85,7 +85,7 @@ export default function BundleCta({
             textAlign: "center",
           }}
         >
-          하나하나 장바구니 담기 귀찮지? 우리가 최저가로 모아서 한 번에 보내줄게.
+          하나하나 장바구니에 담기 번거롭죠? 최저가로 모아서 한 번에 보내드릴게요.
         </p>
       )}
     </section>

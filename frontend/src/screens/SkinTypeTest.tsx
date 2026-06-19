@@ -2,7 +2,7 @@
 // 진단 아님(#8): 관찰 가능한 사실만 묻고("당기나? 번들거리나?") 타입은 서버가 계산, 결과는
 // "~에 가까워"(단정 금지). 판정 재계산·2차 LLM 없음(B2) — 화면은 보기 코드만 보내고 응답을 그린다.
 // 무사진 완결(CP-SKIN-4): 결과의 '루틴 보기'가 타입 가중(B5) 추천 4단계를 인라인으로 연다.
-// 말투(A3): 헤드라인·문항·결과 훅은 반말, 제품 설명은 ProductCards의 해요체 그대로.
+// 말투(A3): 헤드라인·문항·결과 훅 모두 해요체(화해·올리브영 톤), 제품 설명도 ProductCards 해요체.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -123,7 +123,7 @@ export default function SkinTypeTest() {
     return (
       <Screen>
         <Kicker>피부타입</Kicker>
-        <Head>{phase === "submitting" ? "타입 보는 중…" : "잠깐만"}</Head>
+        <Head>{phase === "submitting" ? "타입 보는 중…" : "잠깐만요"}</Head>
       </Screen>
     );
   }
@@ -132,8 +132,8 @@ export default function SkinTypeTest() {
     return (
       <Screen>
         <Kicker>피부타입</Kicker>
-        <Head>앗, 결과를 못 받았어</Head>
-        <Notice tone="warn">네트워크가 잠깐 출렁였나 봐. 답은 그대로 있으니 한 번만 다시 눌러줘.</Notice>
+        <Head>앗, 결과를 못 받았어요</Head>
+        <Notice tone="warn">네트워크가 잠깐 불안정했나 봐요. 답은 그대로 있으니 한 번만 다시 눌러주세요.</Notice>
         <PrimaryButton onClick={() => lastSubmit.current && void submit(lastSubmit.current)}>
           다시 시도
         </PrimaryButton>
@@ -149,8 +149,8 @@ export default function SkinTypeTest() {
     return (
       <Screen>
         <Kicker>피부타입</Kicker>
-        {/* #8: "~다" 단정 금지 — "~에 가까워". */}
-        <Head>넌 {card.label}에 가까워</Head>
+        {/* #8: "~다" 단정 금지 — "~에 가까워요". */}
+        <Head>{card.label}에 가까워요</Head>
         <Body>{card.trait}</Body>
         {/* 예민 플래그 — 또 한 줄의 본문 대신 작은 칩(태그)으로 가볍게. */}
         {sensitive && (
@@ -186,7 +186,7 @@ export default function SkinTypeTest() {
               />
             ))
           ) : (
-            <Notice>이 타입에 맞춘 추천템을 채우는 중이야. 타입은 저장해뒀어.</Notice>
+            <Notice>이 타입에 맞춘 추천템을 채우는 중이에요. 타입은 저장해 뒀어요.</Notice>
           ))}
 
         {/* 보조 CTA — 모든 길은 결국 셀피로(§3 불변식). 유일한 보조 버튼(고스트). */}
@@ -236,7 +236,7 @@ export default function SkinTypeTest() {
             color: "var(--nl-text-faint)",
           }}
         >
-          진단이 아니야 · 고른 답으로 타입 경향만 본 거야
+          진단이 아니에요 · 고른 답으로 타입 경향만 본 거예요
         </p>
       </Screen>
     );
@@ -249,7 +249,7 @@ export default function SkinTypeTest() {
     <Screen>
       <Kicker>피부타입 · {idx + 1}/3</Kicker>
       <Head>{q.question}</Head>
-      {idx === 0 && <Body>대충 평소 느낌이면 돼. 30초면 끝나.</Body>}
+      {idx === 0 && <Body>평소 느낌이면 충분해요. 30초면 끝나요.</Body>}
 
       {q.options.map((o) => (
         <button
@@ -295,7 +295,7 @@ export default function SkinTypeTest() {
       ))}
 
       {/* #8 / #4: 트러블 자가보고와 동일한 비진단 고정 문구. */}
-      <Notice>진단이 아니야. 네 답으로 타입 경향을 보는 거야.</Notice>
+      <Notice>진단이 아니에요. 답변으로 타입 경향을 보는 거예요.</Notice>
     </Screen>
   );
 }

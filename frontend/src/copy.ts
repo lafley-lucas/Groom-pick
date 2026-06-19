@@ -20,7 +20,7 @@ export const copy = {
   // 키커 + 헤드라인 + CTA 셋이 전부. #1 외모평가 금지 톤 유지 — '관리'를 말하지 외모를 평가하지 않는다.
   intro: {
     kicker: "GROOMING, PICKED",
-    headline: "오늘 할 관리만\n딱 골라줄게.",
+    headline: "오늘 할 관리만\n딱 골라드려요.",
     sub: "셀피 한 장 → 눈썹·피부 맞춤 추천",
     cta: "시작하기",
   },

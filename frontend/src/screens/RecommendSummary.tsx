@@ -72,7 +72,7 @@ export default function RecommendSummary() {
       {/* 글자 다이어트: 헤드 밑 안내('위에서 본 추천을 한 번에 모았어…') 제거. */}
 
       {/* #5: 신뢰 신호를 첫 화면 상단으로(A5.4) — 광고 반감 페인을 리스트 보기 전에 먼저 때린다. */}
-      <Notice>광고가 아니야. 검증된 템만 모아 보여주는 거야.</Notice>
+      <Notice>광고가 아니에요. 검증된 템만 모아 보여드려요.</Notice>
 
       {/* CP-COPY-5: 장바구니 뷰 — 제품명+가격+판매처+구매링크만(사용법은 결과화면 카드/가이드에서). */}
       {skin.length > 0 && (
@@ -82,7 +82,7 @@ export default function RecommendSummary() {
         <ProductPicks title="눈썹 추천템" axis="eyebrow" products={eyebrow} scanId={scan.scan_id} compact />
       )}
 
-      {!hasAny && <Notice>아직 모인 추천이 없어. 결과 화면에서 단계를 펼쳐보면 제품이 나와.</Notice>}
+      {!hasAny && <Notice>아직 모인 추천이 없어요. 결과 화면에서 단계를 펼치면 제품이 나와요.</Notice>}
 
       {/* PB '한번에 집으로(최저가)' — 추천을 한 번에 담는 수요 신호 CTA(관심 수집형). 추천이
           하나라도 있을 때만(없으면 컴포넌트가 null). 피부+눈썹 대표 픽을 합쳐 개수/축구성만 전달. */}

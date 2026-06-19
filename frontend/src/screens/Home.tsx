@@ -364,9 +364,9 @@ export default function Home() {
           margin: "6px 0 0",
         }}
       >
-        복잡한 거 싫지?
+        복잡한 과정 없이
         <br />
-        사진 한 장이면 돼.
+        사진 한 장이면 끝.
       </h1>
 
       {/* ── 메뉴 캐러셀: 한 화면에 큰 버튼 하나, 옆으로 스와이프(분석/피부타입/퀘스트/루틴).
@@ -507,7 +507,7 @@ export default function Home() {
           </span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 600 }}>{progress.streak_days}일 연속 관리 중</div>
-            <div style={{ fontSize: 12, color: "var(--nl-text-muted)" }}>꾸준함이 제일 빨라.</div>
+            <div style={{ fontSize: 12, color: "var(--nl-text-muted)" }}>꾸준함이 가장 빨라요.</div>
           </div>
         </div>
       )}

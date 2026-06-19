@@ -35,22 +35,22 @@ beforeEach(() => {
 });
 
 describe("PickupCard", () => {
-  it("purchase stage asks '주문했어?' with the product name", () => {
+  it("purchase stage asks '주문하셨어요?' with the product name", () => {
     render(<PickupCard card={purchaseCard()} onResolved={() => {}} />);
-    expect(screen.getByText(/독도 클렌저 보러 갔었네\. 주문했어\?/)).toBeTruthy();
-    expect(screen.getByText("응, 주문했어")).toBeTruthy();
+    expect(screen.getByText(/독도 클렌저 보러 가셨네요\. 주문하셨어요\?/)).toBeTruthy();
+    expect(screen.getByText("네, 주문했어요")).toBeTruthy();
   });
 
-  it("delivery stage asks '제품 왔어?'", () => {
+  it("delivery stage asks '제품 도착했나요?'", () => {
     render(<PickupCard card={deliveryCard()} onResolved={() => {}} />);
-    expect(screen.getByText(/제품 왔어\?/)).toBeTruthy();
-    expect(screen.getByText("응, 왔어")).toBeTruthy();
+    expect(screen.getByText(/제품 도착했나요\?/)).toBeTruthy();
+    expect(screen.getByText("네, 받았어요")).toBeTruthy();
   });
 
   it("confirming records the stage's confirm_action and calls onResolved", async () => {
     const onResolved = vi.fn();
     render(<PickupCard card={purchaseCard()} onResolved={onResolved} />);
-    fireEvent.click(screen.getByText("응, 주문했어"));
+    fireEvent.click(screen.getByText("네, 주문했어요"));
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
     expect(mockPost.mock.calls[0][0]).toMatchObject({
       productId: "p1",
@@ -63,7 +63,7 @@ describe("PickupCard", () => {
   it("'아직' hides the card without any server write (#4 중립 톤)", () => {
     render(<PickupCard card={purchaseCard()} onResolved={() => {}} />);
     fireEvent.click(screen.getByText("아직"));
-    expect(screen.queryByText(/주문했어\?/)).toBeNull();
+    expect(screen.queryByText(/주문하셨어요\?/)).toBeNull();
     expect(mockPost).not.toHaveBeenCalled();
   });
 });

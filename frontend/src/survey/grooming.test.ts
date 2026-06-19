@@ -50,7 +50,7 @@ describe("session round-trip", () => {
 
 describe("groomingResultLine", () => {
   it("레벨별로 진단·불안 톤 없이 신뢰 라인을 만든다", () => {
-    expect(groomingResultLine({ brow: "novice", hair: "minimal" })).toContain("제일 쉬운");
+    expect(groomingResultLine({ brow: "novice", hair: "minimal" })).toContain("가장 쉬운");
     expect(groomingResultLine({ brow: "can", hair: "full" })).toContain("디테일");
     // 진단 단어가 새어들지 않는다(#8 정신).
     for (const a of [

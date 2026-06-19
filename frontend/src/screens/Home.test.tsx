@@ -51,7 +51,7 @@ describe("Home screen", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/설문 \+ 사진 통합 분석/)).toBeTruthy();
-    expect(screen.getByText(/사진 한 장이면 돼/)).toBeTruthy();
+    expect(screen.getByText(/사진 한 장이면 끝/)).toBeTruthy();
     // M5: the absolute groomed-state score (77) must NOT appear on home.
     expect(container.textContent).not.toContain("77");
   });

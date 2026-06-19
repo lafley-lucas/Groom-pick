@@ -8,8 +8,8 @@ import { Screen, Head, Body, ChoiceCard, PrimaryButton, LinkButton, Notice } fro
 
 const AXIS_LABEL: Record<Axis, string> = { eyebrow: "눈썹", skin: "피부" };
 const METHOD_COPY: Record<Axis, string> = {
-  eyebrow: "눈썹은 결 방향으로 살살. 한 번에 많이 밀지 말고 잔털 위주로 다듬으면 인상이 한결 깔끔해져.",
-  skin: "순서가 8할이야. 클렌징 → 보습 → (아침엔) 선크림. 이 3개만 지켜도 절반은 성공.",
+  eyebrow: "눈썹은 결 방향으로 살살. 한 번에 많이 밀지 말고 잔털 위주로 다듬으면 인상이 한결 깔끔해져요.",
+  skin: "순서가 8할이에요. 클렌징 → 보습 → (아침엔) 선크림. 이 3개만 지켜도 절반은 성공이에요.",
 };
 
 export default function IntakeChoice() {
@@ -55,7 +55,7 @@ export default function IntakeChoice() {
       setPanel(choice);
     } catch {
       // §9-A: 막다른 길 없이 회복 — 조용히 삼키지 않는다.
-      setErr("연결이 잠깐 끊겼어. 한 번만 다시 눌러줄래?");
+      setErr("연결이 잠깐 끊겼어요. 한 번만 다시 눌러주세요.");
     } finally {
       setBusy(false);
     }
@@ -70,10 +70,10 @@ export default function IntakeChoice() {
         <Body>
           {panel === "method"
             ? METHOD_COPY[a]
-            : "분석하면 너 얼굴에 맞는 제품만 딱 골라줄게. 먼저 한 장 찍어보자."}
+            : "분석하면 얼굴에 맞는 제품만 딱 골라드려요. 먼저 한 장 찍어봐요."}
         </Body>
         <PrimaryButton onClick={() => goSelfie(null, intakeId)}>
-          내 얼굴엔 뭐가 맞을까? 사진으로 확인
+          내 얼굴엔 뭐가 맞을까요? 사진으로 확인
         </PrimaryButton>
         <LinkButton onClick={() => setPanel(null)}>다른 선택지 보기</LinkButton>
       </Screen>
@@ -82,8 +82,8 @@ export default function IntakeChoice() {
 
   return (
     <Screen>
-      <Head>{AXIS_LABEL[a]}, 어떻게 시작할까?</Head>
-      <Body>편한 걸로. 어느 쪽이든 마지막엔 사진 한 장으로 확인해.</Body>
+      <Head>{AXIS_LABEL[a]}, 어떻게 시작할까요?</Head>
+      <Body>편한 방법으로 시작하세요. 어느 쪽이든 마지막엔 사진 한 장으로 확인해요.</Body>
       {err && <Notice tone="warn">{err}</Notice>}
       <ChoiceCard
         title="바로 사진 찍기"
@@ -94,13 +94,13 @@ export default function IntakeChoice() {
       />
       <ChoiceCard
         title="정리 방법부터"
-        sub="제품 없이, 방법만 볼래"
+        sub="제품 없이 방법만"
         onClick={() => pick("method")}
         disabled={busy}
       />
       <ChoiceCard
         title="추천템 보기"
-        sub="뭘 사면 좋은지 궁금해"
+        sub="뭘 사면 좋은지 궁금할 때"
         onClick={() => pick("products")}
         disabled={busy}
       />
