@@ -400,6 +400,7 @@ export default function Home() {
           title="피부타입 정밀확인"
           sub="64문항 · 약 5분 · 내 피부 4축 타입 리포트"
           tint="var(--nl-band-teal)"
+          image="/home/card-skin.jpg"
           icon={
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
