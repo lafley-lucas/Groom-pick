@@ -45,6 +45,17 @@ describe("renderContentPage", () => {
     expect(withGa).toContain("learn_cta_click");
   });
 
+  it("JSON-LD에서 </script>를 이스케이프해 스크립트 조기종료를 막는다", () => {
+    const html = renderContentPage({
+      ...baumann,
+      faq: [{ q: "주의 </script> 테스트", a: "답변" }, ...baumann.faq],
+    });
+    // 원문 </script>가 JSON-LD 안에 그대로 들어가면 안 되고, <로 이스케이프돼야 한다.
+    const ld = html.slice(html.indexOf('application/ld+json'));
+    expect(ld).not.toContain("</script> 테스트");
+    expect(html).toContain("\\u003c/script> 테스트");
+  });
+
   it("HTML 특수문자를 이스케이프한다(XSS/깨짐 방지)", () => {
     const html = renderContentPage({
       ...baumann,

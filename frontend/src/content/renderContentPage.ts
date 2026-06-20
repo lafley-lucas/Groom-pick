@@ -62,7 +62,11 @@ function jsonLd(page: ContentPage): string {
       })),
     });
   }
-  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2);
+  // <를 <로 이스케이프 — <script> 블록 안에 </script> 등이 들어가도 조기 종료되지 않게(유효 JSON 유지).
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(
+    /</g,
+    "\\u003c",
+  );
 }
 
 function gaSnippet(gaId: string, slug: string): string {
