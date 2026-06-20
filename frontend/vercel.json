@@ -9,7 +9,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!_vercel/).*)", "destination": "/index.html" }
+    { "source": "/((?!_vercel/|learn/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
