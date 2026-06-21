@@ -9,3 +9,9 @@ public/models/face_landmarker.task
 # vitest diagnostic/crash logs (redirected run output) — never commit
 vitest-*.log
 vitest-stdout.txt
+
+# accidental tsc compile outputs of the .ts config/plugin sources — never commit
+vite.config.js
+vite.config.d.ts
+vite-plugin-content.js
+vite-plugin-content.d.ts
