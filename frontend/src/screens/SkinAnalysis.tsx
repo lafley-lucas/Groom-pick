@@ -102,50 +102,86 @@ export default function SkinAnalysis() {
   if (phase === "report" && report) {
     return (
       <Screen>
-        <Kicker>피부 타입 리포트</Kicker>
-        <Head>{report.nickname}</Head>
-        <span style={{
-          display: "inline-block", marginTop: 10, padding: "5px 11px", borderRadius: 99,
-          background: "var(--nl-accent-soft)", color: "var(--nl-accent)", fontSize: 12, fontWeight: 700,
-          letterSpacing: "0.08em",
-        }}>{report.type_code}</span>
+        {/* 12문항 빠른 리포트와 동일한 임팩트: 코드 히어로 + 닉네임 + 스태거 등장 + 강한 CTA.
+            정밀 테스트의 핵심인 4축 스펙트럼은 유지한다. 숫자 점수 헤드라인 금지(타입코드는 점수 아님). */}
+        <div className="nl-stagger">
+          <Kicker>피부 타입 리포트</Kicker>
 
-        {Object.entries(report.axes).map(([ax, a]) => <AxisSpectrum key={ax} axis={a} />)}
-
-        {report.care_directions.length > 0 && (
-          <div style={{ marginTop: 22 }}>
-            <Kicker>핵심 관리 방향</Kicker>
-            {report.care_directions.map((c, i) => <Body key={i}>{c}</Body>)}
+          {/* 타입 히어로 — 4글자 코드 크게 + 친근한 별명(빠른 리포트와 동일 처리) */}
+          <div style={{ marginTop: 8 }}>
+            <div
+              style={{
+                fontFamily: "var(--nl-font-display)",
+                fontSize: 44,
+                fontWeight: 560 as never,
+                letterSpacing: "0.08em",
+                color: "var(--nl-text-primary)",
+              }}
+            >
+              {report.type_code}
+            </div>
+            <Head>{report.nickname}</Head>
           </div>
-        )}
 
-        {report.effect_tags.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
-            {report.effect_tags.map((t) => (
-              <span key={t} style={{
-                padding: "5px 11px", borderRadius: 99, background: "var(--nl-surface-2)",
-                color: "var(--nl-text-secondary)", fontSize: 12, fontWeight: 600,
-              }}>{t}</span>
-            ))}
+          {/* 효과 태그 — 히어로 바로 아래 요약 칩 */}
+          {report.effect_tags.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+              {report.effect_tags.map((t) => (
+                <span key={t} style={{
+                  padding: "5px 11px", borderRadius: 99, background: "var(--nl-surface-2)",
+                  color: "var(--nl-text-secondary)", fontSize: 12, fontWeight: 600,
+                }}>{t}</span>
+              ))}
+            </div>
+          )}
+
+          {/* 4축 스펙트럼 — 정밀 테스트의 차별 출력 */}
+          <p style={{ fontSize: 18, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 24 }}>
+            내 피부 4축
+          </p>
+          {Object.entries(report.axes).map(([ax, a]) => <AxisSpectrum key={ax} axis={a} />)}
+
+          {/* 추천 관리 루틴 — 빠른 리포트의 루틴 카드와 동일한 카드 위계 */}
+          {report.care_directions.length > 0 && (
+            <>
+              <p style={{ fontSize: 18, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 24 }}>
+                추천 관리 루틴
+              </p>
+              {report.care_directions.map((c, i) => (
+                <div
+                  key={i}
+                  style={{
+                    marginTop: 12,
+                    padding: "var(--nl-card-pad)",
+                    borderRadius: "var(--nl-card-radius)",
+                    background: "var(--nl-surface)",
+                    boxShadow: "var(--nl-shadow-card)",
+                    fontSize: 14,
+                    lineHeight: 1.6,
+                    color: "var(--nl-text-secondary)",
+                  }}
+                >
+                  {c}
+                </div>
+              ))}
+            </>
+          )}
+
+          {report.products.length > 0 && (
+            <ProductPicks title="추천 제품" axis="skin" products={report.products} collapsible />
+          )}
+
+          {/* 사진 정밀화 CTA — 빠른 리포트와 동일하게 강조 버튼. 정밀 설문은 트러블을 안 물었으므로
+              셀카 직전 /trouble에서 한 번 받고 촬영으로 잇는다. */}
+          <PrimaryButton onClick={() => nav("/trouble")}>사진으로 더 정확하게 보기</PrimaryButton>
+
+          <p style={{ marginTop: 16, textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--nl-text-faint)" }}>
+            {report.disclaimer}
+          </p>
+          <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 12 }}>
+            <button type="button" className="nl-press" onClick={restart} style={ghost()}>다시</button>
+            <button type="button" className="nl-press" onClick={() => nav("/")} style={ghost()}>홈으로</button>
           </div>
-        )}
-
-        {report.products.length > 0 && (
-          <ProductPicks title="추천 제품" axis="skin" products={report.products} collapsible />
-        )}
-
-        <button type="button" className="nl-press" onClick={() => nav("/start")} style={{
-          width: "100%", marginTop: 18, padding: "15px", borderRadius: "var(--nl-card-radius)",
-          background: "transparent", border: "1px solid var(--nl-border-strong)",
-          color: "var(--nl-text-primary)", fontSize: 15, fontWeight: 600, cursor: "pointer", font: "inherit",
-        }}>사진으로 더 정확하게 보기</button>
-
-        <p style={{ marginTop: 16, textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--nl-text-faint)" }}>
-          {report.disclaimer}
-        </p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 12 }}>
-          <button type="button" className="nl-press" onClick={restart} style={ghost()}>다시</button>
-          <button type="button" className="nl-press" onClick={() => nav("/")} style={ghost()}>홈으로</button>
         </div>
       </Screen>
     );
