@@ -57,11 +57,11 @@ describe("SkinReport", () => {
     expect(screen.getByText(/답변 기반/)).toBeInTheDocument();
   });
 
-  it("CTA를 누르면 /trouble로 간다(사진 정밀화)", () => {
+  it("CTA를 누르면 트러블 재질문 없이 /capture로 간다(설문 q10 재사용·중복 제거)", () => {
     sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
     fireEvent.click(screen.getByText(/사진/));
-    expect(navigate).toHaveBeenCalledWith("/trouble");
+    expect(navigate).toHaveBeenCalledWith("/capture", { state: { troubleSelfReport: "none" } });
   });
 
   it("severe면 피부과 권유 카드, 루틴 제품 숨김", () => {

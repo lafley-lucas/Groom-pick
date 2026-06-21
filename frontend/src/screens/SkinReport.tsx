@@ -126,14 +126,15 @@ export default function SkinReport() {
           </>
         )}
 
-        {/* 사진 정밀화 CTA — 저신뢰면 더 강하게 권한다 */}
+        {/* 사진 정밀화 CTA — 저신뢰면 더 강하게 권한다. 트러블은 설문 q10에서 이미 받았으므로
+            (safety_gate === 트러블 자가보고) /trouble을 다시 묻지 않고 그 값을 /capture로 바로 넘긴다(중복 제거). */}
         <PrimaryButton
           onClick={() => {
             trackEvent("report_to_photo", {
               baumann_type: report.baumann_type,
               safety_gate: report.safety_gate,
             });
-            nav("/trouble");
+            nav("/capture", { state: { troubleSelfReport: report.safety_gate } });
           }}
         >
           {severe ? "그래도 사진 찍어 볼래요" : "사진 한 장으로 더 정확하게"}
