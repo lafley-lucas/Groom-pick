@@ -123,6 +123,24 @@ export default function SkinAnalysis() {
             <Head>{report.nickname}</Head>
           </div>
 
+          {/* 코칭 헤드라인 + 관리 방향 3줄 — 별명 바로 아래(§4). 숫자 점수 헤드라인 아님(M5).
+              신호등 색 금지, 골드 #C9A86A 액센트. 기능성/진단 표현 없는 동결 카피. */}
+          {report.result_copy.headline && (
+            <p style={{ marginTop: 12, fontSize: 15, lineHeight: 1.55, fontWeight: 600, color: "var(--nl-text-primary)" }}>
+              {report.result_copy.headline}
+            </p>
+          )}
+          {report.result_copy.tips.length > 0 && (
+            <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>
+              {report.result_copy.tips.map((t, i) => (
+                <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: i === 0 ? 0 : 10 }}>
+                  <span aria-hidden style={{ flex: "none", marginTop: 7, width: 6, height: 6, borderRadius: 99, background: "#C9A86A" }} />
+                  <span style={{ fontSize: 14, lineHeight: 1.6, color: "var(--nl-text-secondary)" }}>{t}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {/* 효과 태그 — 히어로 바로 아래 요약 칩 */}
           {report.effect_tags.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>

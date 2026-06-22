@@ -14,6 +14,7 @@ const FAKE_INSTRUMENT: api.Instrument = {
 };
 const FAKE_REPORT: api.SkinReportFull = {
   instrument_id: "baumann_male_64", type_code: "OSPW", nickname: "테스트 별명",
+  result_copy: { headline: "테스트 코칭 헤드라인.", tips: ["관리 방향 1", "관리 방향 2", "매일 선크림"] },
   axes: { OD: { axis_name: "유분 균형", first_label: "지성", second_label: "건성", pole: "O", sum: 58, strength_band: "strong_first", strength_label: "매우 강함" } },
   routing: { base: "oily_sensitive", addons: [] }, effect_tags: ["#기름컷"], care_directions: ["관리 한 줄"],
   products: [], disclaimer: "의학적 진단을 대체하지 않습니다.", confidence: "high", safety_gate: "none",
@@ -36,6 +37,10 @@ describe("SkinAnalysis", () => {
     fireEvent.click(await screen.findByText("A2"));
     expect(await screen.findByText("테스트 별명")).toBeInTheDocument();
     expect(screen.getByText("OSPW")).toBeInTheDocument();
+    // 별명 아래 코칭 헤드라인 + 관리 방향 3줄(§4)
+    expect(screen.getByText("테스트 코칭 헤드라인.")).toBeInTheDocument();
+    expect(screen.getByText("관리 방향 1")).toBeInTheDocument();
+    expect(screen.getByText("매일 선크림")).toBeInTheDocument();
     expect(screen.getByText(/진단을 대체하지 않습니다/)).toBeInTheDocument();
   });
 

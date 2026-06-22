@@ -293,10 +293,15 @@ export interface AxisResult {
   axis_name: string; first_label: string; second_label: string;
   pole: string; sum: number; strength_band: string; strength_label: string;
 }
+export interface ResultCopy {
+  headline: string;
+  tips: string[];
+}
 export interface SkinReportFull {
   instrument_id: string;
   type_code: string;
   nickname: string;
+  result_copy: ResultCopy;
   axes: Record<string, AxisResult>;
   routing: { base: string; addons: string[] };
   effect_tags: string[];
