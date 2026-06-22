@@ -48,6 +48,21 @@ describe("IntakeSurvey", () => {
     expect(h.trackEvent).toHaveBeenCalledWith("survey_complete");
   });
 
+  it("마지막 답 직후 결과 로딩 화면을 보여준다(13번 문항 재노출 없음·버튼 사라짐)", async () => {
+    let resolve!: (v: unknown) => void;
+    postSkinReport.mockReturnValue(new Promise((r) => { resolve = r; })); // 보류 → 로딩 상태 유지
+    render(<MemoryRouter><IntakeSurvey /></MemoryRouter>);
+    answerAll();
+    // 로딩 화면 노출
+    expect(screen.getByText("맞춤 결과 만드는 중…")).toBeInTheDocument();
+    // 13번(그루밍 첫 문항)이 다시 뜨지 않고, 선택 버튼도 없다(중복 탭 차단)
+    expect(screen.queryByText(/눈썹 정리/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // 결과 도착 → /report
+    resolve({ baumann_type: "DRNT", safety_gate: "none" });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/report"));
+  });
+
   it("postSkinReport 실패 시 폴백으로 /trouble 이동(흐름 유지)", async () => {
     postSkinReport.mockRejectedValue(new Error("net"));
     render(<MemoryRouter><IntakeSurvey /></MemoryRouter>);
