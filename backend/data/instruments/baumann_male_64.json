@@ -252,44 +252,76 @@
   },
   "types": {
     "OSNT": {
-      "nickname": "개기름 흐르는 프로 예민러",
+      "nickname": "유분 도는 프로 예민러",
       "poles": {
         "OD": "O",
         "SR": "S",
         "PN": "N",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름은 도는데 자극엔 약한 타입. '덜어내고 진정'이 정답.",
+        "tips": [
+          "빡빡 세안 NO. 순한 약산성으로 가볍게.",
+          "면도 후 화끈거림은 저자극 진정 젤로 바로 가라앉히기.",
+          "유분 많아도 가벼운 수분 + 선크림은 매일."
+        ]
+      }
     },
     "OSNW": {
-      "nickname": "탄력이 떨어지는 지성 예민러",
+      "nickname": "탄력 관리 필요한 지성 예민러",
       "poles": {
         "OD": "O",
         "SR": "S",
         "PN": "N",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름지고 예민한데 탄력 신호가 슬슬. 자극 없이 결 챙기기.",
+        "tips": [
+          "순한 세안 + 가벼운 수분으로 유분·자극 동시 정리.",
+          "탄력은 강한 성분 말고 저자극 펩타이드 보습부터.",
+          "매일 선크림이 탄력 저하 늦추는 제일 쉬운 한 수."
+        ]
+      }
     },
     "OSPT": {
-      "nickname": "자국이 오래가는 예민러",
+      "nickname": "자국 잘 남는 예민러",
       "poles": {
         "OD": "O",
         "SR": "S",
         "PN": "P",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자국이 오래 남는 타입. '없애기'보다 '안 만들기'가 핵심.",
+        "tips": [
+          "순한 세안 + 진정으로 새 자국부터 차단.",
+          "남은 자국은 저자극 톤 케어로 천천히. 미백 욕심 금물.",
+          "자국 진하게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
     },
     "OSPW": {
-      "nickname": "총체적 난국형 피부",
+      "nickname": "풀옵션 관리형 지성",
       "poles": {
         "OD": "O",
         "SR": "S",
         "PN": "P",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "솔직히 챙길 건 많은 타입. 근데 '저자극 + 선크림' 한 줄기로 잡혀요.",
+        "tips": [
+          "순한 세안 + 가벼운 수분이면 유분·자극 절반 정리.",
+          "색소·탄력은 한꺼번에 말고 선크림부터, 천천히.",
+          "매일 선크림 하나가 색소·노화 둘 다 막아줘요."
+        ]
+      }
     },
     "ORNT": {
       "nickname": "타고난 꿀피부 후보",
@@ -299,117 +331,213 @@
         "PN": "N",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하고 자극에 강한 부러운 타입. 습관만 지키면 끝.",
+        "tips": [
+          "유분만 가볍게 — 순한 세안 + 수분이면 충분.",
+          "자극에 강해 과하게 안 해도 되는 타입.",
+          "유일한 방심 포인트는 선크림. 매일 챙기기."
+        ]
+      }
     },
     "ORNW": {
-      "nickname": "모공이 늘어나는 지성 노화",
+      "nickname": "모공·탄력 관리 필요한 지성",
       "poles": {
         "OD": "O",
         "SR": "R",
         "PN": "N",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한 지성인데 모공·탄력 신호가 보이는 타입. 관리 효율 좋음.",
+        "tips": [
+          "유분·모공은 순한 세안 + 수분으로 베이스 정리.",
+          "자극에 강해 펩타이드 보습 등 결 케어 적극 시도 OK.",
+          "모공·탄력 다 자외선이 가속. 선크림이 기본기."
+        ]
+      }
     },
     "ORPT": {
-      "nickname": "칙칙한 건강 지성",
+      "nickname": "톤 관리 필요한 튼튼 지성",
       "poles": {
         "OD": "O",
         "SR": "R",
         "PN": "P",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한데 톤이 칙칙해지기 쉬운 타입. '밝히기'보다 '안 어둡게'.",
+        "tips": [
+          "순한 세안 + 각질 정돈으로 칙칙함 완화.",
+          "톤은 저자극 케어로 꾸준히. 미백 욕심보다 결 정돈.",
+          "톤 어둡게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
     },
     "ORPW": {
-      "nickname": "야외형 지성 노화 피부",
+      "nickname": "자외선 관리 시급한 야외형",
       "poles": {
         "OD": "O",
         "SR": "R",
         "PN": "P",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "야외 노출이 쌓여 색소·탄력이 같이 온 타입. 튼튼해 지금부터 효율 좋음.",
+        "tips": [
+          "순한 세안 + 수분으로 유분 정리.",
+          "색소·탄력 따로 말고 '자외선 차단'으로 한 번에.",
+          "이 타입 1순위는 매일 선크림. 오늘부터가 제일 큰 변화."
+        ]
+      }
     },
     "DSNT": {
-      "nickname": "세안 후 찢어지는 예민 보스",
+      "nickname": "세안 후 당기는 예민 보스",
       "poles": {
         "OD": "D",
         "SR": "S",
         "PN": "N",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "세안 후 당기고 자극에 약한 타입. '뺏지 말고 채우기'.",
+        "tips": [
+          "세안은 하루 한 번 순하게. 자주 씻을수록 더 당겨요.",
+          "세안·면도 후 바로 진정 보습으로 장벽 덮기.",
+          "보습 + 가벼운 선크림 습관이면 충분."
+        ]
+      }
     },
     "DSNW": {
-      "nickname": "잔주름 자글한 예민 건성",
+      "nickname": "잔주름 신경 쓸 예민 건성",
       "poles": {
         "OD": "D",
         "SR": "S",
         "PN": "N",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "건조·예민에 잔주름이 보이기 시작. 잔주름 대부분은 수분 부족.",
+        "tips": [
+          "보습이 1순위 — 진정 + 수분으로 당김부터.",
+          "잔주름엔 강한 성분 말고 저자극 펩타이드 보습.",
+          "매일 선크림이 잔주름 깊어지는 걸 늦춰줘요."
+        ]
+      }
     },
     "DSPT": {
-      "nickname": "붉어지다 기미되는 건성",
+      "nickname": "쉽게 붉어지는 예민 건성",
       "poles": {
         "OD": "D",
         "SR": "S",
         "PN": "P",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "잘 붉어지고 자극 후 자국 남는 타입. '진정 + 차단'으로.",
+        "tips": [
+          "순한 세안 + 진정 보습으로 붉어짐 빈도 낮추기.",
+          "자국·톤은 저자극 케어로 천천히. 강한 미백류는 역효과.",
+          "붉음·색소 다 자외선에 악화. 선크림이 진정의 연장."
+        ]
+      }
     },
     "DSPW": {
-      "nickname": "얇아 결점 드러나는 건성",
+      "nickname": "섬세 케어 필요한 얇은 건성",
       "poles": {
         "OD": "D",
         "SR": "S",
         "PN": "P",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "피부가 얇아 자극·건조·색소가 다 드러나는 타입. 섬세히 다루면 잘 반응.",
+        "tips": [
+          "1순위는 보습 — 진정 + 수분으로 얇은 피부 든든히.",
+          "색소·탄력은 선크림부터, 그다음 저자극 케어 순.",
+          "얇을수록 자외선 데미지 큼. 선크림이 최고의 보호막."
+        ]
+      }
     },
     "DRNT": {
-      "nickname": "푸석푸석 사막 피부",
+      "nickname": "수분 갈증 보송 피부",
       "poles": {
         "OD": "D",
         "SR": "R",
         "PN": "N",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자극엔 강한데 늘 수분이 부족한 타입. 채우기만 잘하면 쉬움.",
+        "tips": [
+          "핵심은 보습 하나 — 수분 + 장벽으로 당김·각질 잡기.",
+          "자극에 강해 보습 성분 폭넓게 잘 받아요.",
+          "보습 + 매일 선크림이면 충분."
+        ]
+      }
     },
     "DRNW": {
-      "nickname": "깊은 가죽 주름 건성",
+      "nickname": "탄력 관리 필요한 건성형",
       "poles": {
         "OD": "D",
         "SR": "R",
         "PN": "N",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하지만 건조 누적으로 주름이 자리잡기 쉬운 타입.",
+        "tips": [
+          "보습이 베이스 — 수분·장벽으로 건조 주름부터.",
+          "자극에 강해 펩타이드 보습 등 탄력 케어 적극 OK.",
+          "깊은 주름은 자외선 누적. 선크림이 가장 확실한 예방."
+        ]
+      }
     },
     "DRPT": {
-      "nickname": "각질 쌓여 칙칙한 건성",
+      "nickname": "각질·톤 관리형 건성",
       "poles": {
         "OD": "D",
         "SR": "R",
         "PN": "P",
         "WT": "T"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "각질이 쌓여 톤이 칙칙해 보이는 타입. 결만 정돈해도 밝아 보여요.",
+        "tips": [
+          "보습으로 각질 정돈부터 — 건조하면 톤이 더 어두워요.",
+          "톤은 저자극 케어로 꾸준히. 결 정돈이 체감 빠름.",
+          "톤 어둡게 하는 핵심은 자외선. 선크림 1순위."
+        ]
+      }
     },
     "DRPW": {
-      "nickname": "그을리고 노화된 상남자 피부",
+      "nickname": "자외선 케어 필요한 상남자형",
       "poles": {
         "OD": "D",
         "SR": "R",
         "PN": "P",
         "WT": "W"
       },
-      "internal_only": true
+      "internal_only": true,
+      "result_copy": {
+        "headline": "햇볕에 단련된 만큼 색소·주름이 같이 온 타입. 튼튼해 지금부터 충분.",
+        "tips": [
+          "베이스는 보습 — 수분·장벽으로 건조·각질 정리.",
+          "색소·주름 따로 말고 '자외선 차단'으로 한 번에.",
+          "1순위는 무조건 매일 선크림. 오늘부터가 제일 빨라요."
+        ]
+      }
     }
   },
   "questions": [

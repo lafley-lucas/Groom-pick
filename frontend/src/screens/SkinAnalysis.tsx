@@ -14,6 +14,22 @@ import ProductPicks from "./ProductPicks";
 type Phase = "intro" | "loading" | "survey" | "submitting" | "report" | "error";
 const AXIS_LABEL: Record<string, string> = { OD: "유분 균형", SR: "민감도", PN: "색소", WT: "노화" };
 
+// 인트로 설명 — 어떤 테스트인지 / 왜 정확한지 / 왜 끝까지 해야 하는지. ('진단' 표현 금지 — 분석/분류.)
+const INTRO_POINTS = [
+  {
+    lead: "유분·민감·색소·노화 4축 분석",
+    sub: "내 피부를 16가지 타입으로 나누는 피부과학 바우만 검사예요.",
+  },
+  {
+    lead: "축마다 16문항, 총 64문항",
+    sub: "빠른 설문보다 훨씬 촘촘해서 결과 신뢰도가 높아요.",
+  },
+  {
+    lead: "끝까지 답해야 정확해요",
+    sub: "중간에 멈추면 축이 덜 채워져 타입이 흐려져요. 약 5분이면 끝나요.",
+  },
+];
+
 export default function SkinAnalysis() {
   usePageMeta(
     "정밀 피부유형 분석 64문항 — 바우만 16타입 | 그룸픽",
@@ -69,10 +85,45 @@ export default function SkinAnalysis() {
   if (phase === "intro") {
     return (
       <Screen>
-        <Kicker>정밀 분석</Kicker>
-        <Head>64문항 정밀 피부 유형 리포트</Head>
-        <Body>약 5분 · 면도·야외 노출 등 남성 변수까지 반영해 내 피부 4축 타입을 알려드려요.</Body>
-        <PrimaryButton onClick={start}>시작하기</PrimaryButton>
+        <Kicker>가장 정확한</Kicker>
+        <Head>피부타입 정밀 분석</Head>
+        <Body>피부과학 바우만 16타입 분류 기반이라, 사진 없이도 내 피부를 정확하게 짚어줘요.</Body>
+
+        {/* 어떤 테스트·왜 정확·왜 끝까지 — 시작 전 신뢰와 완주 동기를 만든다. */}
+        <div style={{ marginTop: 22 }}>
+          {INTRO_POINTS.map((p, i) => (
+            <div key={i} style={{ display: "flex", gap: 12, marginTop: i === 0 ? 0 : 16 }}>
+              <span
+                aria-hidden
+                style={{
+                  flex: "none",
+                  marginTop: 1,
+                  width: 24,
+                  height: 24,
+                  borderRadius: 99,
+                  background: "var(--nl-accent-soft)",
+                  color: "var(--nl-accent)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                {i + 1}
+              </span>
+              <span>
+                <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--nl-text-primary)" }}>
+                  {p.lead}
+                </span>
+                <span style={{ display: "block", fontSize: 13, lineHeight: 1.55, color: "var(--nl-text-secondary)", marginTop: 3 }}>
+                  {p.sub}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <PrimaryButton onClick={start}>정밀 분석 시작하기</PrimaryButton>
         <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>
       </Screen>
     );
@@ -122,6 +173,24 @@ export default function SkinAnalysis() {
             </div>
             <Head>{report.nickname}</Head>
           </div>
+
+          {/* 코칭 헤드라인 + 관리 방향 3줄 — 별명 바로 아래(§4). 숫자 점수 헤드라인 아님(M5).
+              신호등 색 금지, 골드 #C9A86A 액센트. 기능성/진단 표현 없는 동결 카피. */}
+          {report.result_copy?.headline && (
+            <p style={{ marginTop: 12, fontSize: 15, lineHeight: 1.55, fontWeight: 600, color: "var(--nl-text-primary)" }}>
+              {report.result_copy.headline}
+            </p>
+          )}
+          {report.result_copy?.tips && report.result_copy.tips.length > 0 && (
+            <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>
+              {report.result_copy.tips.map((t, i) => (
+                <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: i === 0 ? 0 : 10 }}>
+                  <span aria-hidden style={{ flex: "none", marginTop: 7, width: 6, height: 6, borderRadius: 99, background: "#C9A86A" }} />
+                  <span style={{ fontSize: 14, lineHeight: 1.6, color: "var(--nl-text-secondary)" }}>{t}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* 효과 태그 — 히어로 바로 아래 요약 칩 */}
           {report.effect_tags.length > 0 && (

@@ -62,10 +62,19 @@ def build_full_report(instrument: dict, result: ScoreResult, products_by_categor
         if rows:
             products.append(rows[0])
 
+    # 별명 아래 코칭 헤드라인 + 관리 방향 3줄(정밀 탭 전용 노출, internal_only 무시).
+    # 점수 헤드라인 금지(M5) — headline은 텍스트 카피. 기능성 클레임 금지(카피 동결).
+    rc = instrument["types"][code].get("result_copy", {})
+    result_copy = {
+        "headline": rc.get("headline", ""),
+        "tips": list(rc.get("tips", [])),
+    }
+
     return {
         "instrument_id": instrument["instrument"]["id"],
         "type_code": code,
         "nickname": instrument["types"][code]["nickname"],
+        "result_copy": result_copy,
         "axes": axes_out,
         "routing": routing,
         "effect_tags": effect_tags,

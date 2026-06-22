@@ -54,6 +54,31 @@ def test_full_report_exposes_nickname_and_code():
     assert out["instrument_id"] == "baumann_male_64"
 
 
+def test_full_report_exposes_result_copy():
+    inst = load_instrument("baumann_male_64")
+    r = score(inst, _osp_w_answers(inst))
+    out = build_full_report(inst, r, products_by_category={})
+    rc = out["result_copy"]
+    assert rc["headline"] == inst["types"]["OSPW"]["result_copy"]["headline"]
+    assert len(rc["tips"]) == 3
+    # tips[2]는 16타입 전부 '매일 선크림' 수렴(습관 형성 장치)
+    assert "선크림" in rc["tips"][2]
+
+
+def test_all_types_have_result_copy_with_three_tips():
+    inst = load_instrument("baumann_male_64")
+    assert len(inst["types"]) == 16
+    for code, t in inst["types"].items():
+        rc = t.get("result_copy")
+        assert rc, f"{code} missing result_copy"
+        assert rc["headline"], f"{code} empty headline"
+        assert len(rc["tips"]) == 3, f"{code} tips != 3"
+        # 점수 헤드라인 금지(M5): 숫자만으로 된 헤드라인 아님
+        assert not rc["headline"].strip().isdigit()
+        # 진단 금지(카피 동결)
+        assert "진단" not in rc["headline"]
+
+
 def test_full_report_axes_have_labels_and_strength():
     inst = load_instrument("baumann_male_64")
     r = score(inst, _osp_w_answers(inst))
