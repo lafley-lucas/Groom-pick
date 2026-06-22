@@ -1,5 +1,5 @@
 import type { ScanResponse } from "../api";
-import { Screen, Body, Notice, Kicker } from "../ui";
+import { Screen, Notice, Kicker } from "../ui";
 import { copy } from "../copy";
 import AxisResults from "./AxisResults";
 import ResultActions from "./ResultActions";
@@ -18,10 +18,7 @@ export default function ResultLowConf({
   return (
     <Screen>
       <Kicker>GROOM·PICK</Kicker>
-      {/* 글자 다이어트: 상단 '정확도 안내' 배지와 '조금 더 정확히 볼 수 있어요' 헤드는 제거.
-          candor(저정확 안내) 메시지는 아래 sub 한 줄로 충분히 전달된다 — 조명/가림 안내 + '같은
-          결과로 진행해도 괜찮아요'. 재촬영 훅도 그대로 유지. */}
-      <Body>{copy.resultLowConf.sub}</Body>
+      {/* 부정적 '조명/가림 때문에 정확도 낮음' 안내는 제거(불안 톤·#4). 긍정적 재촬영 훅만 남긴다. */}
       <Notice>{copy.resultLowConf.retakeHook}</Notice>
 
       {/* 저조도여도 결과는 계산됨 — 두 축 모두 추천(눈썹 추천템 / 피부 B-full)을 그대로 보여준다.

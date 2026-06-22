@@ -66,11 +66,11 @@ describe("result screen branching (server-authoritative)", () => {
     clearCapturedImage();
   });
 
-  it("S-LowConf shows the candor (low-accuracy) message", () => {
-    // 글자 다이어트로 상단 배지·헤드는 제거했지만, candor 메시지(조명/가림 안내 + '같은 결과로
-    // 진행해도 괜찮아요')는 sub 한 줄로 그대로 노출되어야 한다.
+  it("S-LowConf은 조명/가림 문구 없이 긍정적 재촬영 훅만 보인다", () => {
+    // 부정적 '조명이나 가림 때문에 정확도 낮음' candor 문구는 제거(불안 톤·#4). 재촬영 훅만 유지.
     renderScan(base({ branch: "S-LowConf" }));
-    expect(screen.getByText(new RegExp(copy.resultLowConf.sub))).toBeInTheDocument();
+    expect(screen.queryByText(/조명이나 가림/)).toBeNull();
+    expect(screen.getByText(copy.resultLowConf.retakeHook)).toBeInTheDocument();
   });
 
   it("S-Rescan-Hold shows the comparison-held badge (비교 퀘스트 경로)", () => {

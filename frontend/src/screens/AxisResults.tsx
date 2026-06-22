@@ -38,13 +38,15 @@ export default function AxisResults({ scan }: { scan: ScanResponse }) {
           {eyebrowManaged ? (
             <p style={managedNote}>관리 완료 ✓ — 비포/애프터로 변화를 확인해요.</p>
           ) : (
-            /* 눈썹 추천템 — 대표 1개만 보이고 나머지(+대안)는 '다른 추천템 보기'로(선택의 역설 대응). */
+            /* 눈썹 추천템 — 피부 단계처럼 제목을 눌러야 펼쳐진다(startCollapsed). 펼치면 대표 1개 +
+               나머지(+대안)는 '다른 추천템 보기'로(선택의 역설 대응). 결과 창을 깔끔하게. */
             <ProductPicks
               title="눈썹 추천템"
               axis="eyebrow"
               products={[...(scan.eyebrow_products ?? []), ...(scan.eyebrow_alternatives ?? [])]}
               scanId={scan.scan_id}
               collapsible
+              startCollapsed
             />
           )}
         </AxisSection>
