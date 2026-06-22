@@ -396,11 +396,12 @@ export default function Home() {
           onClick={() => nav("/start")}
         />
 
-        {/* ①-b 피부타입 정밀확인 — 64문항 바우만, 무사진 4축 타입 리포트(설문+사진 통합 분석 옆). */}
+        {/* ①-b 피부타입 정밀 분석 — 64문항 바우만 16타입, 무사진. 빠른 통합분석과 대비해 '가장 정확한'
+            고신뢰 설문임을 카피로 전달(피부과학 바우만 분류 기반). */}
         <MenuCard
-          kicker="정밀 분석"
-          title="피부타입 정밀확인"
-          sub="64문항 · 약 5분 · 내 피부 4축 타입 리포트"
+          kicker="가장 정확한"
+          title="피부타입 정밀 분석"
+          sub="사진 없이 64문항 · 신뢰도 높은 바우만 16타입"
           tint="var(--nl-band-teal)"
           image="/home/card-skin.jpg"
           icon={
