@@ -176,12 +176,12 @@ export default function SkinAnalysis() {
 
           {/* 코칭 헤드라인 + 관리 방향 3줄 — 별명 바로 아래(§4). 숫자 점수 헤드라인 아님(M5).
               신호등 색 금지, 골드 #C9A86A 액센트. 기능성/진단 표현 없는 동결 카피. */}
-          {report.result_copy.headline && (
+          {report.result_copy?.headline && (
             <p style={{ marginTop: 12, fontSize: 15, lineHeight: 1.55, fontWeight: 600, color: "var(--nl-text-primary)" }}>
               {report.result_copy.headline}
             </p>
           )}
-          {report.result_copy.tips.length > 0 && (
+          {report.result_copy?.tips && report.result_copy.tips.length > 0 && (
             <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>
               {report.result_copy.tips.map((t, i) => (
                 <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: i === 0 ? 0 : 10 }}>
