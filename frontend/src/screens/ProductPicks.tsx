@@ -48,6 +48,15 @@ function PickRow({ p, axis, scanId, compact }: { p: ProductCard; axis: string; s
   );
 }
 
+// 피부 단계 아코디언(SkinPlanView)과 같은 카드 헤더 — 눌러서 펼침.
+const headerCard: CSSProperties = {
+  background: "var(--nl-surface)",
+  borderRadius: "var(--nl-radius-sm)",
+  boxShadow: "var(--nl-shadow-card)",
+  marginTop: 16,
+  overflow: "hidden",
+};
+
 export default function ProductPicks({
   title,
   axis,
@@ -55,6 +64,7 @@ export default function ProductPicks({
   scanId,
   collapsible = false,
   compact = false,
+  startCollapsed = false,
 }: {
   title?: string;
   axis: string;
@@ -64,14 +74,18 @@ export default function ProductPicks({
   collapsible?: boolean;
   // true면 장바구니 뷰(사용법 숨김) — /picks 전용(CP-COPY-5).
   compact?: boolean;
+  // true면 피부 단계처럼 제목 카드 헤더를 눌러야 제품이 펼쳐진다(결과화면 깔끔하게 — 눈썹 추천템).
+  startCollapsed?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // '다른 추천템' 토글
+  const [revealed, setRevealed] = useState(!startCollapsed); // 헤더 펼침 여부
   if (!products.length) return null;
   const visible = collapsible ? products.slice(0, 1) : products;
   const hidden = collapsible ? products.slice(1) : [];
-  return (
-    <section style={{ marginTop: 16 }}>
-      {title && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-text-primary)" }}>{title}</div>}
+
+  // 대표 + (펼치면) 나머지 + '다른 추천템 보기' 토글 — 두 모드 공용 본문.
+  const body = (
+    <>
       {visible.map((p) => (
         <PickRow key={p.id} p={p} axis={axis} scanId={scanId} compact={compact} />
       ))}
@@ -81,6 +95,43 @@ export default function ProductPicks({
           {open ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}
         </LinkButton>
       )}
+    </>
+  );
+
+  // 피부 단계 아코디언과 동일한 '눌러서 펼침' 카드 헤더.
+  if (startCollapsed) {
+    return (
+      <section style={headerCard}>
+        <button
+          type="button"
+          onClick={() => setRevealed((v) => !v)}
+          aria-expanded={revealed}
+          style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: 14,
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            fontFamily: "inherit",
+            textAlign: "left",
+          }}
+        >
+          <span style={{ fontSize: 14, fontWeight: 600, color: "var(--nl-text-primary)" }}>{title}</span>
+          <span style={{ color: "var(--nl-text-muted)", fontSize: 12 }}>{revealed ? "▴" : "▾"}</span>
+        </button>
+        {revealed && <div style={{ padding: "0 14px 14px" }}>{body}</div>}
+      </section>
+    );
+  }
+
+  return (
+    <section style={{ marginTop: 16 }}>
+      {title && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--nl-text-primary)" }}>{title}</div>}
+      {body}
     </section>
   );
 }
