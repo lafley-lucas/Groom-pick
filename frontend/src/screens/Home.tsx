@@ -1,7 +1,7 @@
-// 홈 탭 — 시안 ② 메뉴 캐러셀. 인사 + 큰 버튼 1개씩 옆으로 스와이프(분석/퀘스트/피부타입/루틴).
-// 피부타입 테스트 등 메뉴가 늘어도 세로 스택이 안 길어진다(가독성). 절대점수 비노출(M5).
+// 홈 탭 — 위→아래 한 방향 세로 스크롤. 상단: 분석 2종(통합·정밀)을 16:9 배너로 나란히(둘 다 한 화면).
+// 그 아래: 데일리(퀘스트·루틴)를 세로로 쌓아 스크롤해서 본다. 가로 스와이프·도트 없음. 절대점수 비노출(M5).
 // 데이터는 기존 백엔드 재사용(getProgress / getCurrentQuest).
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageMeta } from "../seo";
 import {
@@ -43,10 +43,6 @@ function questTitle(axis: string | null): string {
   if (axis === "skin") return "내 피부 루틴 진단받기";
   return "오늘의 관리 이어가기";
 }
-
-// 캐러셀 카드 수(퀘스트 / 루틴) — 도트·인덱스 계산 공용. 분석 2종(통합·정밀)은 캐러셀에서 빼서
-// 상단에 세로 배너로 나란히 둔다(둘 다 한 화면에 보여 바로 선택). 데일리(퀘스트·루틴)만 스와이프.
-const MENU_COUNT = 2;
 
 // 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
 // 사진(셀프호스팅 /home/*.jpg, Unsplash 라이선스: 상업 사용 무료·출처표기 불요)이 카드를 가득
@@ -250,16 +246,6 @@ export default function Home() {
   // ⑦ 주문확인 시 XP 토스트(§8) — 홈에 머물며 +XP를 보여준다(배송확인은 토스트 없이 즉시 가이드로
   // 이동하므로 여기 토스트는 주문확인 경로 전용이다). 새 확인이면 xp_awarded>0.
   const [xpToast, setXpToast] = useState<{ xp: number; leveledUp: boolean; levelName: string } | null>(null);
-  // 메뉴 캐러셀 — 현재 보이는 카드 인덱스(하단 도트 표시용). scroll-snap이 실제 스와이프를 담당.
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [menuIdx, setMenuIdx] = useState(0);
-
-  function onMenuScroll() {
-    const el = trackRef.current;
-    if (!el || el.scrollWidth === 0) return;
-    const cardSpan = el.scrollWidth / MENU_COUNT; // 카드+간격 평균 폭
-    setMenuIdx(Math.max(0, Math.min(MENU_COUNT - 1, Math.round(el.scrollLeft / cardSpan))));
-  }
 
   function go(to: string, state?: unknown) {
     if (state) nav(to, { state });
@@ -403,18 +389,11 @@ export default function Home() {
         />
       </div>
 
-      {/* ── 데일리 관리(퀘스트·루틴) — 기존 가로 스와이프 캐러셀 유지.
-          음수 마진 + 패딩으로 화면 가장자리까지 흘리고(scroll bleed) 다음 카드를 살짝 보여준다. */}
+      {/* ── 데일리 관리(퀘스트·루틴) — 분석 2종 아래에 세로로 쌓아 아래로 스크롤해서 본다.
+          (가로 스와이프 캐러셀 → 세로 스크롤로 전환: 전체 홈이 위→아래 한 방향 스크롤.) */}
       <div
-        ref={trackRef}
-        className="nl-carousel"
-        onScroll={onMenuScroll}
         aria-label="오늘의 관리"
-        style={{
-          margin: "16px calc(var(--nl-screen-pad-x) * -1) 0",
-          padding: "4px var(--nl-screen-pad-x) 8px",
-          scrollPaddingLeft: "var(--nl-screen-pad-x)",
-        }}
+        style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16 }}
       >
         {/* ③ 오늘의 퀘스트 — 타이틀은 '오늘의 퀘스트' 고정(메뉴 위계), 구체 퀘스트는 작은 보조줄로.
             열린 퀘스트가 없으면 완료 표시 + 다음 축 알림 신청으로 동작(보조줄에 상태). */}
@@ -471,25 +450,6 @@ export default function Home() {
           image="/home/card-routine.jpg"
           onClick={() => nav("/routine")}
         />
-      </div>
-
-      {/* 캐러셀 위치 도트 — 현재 카드 표시(골드), 나머지는 보더 톤. */}
-      <div
-        aria-hidden
-        style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 10 }}
-      >
-        {Array.from({ length: MENU_COUNT }, (_, i) => (
-          <span
-            key={i}
-            style={{
-              width: i === menuIdx ? 16 : 6,
-              height: 6,
-              borderRadius: 99,
-              background: i === menuIdx ? "var(--nl-accent)" : "var(--nl-border-strong)",
-              transition: "all 0.25s var(--nl-ease)",
-            }}
-          />
-        ))}
       </div>
 
       {/* 사진 미저장 안내(#9/A5) — "얼굴 데이터가 남을까봐" 망설이는 사용자를 위해 결정 직전에 노출. */}
