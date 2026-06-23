@@ -44,9 +44,9 @@ function questTitle(axis: string | null): string {
   return "오늘의 관리 이어가기";
 }
 
-// 홈 메뉴 캐러셀 카드 수(통합분석 / 퀘스트 / 루틴) — 도트·인덱스 계산 공용.
-// 방향 전환: 기존 '사진 분석'+'피부타입 테스트' 두 카드를 '통합 분석'(설문+사진) 하나로 합쳤다.
-const MENU_COUNT = 4;
+// 캐러셀 카드 수(퀘스트 / 루틴) — 도트·인덱스 계산 공용. 분석 2종(통합·정밀)은 캐러셀에서 빼서
+// 상단에 세로 배너로 나란히 둔다(둘 다 한 화면에 보여 바로 선택). 데일리(퀘스트·루틴)만 스와이프.
+const MENU_COUNT = 2;
 
 // 캐러셀 메뉴 카드 — 올리브영 홈 배너처럼 화면을 채우는 풀블리드 사진 히어로(세로 2:3).
 // 사진(셀프호스팅 /home/*.jpg, Unsplash 라이선스: 상업 사용 무료·출처표기 불요)이 카드를 가득
@@ -64,6 +64,7 @@ function MenuCard({
   icon,
   image,
   eager = false,
+  banner = false,
   onClick,
 }: {
   kicker: string;
@@ -75,6 +76,7 @@ function MenuCard({
   icon?: ReactNode; // 사진 없을 때의 폴백(24x24 viewBox stroke 패스, 대형 렌더)
   image?: string; // 풀블리드 배경 사진 경로(public/) — 2:3 크롭 권장
   eager?: boolean; // 첫 카드만 즉시 로드(나머지는 lazy)
+  banner?: boolean; // true면 세로 스택용 가로 배너(16:9) — 두 장이 한 화면에 보이게. false=2:3 히어로.
   onClick: () => void;
 }) {
   const light = tone === "light";
@@ -104,9 +106,11 @@ function MenuCard({
         justifyContent: "flex-end",
         alignItems: "center",
         textAlign: "center",
-        aspectRatio: "2 / 3", // 화면을 채우는 세로 히어로(올영 배너처럼 풀블리드 느낌)
+        // 세로 히어로(2:3) vs 세로 스택용 가로 배너(16:9 — 두 장이 한 화면에 보이게).
+        aspectRatio: banner ? "16 / 9" : "2 / 3",
+        width: banner ? "100%" : undefined,
         overflow: "hidden",
-        padding: "22px 18px",
+        padding: banner ? "18px" : "22px 18px",
         borderRadius: "var(--nl-radius-lg)",
         border: "none",
         background: "var(--nl-surface)",
@@ -189,11 +193,11 @@ function MenuCard({
         <span
           style={{
             display: "block",
-            fontSize: 23,
+            fontSize: banner ? 21 : 23,
             fontWeight: 800,
             lineHeight: 1.3,
             letterSpacing: "-0.02em",
-            marginTop: 8,
+            marginTop: banner ? 5 : 8,
             color: titleColor,
             textShadow: textGlow,
           }}
@@ -371,23 +375,13 @@ export default function Home() {
         사진 한 장이면 끝.
       </h1>
 
-      {/* ── 메뉴 캐러셀: 한 화면에 큰 버튼 하나, 옆으로 스와이프(분석/피부타입/퀘스트/루틴).
-          음수 마진 + 패딩으로 화면 가장자리까지 흘리고(scroll bleed) 다음 카드를 살짝 보여준다. */}
-      <div
-        ref={trackRef}
-        className="nl-carousel"
-        onScroll={onMenuScroll}
-        aria-label="홈 메뉴"
-        style={{
-          margin: "20px calc(var(--nl-screen-pad-x) * -1) 0",
-          padding: "4px var(--nl-screen-pad-x) 8px",
-          scrollPaddingLeft: "var(--nl-screen-pad-x)",
-        }}
-      >
-        {/* ① 통합 분석 — 유일한 골드 히어로. 설문(피부타입+그루밍) → 사진 한 장으로 눈썹·피부 동시.
-            기존 '사진 분석'+'피부타입 테스트' 두 입구를 하나로 합친 새 메인 퍼널(→ /start 통합 설문). */}
+      {/* ── 분석 진입(통합·정밀) — 세로로 나란히 두 배너. 둘 다 한 화면에 보여 바로 비교·선택.
+          캐러셀(스와이프)에서 빼서 짜치지 않게 정리. 통합=골드 히어로, 정밀=세이지 보조. */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
+        {/* ① 통합 분석 — 골드 히어로. 설문(피부타입+그루밍) → 사진 한 장으로 눈썹·피부 동시(→ /start). */}
         <MenuCard
           hero
+          banner
           kicker="START"
           title="설문 + 사진 통합 분석"
           sub="약 2분 · 설문으로 더 정확하게, 눈썹·피부 한 번에"
@@ -396,25 +390,33 @@ export default function Home() {
           onClick={() => nav("/start")}
         />
 
-        {/* ①-b 피부타입 정밀 분석 — 64문항 바우만 16타입, 무사진. 빠른 통합분석과 대비해 '가장 정확한'
-            고신뢰 설문임을 카피로 전달(피부과학 바우만 분류 기반). */}
+        {/* ② 피부타입 정밀 분석 — 64문항 바우만 16타입, 무사진. '가장 정확한' 고신뢰 설문(→ /skin-analysis). */}
         <MenuCard
+          banner
           kicker="가장 정확한"
           title="피부타입 정밀 분석"
           sub="사진 없이 64문항 · 신뢰도 높은 바우만 16타입"
           tint="var(--nl-band-teal)"
           image="/home/card-skin.jpg"
-          icon={
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-              <path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0" />
-            </svg>
-          }
+          eager
           onClick={() => nav("/skin-analysis")}
         />
+      </div>
 
-        {/* ② 오늘의 퀘스트 — 타이틀은 '오늘의 퀘스트' 고정(메뉴 위계), 구체 퀘스트는 작은 보조줄로.
+      {/* ── 데일리 관리(퀘스트·루틴) — 기존 가로 스와이프 캐러셀 유지.
+          음수 마진 + 패딩으로 화면 가장자리까지 흘리고(scroll bleed) 다음 카드를 살짝 보여준다. */}
+      <div
+        ref={trackRef}
+        className="nl-carousel"
+        onScroll={onMenuScroll}
+        aria-label="오늘의 관리"
+        style={{
+          margin: "16px calc(var(--nl-screen-pad-x) * -1) 0",
+          padding: "4px var(--nl-screen-pad-x) 8px",
+          scrollPaddingLeft: "var(--nl-screen-pad-x)",
+        }}
+      >
+        {/* ③ 오늘의 퀘스트 — 타이틀은 '오늘의 퀘스트' 고정(메뉴 위계), 구체 퀘스트는 작은 보조줄로.
             열린 퀘스트가 없으면 완료 표시 + 다음 축 알림 신청으로 동작(보조줄에 상태). */}
         {quest ? (
           <MenuCard
@@ -459,7 +461,7 @@ export default function Home() {
           />
         )}
 
-        {/* ③ 루틴 출첵 — 매일 작은 인증(§6.2). 사진이 어두운 웜톤(사우나) → tone="dark". */}
+        {/* ④ 루틴 출첵 — 매일 작은 인증(§6.2). 사진이 어두운 웜톤(사우나) → tone="dark". */}
         <MenuCard
           kicker="데일리"
           title="오늘의 루틴 출첵"
