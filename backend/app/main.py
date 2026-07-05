@@ -106,9 +106,12 @@ from app.services.baumann_full_payload import build_full_report
 from app.services.baumann_routine import (
     resolve_routine,
     routine_categories,
-    concern_keyword_boost,
-    CATEGORY_TIME,
 )
+from app.services.slot_routine import (
+    resolve_base_slots, resolve_addon_slots, compose_routine_slots,
+    slot_label, slot_time, effect_tags_for_poles, derive_dehydrated_64,
+)
+from app.services.slot_product_rank import rank_slot_products
 from app.services.share import build_share_payload, sign_payload, verify_token
 from app.services.supabase_auth import AuthNotConfigured
 from app.services.supabase_auth import verify_token as verify_auth_token
@@ -723,40 +726,35 @@ def _baumann_type_name(profile: BaumannProfile) -> str:
 
 
 def _routine_payload(session: Session, profile: BaumannProfile) -> dict:
-    """base+addon → 카테고리별 제품 1개(concern_vector 적합도로 재정렬) + AM/PM 단계.
+    """pole -> base 4슬롯(+SE-H) -> slot별 랭킹(T1/T2/rest). severe면 steps=[](§7).
 
-    제품 정렬 = (concern 적합도 ↓, 기존 타입 가중 type_boost ↓, tier, score100 ↓, name).
-    적합도가 핸드오프 §4의 새 입력(C2) — concern_keyword_boost가 seam. severe면 steps=[].
+    edu_note 노출 게이트 제거(§6): source_url 존재만으로 노출(랭커가 이미 보장).
     """
-    routing = resolve_routine(profile.baumann_type, profile.safety_gate, profile.flags)
+    if profile.safety_gate == "severe":
+        return {"base": [], "addons": [], "steps": []}
+    bt = profile.baumann_type
+    poles = {"OD": bt[0], "SR": bt[1], "PN": bt[2], "WT": bt[3]}
+    signals = {"dehydrated": profile.flags["dehydration"]}
+    base = resolve_base_slots(poles)
+    addon = resolve_addon_slots(poles, signals)
+    ordered = compose_routine_slots(base, addon)
     steps: list[dict] = []
-    for category in routine_categories(routing["base"], routing["addons"]):
-        rows = list(
-            session.scalars(
-                select(Product).where(Product.axis == "skin", Product.category == category)
-            )
-        )
-        shown = [p for p in rows if (p.edu_note or "").strip()]
-        shown.sort(
-            key=lambda p: (
-                -concern_keyword_boost(p.name, category, profile.concern_vector),
-                -type_boost(p.name, category, profile.legacy_skin_type, profile.legacy_sensitive_flag),
-                _TIER_ORDER.get(p.tier or "T3", 3),
-                -(p.score100 or 0),
-                p.name,
-            )
-        )
-        top = shown[0] if shown else None
+    for slot in ordered:
+        ranked = rank_slot_products(session, slot)
         steps.append({
-            "time": CATEGORY_TIME.get(category, "both"),
-            "category": category,
-            "product": _product_card(top) if top else None,
-            "edu_note": top.edu_note if top else None,
+            "slot_id": slot,
+            "category": slot_label(slot),
+            "time_of_day": slot_time(slot),
+            "product_primary": _product_card(ranked[0]) if ranked else None,
+            "product_alt": _product_card(ranked[1]) if len(ranked) > 1 else None,
+            "rest": [_product_card(p) for p in ranked[2:]],
         })
-    return {"base": routing["base"], "addons": routing["addons"], "steps": steps}
+    return {"base": base, "addons": addon, "steps": steps}
 
 
 def _skin_report_payload(session: Session, profile: BaumannProfile) -> dict:
+    bt = profile.baumann_type
+    poles = {"OD": bt[0], "SR": bt[1], "PN": bt[2], "WT": bt[3]}
     return {
         "baumann_type": profile.baumann_type,
         "type_name": _baumann_type_name(profile),
@@ -765,6 +763,7 @@ def _skin_report_payload(session: Session, profile: BaumannProfile) -> dict:
         "safety_gate": profile.safety_gate,
         "concern_bands": _concern_bands(profile.concern_vector),
         "routine": _routine_payload(session, profile),
+        "effect_tags": effect_tags_for_poles(poles),
         "confidence": profile.overall_confidence,
     }
 
