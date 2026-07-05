@@ -25,11 +25,27 @@ const REPORT: SkinReportData = {
     { dim: "sebum", label: "유분", level: "watch", score: 90 },
     { dim: "hydration", label: "수분", level: "normal", score: 50 },
   ],
+  effect_tags: ["미백", "진정"],
   routine: {
     base: "oily_sensitive",
     addons: ["aging"],
     steps: [
-      { time: "both", category: "gentle_cleanser", product: { id: "1", name: "약산성 젤", category: "gentle_cleanser", price_band: "₩10,000", source_url: null, edu_note: "왜 골랐나", is_starter: true }, edu_note: "왜 골랐나" },
+      {
+        slot_id: "cleanser",
+        category: "클렌징",
+        time_of_day: "both",
+        product_primary: { id: "1", name: "약산성 젤", category: "클렌징", price_band: "₩10,000", source_url: null, edu_note: "왜 골랐나", is_starter: true },
+        product_alt: null,
+        rest: [],
+      },
+      {
+        slot_id: "toner",
+        category: "토너",
+        time_of_day: "am",
+        product_primary: null,
+        product_alt: null,
+        rest: [],
+      },
     ],
   },
   confidence: "low",
@@ -49,6 +65,19 @@ describe("SkinReport", () => {
     expect(screen.getByText(/예민 지성형/)).toBeInTheDocument();
     expect(screen.getByText("유분")).toBeInTheDocument();
     expect(screen.getByText(/약산성 젤/)).toBeInTheDocument();
+  });
+
+  it("effect_tags 칩을 노출하고, 토너/수분세럼은 '전체 루틴 보기' 안에 접혀 있다가 클릭하면 펼쳐진다", () => {
+    sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
+    render(<MemoryRouter><SkinReport /></MemoryRouter>);
+    expect(screen.getByText("미백")).toBeInTheDocument();
+    expect(screen.getByText("진정")).toBeInTheDocument();
+    const summary = screen.getByText(/전체 루틴 보기/);
+    const details = summary.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(screen.getByText(/토너 · 준비 중/)).toBeInTheDocument();
   });
 
   it("'답변 기반(측정 아님)' 문구를 노출한다(#4)", () => {
