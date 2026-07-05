@@ -24,6 +24,25 @@ type LooseEvent = {
   user?: { ip_address?: unknown };
 };
 
+// beforeSend 가 드롭 판정에 보는 예외 구조(느슨하게). Sentry 타입 import 없이 테스트 가능.
+type LooseErrorEvent = {
+  exception?: { values?: { value?: string; stacktrace?: { frames?: { filename?: string }[] } }[] };
+};
+
+// Instagram/Facebook 등 인앱브라우저(IAB)가 페이지에 주입하는 계측 스크립트(iabjs:// 스킴)에서
+// 나는 에러는 우리 코드가 아니고 고칠 수도 없다(예: "enableDidUserTypeOnKeyboardLogging: Java
+// object is gone" — 앱이 WebView 이탈 시 네이티브 객체를 먼저 정리해 발생). Sentry 로 보내지 않아
+// 대시보드 노이즈를 근본 차단한다. 매칭: iabjs:// 프레임 또는 알려진 Meta IAB 시그니처.
+const _IAB_SIGNATURES = /enableDidUserTypeOnKeyboardLogging|Java object is gone/i;
+
+export function isInAppBrowserNoise(event: LooseErrorEvent): boolean {
+  const values = event.exception?.values ?? [];
+  return values.some((v) => {
+    if (v.value && _IAB_SIGNATURES.test(v.value)) return true;
+    return (v.stacktrace?.frames ?? []).some((f) => (f.filename ?? "").includes("iabjs://"));
+  });
+}
+
 // beforeSend 훅: 요청 body(셀피 base64 가능)·쿠키·민감 헤더·클라이언트 IP 를 이벤트에서 제거(A5).
 // 순수 함수(dict→dict) — Sentry import 없이 단위 테스트 가능. url/method/UA 등 안전한 메타는 남긴다.
 export function scrubEvent<T extends LooseEvent>(event: T): T {
@@ -48,7 +67,10 @@ export function initSentry() {
     dsn: DSN,
     environment: import.meta.env.MODE,
     sendDefaultPii: false, // IP/쿠키 기본 미전송
-    beforeSend: (event) => scrubEvent(event),
+    beforeSend: (event) => {
+      if (isInAppBrowserNoise(event)) return null; // 인앱브라우저 계측 노이즈는 드롭
+      return scrubEvent(event);
+    },
     tracesSampleRate: 0, // 에러만 — 성능 트레이싱 비용 0
   });
 }
