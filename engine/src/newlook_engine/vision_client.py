@@ -32,6 +32,38 @@ class VisionResponse:
     model: str
 
 
+# Transient upstream failures worth retrying: request timeout, rate limit, and 5xx.
+# google-genai raises google.genai.errors.{ServerError,ClientError}, both APIError
+# subclasses carrying the HTTP status in `.code`. We never retry 4xx auth/validation.
+_RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+
+
+def _is_transient_vision_error(exc: BaseException) -> bool:
+    """True if the vision call should be retried — a transient 5xx/429/timeout, not a
+    permanent 4xx. Duck-typed (no google import): match on `.code`, with the SDK's
+    ServerError class name as a defensive fallback when no usable code is present."""
+    code = getattr(exc, "code", None)
+    if isinstance(code, int) and code in _RETRYABLE_STATUS:
+        return True
+    return type(exc).__name__ in {"ServerError", "ServiceUnavailable"}
+
+
+async def _generate_with_retry(call, *, attempts=3, base_delay=0.5, sleep=asyncio.sleep):
+    """Run blocking `call` off the event loop, retrying transient failures with
+    exponential backoff. Permanent errors (4xx) and the final attempt re-raise at once.
+
+    `sleep` is injectable so tests don't actually wait. This is the seam that absorbs
+    Gemini's occasional 5xx (Sentry "vision call failed: ServerError" @ /api/scan)
+    instead of forcing the user to retake their selfie."""
+    for attempt in range(attempts):
+        try:
+            return await asyncio.to_thread(call)
+        except Exception as exc:  # noqa: BLE001 — re-raised below; image never logged here
+            if attempt == attempts - 1 or not _is_transient_vision_error(exc):
+                raise
+            await sleep(base_delay * (2**attempt))
+
+
 class VisionLLMClient(Protocol):
     async def generate(self, request: VisionRequest) -> VisionResponse:  # pragma: no cover - protocol
         ...
@@ -128,13 +160,17 @@ class GeminiVisionClient:
             thinking_config=gtypes.ThinkingConfig(thinking_budget=0),
         )
         # google-genai's sync client is the documented surface; off-thread to keep
-        # FastAPI's event loop unblocked.
-        response = await asyncio.to_thread(
-            self._client.models.generate_content,
-            model=self._model,
-            contents=contents,
-            config=config,
-        )
+        # FastAPI's event loop unblocked. _generate_with_retry absorbs transient
+        # 5xx/429 (Gemini blips) with backoff so one upstream hiccup doesn't bubble
+        # up as a user-facing 502 forcing a selfie re-take.
+        def _call():
+            return self._client.models.generate_content(
+                model=self._model,
+                contents=contents,
+                config=config,
+            )
+
+        response = await _generate_with_retry(_call)
         text = response.text or ""
         return VisionResponse(text=text, model=self._model)
 
