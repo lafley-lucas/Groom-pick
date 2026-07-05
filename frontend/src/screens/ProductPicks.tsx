@@ -39,7 +39,13 @@ function PickRow({ p, axis, scanId, compact }: { p: ProductCard; axis: string; s
               </span>
             )}
           </div>
+          {p.brand && <div style={{ fontSize: 12, color: "var(--nl-text-secondary)", marginTop: 2 }}>{p.brand}</div>}
           {p.vendor && <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 2 }}>{p.vendor}</div>}
+          {!compact && p.ingredients && (
+            <div style={{ fontSize: 11, color: "var(--nl-text-muted)", marginTop: 4 }}>
+              핵심성분 · {p.ingredients}
+            </div>
+          )}
           {!compact && <EduNote note={p.edu_note} />}
           <div style={{ fontSize: 11, color: "var(--nl-accent)", marginTop: 4 }}>구매하러 가기 ↗</div>
         </div>
