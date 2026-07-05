@@ -50,6 +50,14 @@ class Product(PkMixin, TimestampMixin, Base):
     edu_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # 30s why/how
     score100: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # 큐레이션 점수
 
+    # v3 slot 카탈로그(catalog v3 sync). scan은 기존 category를 계속 쓴다 — 여긴 병렬 축.
+    slot_id: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)  # 'CL-O'
+    routing_code: Mapped[Optional[str]] = mapped_column(Text, nullable=True)          # 'low_ph_sebum_control'
+    brand: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    axis_oildry: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # slot 파생, 분석용(필터 금지)
+    axis_sens: Mapped[Optional[str]] = mapped_column(Text, nullable=True)    # slot 파생, 분석용(필터 금지)
+    ingredients: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # 핵심성분(요약)
+
     # NOTE: intentionally no ad_weight / sponsored / paid_rank column (#5).
 
     recommendations: Mapped[list["Recommendation"]] = relationship(back_populates="product")
