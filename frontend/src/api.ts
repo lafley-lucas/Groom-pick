@@ -253,10 +253,12 @@ export interface ConcernBand {
 }
 
 export interface RoutineStep {
-  time: "both" | "am" | "pm";
-  category: string;
-  product: ProductCard | null;
-  edu_note: string | null;
+  slot_id: string;
+  category: string;          // 표시 라벨: 클렌징/토너/보습/선크림/수분세럼
+  time_of_day: "both" | "am" | "pm";
+  product_primary: ProductCard | null;
+  product_alt: ProductCard | null;
+  rest: ProductCard[];
 }
 
 export interface SkinReport {
@@ -266,6 +268,7 @@ export interface SkinReport {
   flags: { combination: boolean; dehydration: boolean };
   safety_gate: "none" | "mild" | "severe";
   concern_bands: ConcernBand[];
+  effect_tags: string[];
   routine: { base: string; addons: string[]; steps: RoutineStep[] };
   confidence: "low" | "med" | "high";
 }
@@ -426,6 +429,8 @@ export interface ProductCard {
   // 제품 미리보기 썸네일(자가호스팅 /products/*.jpg 또는 외부 URL). 백엔드가 보내기 전/없는 제품은
   // undefined → 카드가 썸네일 없이 기존 텍스트 레이아웃으로 그려진다(graceful).
   image_url?: string | null;
+  brand?: string | null;
+  ingredients?: string | null;
 }
 
 export interface Quest {
