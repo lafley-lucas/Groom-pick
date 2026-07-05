@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from .baumann_engine import ScoreResult
-from .baumann_routine import resolve_routine, routine_categories
+from .baumann_routine import resolve_routine
 
 _STRENGTH_LABEL = {
     "strong_first": "매우 강함",
@@ -27,7 +27,8 @@ _CARE_LINE = {
 _DISCLAIMER = "이 리포트는 시각 인지·관리 방향용이며 의학적 진단을 대체하지 않습니다."
 
 
-def build_full_report(instrument: dict, result: ScoreResult, products_by_category: dict, routing=None) -> dict:
+def build_full_report(instrument: dict, result: ScoreResult, products_by_slot: dict,
+                       routing=None, slot_order=None) -> dict:
     code = result.type_code
     axes_cfg = instrument["axes"]
     if routing is None:
@@ -57,8 +58,8 @@ def build_full_report(instrument: dict, result: ScoreResult, products_by_categor
     care = [_CARE_LINE[a] for a in routing["addons"] if a in _CARE_LINE][:4]
 
     products: list[dict] = []
-    for cat in routine_categories(routing["base"], routing["addons"]):
-        rows = products_by_category.get(cat) or []
+    for slot in (slot_order or []):
+        rows = products_by_slot.get(slot) or []
         if rows:
             products.append(rows[0])
 

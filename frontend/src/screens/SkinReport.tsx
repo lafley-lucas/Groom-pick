@@ -7,6 +7,7 @@ import type { SkinReport as SkinReportData } from "../api";
 import { readReport } from "../survey/reportStash";
 import { Screen, Kicker, Head, Body, Notice, PrimaryButton } from "../ui";
 import { trackEvent } from "../ga";
+import ProductPicks from "./ProductPicks";
 
 const LEVEL_COLOR: Record<string, string> = {
   good: "var(--nl-ok)",        // 세이지
@@ -95,34 +96,65 @@ export default function SkinReport() {
               </div>
             ))}
 
-            {/* 추천 루틴 — 카테고리별 1 + edu_note */}
+            {/* 효과 태그 칩 (노출용, pole 기반) */}
+            {report.effect_tags?.length ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
+                {report.effect_tags.map((t) => (
+                  <span key={t} style={{
+                    fontSize: 12, padding: "5px 11px", borderRadius: 99,
+                    background: "var(--nl-surface-2)", color: "var(--nl-text-secondary)",
+                  }}>{t}</span>
+                ))}
+              </div>
+            ) : null}
+
+            {/* 추천 루틴 — 코어(클렌징·보습·선크림) + '전체 루틴 보기'로 토너/수분세럼 확장(§6) */}
             <p style={{ fontSize: 18, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 24 }}>
               추천 루틴
             </p>
-            {report.routine.steps.map((s) => (
-              <div
-                key={s.category}
-                style={{
-                  marginTop: 12,
-                  padding: "var(--nl-card-pad)",
-                  borderRadius: "var(--nl-card-radius)",
-                  background: "var(--nl-surface)",
-                  boxShadow: "var(--nl-shadow-card)",
-                }}
-              >
-                <div style={{ fontSize: 11, color: "var(--nl-text-muted)" }}>
-                  {s.time === "am" ? "아침" : s.time === "pm" ? "저녁" : "아침·저녁"}
-                </div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 2 }}>
-                  {s.product ? s.product.name : "준비 중"}
-                </div>
-                {s.edu_note && (
-                  <div style={{ fontSize: 13, color: "var(--nl-text-secondary)", marginTop: 4 }}>
-                    {s.edu_note}
+            {(() => {
+              const isExtra = (c: string) => c === "토너" || c === "수분세럼";
+              const core = report.routine.steps.filter((s) => !isExtra(s.category));
+              const extra = report.routine.steps.filter((s) => isExtra(s.category));
+              const timeLabel = (t: string) => (t === "am" ? "아침" : t === "pm" ? "저녁" : "아침·저녁");
+              const stepProducts = (s: (typeof report.routine.steps)[number]) =>
+                [s.product_primary, s.product_alt, ...s.rest].filter(Boolean) as NonNullable<
+                  (typeof report.routine.steps)[number]["product_primary"]
+                >[];
+              const renderStep = (s: (typeof report.routine.steps)[number]) => {
+                const prods = stepProducts(s);
+                return prods.length > 0 ? (
+                  <ProductPicks
+                    key={s.slot_id}
+                    title={`${s.category} · ${timeLabel(s.time_of_day)}`}
+                    axis="skin"
+                    products={prods}
+                    collapsible
+                  />
+                ) : (
+                  <div key={s.slot_id} style={{
+                    marginTop: 12, padding: "var(--nl-card-pad)", borderRadius: "var(--nl-card-radius)",
+                    background: "var(--nl-surface)", boxShadow: "var(--nl-shadow-card)",
+                  }}>
+                    <div style={{ fontSize: 11, color: "var(--nl-text-muted)" }}>{timeLabel(s.time_of_day)}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{s.category} · 준비 중</div>
                   </div>
-                )}
-              </div>
-            ))}
+                );
+              };
+              return (
+                <>
+                  {core.map(renderStep)}
+                  {extra.length > 0 && (
+                    <details style={{ marginTop: 12 }}>
+                      <summary style={{ fontSize: 13, color: "var(--nl-accent)", cursor: "pointer" }}>
+                        전체 루틴 보기 ({extra.length})
+                      </summary>
+                      {extra.map(renderStep)}
+                    </details>
+                  )}
+                </>
+              );
+            })()}
           </>
         )}
 

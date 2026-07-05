@@ -48,7 +48,7 @@ def _osp_w_answers(inst):
 def test_full_report_exposes_nickname_and_code():
     inst = load_instrument("baumann_male_64")
     r = score(inst, _osp_w_answers(inst))
-    out = build_full_report(inst, r, products_by_category={})
+    out = build_full_report(inst, r, products_by_slot={}, slot_order=[])
     assert out["type_code"] == "OSPW"
     assert out["nickname"] == inst["types"]["OSPW"]["nickname"]
     assert out["instrument_id"] == "baumann_male_64"
@@ -57,7 +57,7 @@ def test_full_report_exposes_nickname_and_code():
 def test_full_report_exposes_result_copy():
     inst = load_instrument("baumann_male_64")
     r = score(inst, _osp_w_answers(inst))
-    out = build_full_report(inst, r, products_by_category={})
+    out = build_full_report(inst, r, products_by_slot={}, slot_order=[])
     rc = out["result_copy"]
     assert rc["headline"] == inst["types"]["OSPW"]["result_copy"]["headline"]
     assert len(rc["tips"]) == 3
@@ -82,7 +82,7 @@ def test_all_types_have_result_copy_with_three_tips():
 def test_full_report_axes_have_labels_and_strength():
     inst = load_instrument("baumann_male_64")
     r = score(inst, _osp_w_answers(inst))
-    out = build_full_report(inst, r, products_by_category={})
+    out = build_full_report(inst, r, products_by_slot={}, slot_order=[])
     od = out["axes"]["OD"]
     assert od["pole"] == "O"
     assert od["first_label"] == "지성" and od["second_label"] == "건성"
@@ -93,7 +93,7 @@ def test_full_report_axes_have_labels_and_strength():
 def test_full_report_effect_tags_and_disclaimer():
     inst = load_instrument("baumann_male_64")
     r = score(inst, _osp_w_answers(inst))
-    out = build_full_report(inst, r, products_by_category={})
+    out = build_full_report(inst, r, products_by_slot={}, slot_order=[])
     # O+S+P+W 태그가 합쳐진다(중복 제거) — 각 축의 태그 4개 모두 테스트
     tag_map = inst["routing"]["user_facing_tags"]
     for pole in ("O", "S", "P", "W"):
