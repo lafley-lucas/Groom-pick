@@ -27,7 +27,7 @@ const REPORT: SkinReportData = {
   ],
   effect_tags: ["미백", "진정"],
   routine: {
-    base: "oily_sensitive",
+    base: ["CL-S", "TO-S", "MO-OS", "SU-S"],
     addons: ["aging"],
     steps: [
       {
@@ -96,7 +96,7 @@ describe("SkinReport", () => {
   it("severe면 피부과 권유 카드, 루틴 제품 숨김", () => {
     sessionStorage.setItem(
       REPORT_STASH_KEY,
-      JSON.stringify({ ...REPORT, safety_gate: "severe", routine: { base: "SAFE_DERM", addons: [], steps: [] } }),
+      JSON.stringify({ ...REPORT, safety_gate: "severe", routine: { base: [], addons: [], steps: [] } }),
     );
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
     expect(screen.getByText(/피부과/)).toBeInTheDocument();

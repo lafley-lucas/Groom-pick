@@ -97,7 +97,7 @@ export default function SkinReport() {
             ))}
 
             {/* 효과 태그 칩 (노출용, pole 기반) */}
-            {report.effect_tags.length > 0 && (
+            {report.effect_tags?.length ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
                 {report.effect_tags.map((t) => (
                   <span key={t} style={{
@@ -106,7 +106,7 @@ export default function SkinReport() {
                   }}>{t}</span>
                 ))}
               </div>
-            )}
+            ) : null}
 
             {/* 추천 루틴 — 코어(클렌징·보습·선크림) + '전체 루틴 보기'로 토너/수분세럼 확장(§6) */}
             <p style={{ fontSize: 18, fontWeight: 600, color: "var(--nl-text-primary)", marginTop: 24 }}>

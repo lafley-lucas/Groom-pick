@@ -269,7 +269,7 @@ export interface SkinReport {
   safety_gate: "none" | "mild" | "severe";
   concern_bands: ConcernBand[];
   effect_tags: string[];
-  routine: { base: string; addons: string[]; steps: RoutineStep[] };
+  routine: { base: string[]; addons: string[]; steps: RoutineStep[] };
   confidence: "low" | "med" | "high";
 }
 
