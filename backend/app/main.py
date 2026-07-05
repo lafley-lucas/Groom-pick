@@ -103,10 +103,6 @@ from app.services.skin_type import judge_skin_type, type_boost
 from app.services.baumann import score_baumann, BaumannProfile
 from app.services.baumann_engine import load_instrument, score
 from app.services.baumann_full_payload import build_full_report
-from app.services.baumann_routine import (
-    resolve_routine,
-    routine_categories,
-)
 from app.services.slot_routine import (
     resolve_base_slots, resolve_addon_slots, compose_routine_slots,
     slot_label, slot_time, effect_tags_for_poles, derive_dehydrated_64,
@@ -1213,24 +1209,22 @@ def create_app() -> FastAPI:
     ) -> JSONResponse:
         """64문항 정밀 채점 → 피부 유형 리포트. 채점 권위 서버(결정론, 2차 LLM 금지). 이미지·점수 입력 없음."""
         inst = load_instrument(body.instrument_id)
+        answers = [a.model_dump() for a in body.answers]
         try:
-            result = score(inst, [a.model_dump() for a in body.answers])
+            result = score(inst, answers)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
 
-        # 추천 카테고리별 제품 1순위(링크아웃) — 빌더에 주입(빌더는 DB 무관).
-        routing = resolve_routine(result.type_code, gate="none", flags={})
-        products_by_category: dict[str, list] = {}
-        for cat in routine_categories(routing["base"], routing["addons"]):
-            rows = list(session.scalars(
-                select(Product).where(Product.axis == "skin", Product.category == cat)
-            ))
-            shown = [p for p in rows if (p.edu_note or "").strip()]
-            shown.sort(key=lambda p: (_TIER_ORDER.get(p.tier or "T3", 3), -(p.score100 or 0), p.name))
-            if shown:
-                products_by_category[cat] = [_product_card(shown[0])]
+        poles = result.poles
+        signals = {"dehydrated": derive_dehydrated_64(poles, answers)}
+        slot_order = compose_routine_slots(resolve_base_slots(poles), resolve_addon_slots(poles, signals))
+        products_by_slot: dict[str, list] = {}
+        for slot in slot_order:
+            ranked = rank_slot_products(session, slot)
+            if ranked:
+                products_by_slot[slot] = [_product_card(ranked[0])]
 
-        payload = build_full_report(inst, result, products_by_category, routing=routing)
+        payload = build_full_report(inst, result, products_by_slot, slot_order=slot_order)
         user = _upsert_user(session, device_id)
         user.baumann_type = result.type_code
         log_event(session, event_type="precision_report_view", user_id=user.id,
