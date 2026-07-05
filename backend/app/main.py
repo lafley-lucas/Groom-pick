@@ -809,6 +809,8 @@ def _product_card(product: Product) -> dict:
         "id": product.id,
         "name": product.name,
         "category": product.category,
+        "brand": product.brand,          # v3 slot 카탈로그(없으면 None)
+        "ingredients": product.ingredients,  # 핵심성분(요약)
         "price_band": price_display,  # v2.1: display price ("₩19,810")
         "source_url": product.source_url,  # link-out (#7: external link, not an embed)
         "vendor": product.vendor,  # 판매처 표시용
