@@ -67,6 +67,8 @@ def build_64_v2() -> dict:
         q["order"] = n
     v2["questions"] = interleaved
     v2["scoring"]["scale_labels"] = SCALE_LABELS
+    # 엔진 계약 정규화: v2 초안은 order가 scoring.type_code.order에 중첩 — 엔진은 scoring.order를 본다.
+    v2["scoring"].setdefault("order", v2["scoring"].get("type_code", {}).get("order", ["OD", "SR", "PN", "WT"]))
     return v2
 
 

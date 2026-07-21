@@ -161,7 +161,13 @@
       "straight_lining": "64문항 응답 표준편차 < 0.5 → overall_confidence=low 플래그(차단 아님)",
       "speeding": "완료 시간 < 90초 → overall_confidence=low 플래그"
     },
-    "v1_parity_note": "v1(4지선다, 16~64, midpoint 40)과 채점 계약 다름. 11,664 parity 벡터는 v2용으로 재생성 필수. v1 instrument는 기존 저장 프로필 호환 위해 유지."
+    "v1_parity_note": "v1(4지선다, 16~64, midpoint 40)과 채점 계약 다름. 11,664 parity 벡터는 v2용으로 재생성 필수. v1 instrument는 기존 저장 프로필 호환 위해 유지.",
+    "order": [
+      "OD",
+      "SR",
+      "PN",
+      "WT"
+    ]
   },
   "routing": {
     "model": "base_plus_addon",
