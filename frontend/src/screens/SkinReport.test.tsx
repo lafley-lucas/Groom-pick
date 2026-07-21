@@ -86,11 +86,12 @@ describe("SkinReport", () => {
     expect(screen.getByText(/답변 기반/)).toBeInTheDocument();
   });
 
-  it("CTA를 누르면 트러블 재질문 없이 /capture로 간다(설문 q10 재사용·중복 제거)", () => {
+  // 사진 트랙 off(테스트 env = prod 기본, F-6): CTA는 v2 정밀 리포트로 간다.
+  it("CTA를 누르면 v2 정밀 리포트(/test/precision)로 간다(사진 off)", () => {
     sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
-    fireEvent.click(screen.getByText(/사진/));
-    expect(navigate).toHaveBeenCalledWith("/capture", { state: { troubleSelfReport: "none" } });
+    fireEvent.click(screen.getByText(/정밀 리포트로 확정하기/));
+    expect(navigate).toHaveBeenCalledWith("/test/precision");
   });
 
   it("severe면 피부과 권유 카드, 루틴 제품 숨김", () => {
@@ -108,10 +109,10 @@ describe("SkinReport", () => {
     expect(navigate).toHaveBeenCalledWith("/start", { replace: true });
   });
 
-  it("저신뢰(low)면 셀피 권유 보조 문구가 보인다", () => {
+  it("저신뢰(low)면 정밀 리포트 권유 보조 문구가 보인다(사진 off)", () => {
     sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
-    expect(screen.getByText(/셀피 한 장이면/)).toBeInTheDocument();
+    expect(screen.getByText(/정밀 리포트가 훨씬 정확해요/)).toBeInTheDocument();
   });
 
   it("마운트 시 report_view가 타입·게이트·신뢰도로 발화한다", () => {
@@ -124,14 +125,11 @@ describe("SkinReport", () => {
     });
   });
 
-  it("CTA 클릭 시 report_to_photo가 발화한다", () => {
+  it("사진 off에선 report_to_photo가 발화하지 않는다(F-6)", () => {
     sessionStorage.setItem(REPORT_STASH_KEY, JSON.stringify(REPORT));
     render(<MemoryRouter><SkinReport /></MemoryRouter>);
-    fireEvent.click(screen.getByText(/사진/));
-    expect(h.trackEvent).toHaveBeenCalledWith("report_to_photo", {
-      baumann_type: "OSPW",
-      safety_gate: "none",
-    });
+    fireEvent.click(screen.getByText(/정밀 리포트로 확정하기/));
+    expect(h.trackEvent).not.toHaveBeenCalledWith("report_to_photo", expect.anything());
   });
 
   it("stash 없으면(리다이렉트) report_view 미발화", () => {

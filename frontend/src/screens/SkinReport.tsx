@@ -8,6 +8,7 @@ import { readReport } from "../survey/reportStash";
 import { Screen, Kicker, Head, Body, Notice, PrimaryButton } from "../ui";
 import { trackEvent } from "../ga";
 import ProductPicks from "./ProductPicks";
+import { PHOTO_ENABLED } from "../config/photo";
 
 const LEVEL_COLOR: Record<string, string> = {
   good: "var(--nl-ok)",        // 세이지
@@ -158,21 +159,30 @@ export default function SkinReport() {
           </>
         )}
 
-        {/* 사진 정밀화 CTA — 저신뢰면 더 강하게 권한다. 트러블은 설문 q10에서 이미 받았으므로
-            (safety_gate === 트러블 자가보고) /trouble을 다시 묻지 않고 그 값을 /capture로 바로 넘긴다(중복 제거). */}
-        <PrimaryButton
-          onClick={() => {
-            trackEvent("report_to_photo", {
-              baumann_type: report.baumann_type,
-              safety_gate: report.safety_gate,
-            });
-            nav("/capture", { state: { troubleSelfReport: report.safety_gate } });
-          }}
-        >
-          {severe ? "그래도 사진 찍어 볼래요" : "사진 한 장으로 더 정확하게"}
-        </PrimaryButton>
+        {/* 정밀화 CTA — 사진 on: 셀피(트러블 자가보고 값 전달) / off(F-6): v2 정밀 리포트. */}
+        {PHOTO_ENABLED ? (
+          <PrimaryButton
+            onClick={() => {
+              trackEvent("report_to_photo", {
+                baumann_type: report.baumann_type,
+                safety_gate: report.safety_gate,
+              });
+              nav("/capture", { state: { troubleSelfReport: report.safety_gate } });
+            }}
+          >
+            {severe ? "그래도 사진 찍어 볼래요" : "사진 한 장으로 더 정확하게"}
+          </PrimaryButton>
+        ) : (
+          <PrimaryButton onClick={() => nav("/test/precision")}>
+            정밀 리포트로 확정하기 · 64문항
+          </PrimaryButton>
+        )}
         {report.confidence === "low" && !severe && (
-          <Body>지금은 답변만으로 잡은 거라, 셀피 한 장이면 훨씬 정확해져요.</Body>
+          <Body>
+            {PHOTO_ENABLED
+              ? "지금은 답변만으로 잡은 거라, 셀피 한 장이면 훨씬 정확해져요."
+              : "지금은 간단 체크 기반이라, 64문항 정밀 리포트가 훨씬 정확해요."}
+          </Body>
         )}
       </div>
     </Screen>

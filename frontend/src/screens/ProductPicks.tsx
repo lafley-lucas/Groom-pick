@@ -20,10 +20,10 @@ const card: CSSProperties = {
 
 // compact: /picks 장바구니 뷰(CP-COPY-5) — 제품명+가격+판매처+구매링크만, 사용법(edu_note)은 숨긴다.
 //          결과화면 인라인에선 compact=false → edu_note 첫 문장 + '사용법 ▾' 토글(CP-COPY-1).
-function PickRow({ p, axis, scanId, compact }: { p: ProductCard; axis: string; scanId?: string; compact?: boolean }) {
+function PickRow({ p, axis, scanId, instrumentId, compact }: { p: ProductCard; axis: string; scanId?: string; instrumentId?: string; compact?: boolean }) {
   function onLinkOut() {
     // 새 탭으로 열려도 현재 페이지는 남아 POST가 완료된다. 실패 무시(A5: 본문 로깅 0).
-    postProductAction({ productId: p.id, action: "link_clicked", axis, scanId }).catch(() => {});
+    postProductAction({ productId: p.id, action: "link_clicked", axis, scanId, instrumentId }).catch(() => {});
   }
   return (
     <a href={p.source_url ?? "#"} target="_blank" rel="noopener noreferrer" onClick={onLinkOut} style={card}>
@@ -68,6 +68,7 @@ export default function ProductPicks({
   axis,
   products,
   scanId,
+  instrumentId,
   collapsible = false,
   compact = false,
   startCollapsed = false,
@@ -76,6 +77,8 @@ export default function ProductPicks({
   axis: string;
   products: ProductCard[];
   scanId?: string;
+  // 설문 결과 화면발 클릭 귀속(CP-8) — 12 vs 64 전환 분리 측정.
+  instrumentId?: string;
   // true면 대표 1개만 보이고 나머지는 '다른 추천템 보기' 토글 안으로(결과화면 선택의 역설 대응).
   collapsible?: boolean;
   // true면 장바구니 뷰(사용법 숨김) — /picks 전용(CP-COPY-5).
@@ -93,9 +96,9 @@ export default function ProductPicks({
   const body = (
     <>
       {visible.map((p) => (
-        <PickRow key={p.id} p={p} axis={axis} scanId={scanId} compact={compact} />
+        <PickRow key={p.id} p={p} axis={axis} scanId={scanId} instrumentId={instrumentId} compact={compact} />
       ))}
-      {open && hidden.map((p) => <PickRow key={p.id} p={p} axis={axis} scanId={scanId} compact={compact} />)}
+      {open && hidden.map((p) => <PickRow key={p.id} p={p} axis={axis} scanId={scanId} instrumentId={instrumentId} compact={compact} />)}
       {hidden.length > 0 && (
         <LinkButton onClick={() => setOpen((v) => !v)}>
           {open ? "다른 추천템 닫기" : `다른 추천템 보기 (${hidden.length})`}

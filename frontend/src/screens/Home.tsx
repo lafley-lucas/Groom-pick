@@ -20,6 +20,7 @@ import XpToast from "./XpToast";
 import { copy } from "../copy";
 import { readCache, writeCache } from "../cache";
 import { Wordmark } from "../ui";
+import { PHOTO_ENABLED } from "../config/photo";
 
 function LevelBadge({ level, xp }: { level: number; xp: number }) {
   return (
@@ -234,7 +235,11 @@ const card: CSSProperties = {
 };
 
 export default function Home() {
-  usePageMeta("그룸픽(groompick) - 사진 한장으로 시작하는 관리");
+  usePageMeta(
+    PHOTO_ENABLED
+      ? "그룸픽(groompick) - 사진 한장으로 시작하는 관리"
+      : "그룸픽(groompick) - 설문 1분으로 시작하는 피부 관리",
+  );
   const nav = useNavigate();
   // stale-while-revalidate: 마지막으로 본 값을 캐시에서 즉시 띄워 딜레이 0으로 그린다. useEffect가
   // 곧 최신값을 받아 갱신한다(한국↔미국 레이턴시를 사용자가 안 느끼게). 캐시 없으면 null(평소처럼).
@@ -296,9 +301,10 @@ export default function Home() {
     // 토스트로 흐름을 막지 않는다(이전엔 토스트가 끝나야 이동해 딜레이로 느껴졌다).
     if (res.recorded === "delivery_confirmed") {
       const axis = pickup?.axis;
-      // 축을 알면 그 축 사용법으로, 예외적으로 모르면 막다른 길 대신 바로 관리(재촬영)로.
+      // 축을 알면 그 축 사용법으로, 예외적으로 모르면 막다른 길 대신 관리 흐름으로
+      // (사진 on: 재촬영 / off: 루틴 — F-6 게이트).
       if (axis) go(`/guide/${axis}`);
-      else go("/capture");
+      else go(PHOTO_ENABLED ? "/capture" : "/routine");
       return;
     }
     // 주문확인 등 → 홈에 머무르며 +XP 토스트 + 다음 단계 카드(배송 왔어?)로.
@@ -372,9 +378,19 @@ export default function Home() {
           margin: "6px 0 0",
         }}
       >
-        복잡한 과정 없이
-        <br />
-        사진 한 장이면 끝.
+        {PHOTO_ENABLED ? (
+          <>
+            복잡한 과정 없이
+            <br />
+            사진 한 장이면 끝.
+          </>
+        ) : (
+          <>
+            복잡한 과정 없이
+            <br />
+            설문 1분이면 끝.
+          </>
+        )}
       </h1>
 
       {/* ── 메뉴 캐러셀(옆으로 스와이프, 3페이지). 음수 마진+패딩으로 가장자리까지 흘려 다음 페이지 peek. */}
@@ -392,27 +408,31 @@ export default function Home() {
         {/* 1페이지 — 분석 2종(통합·정밀)을 세로로 두 장(둘 다 한 화면에 보여 바로 선택).
             fill로 페이지 높이를 반씩 채워 2·3페이지 카드 높이에 맞춘다(빈 공간 없이). */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {/* ① 통합 분석 — 골드 히어로. 설문 → 사진 한 장으로 눈썹·피부 동시(→ /start). */}
+          {/* ① 히어로 — 사진 on: 통합 분석(→/start) / off: 피부 타입 테스트 단일 진입(→/test, §B-1). */}
           <MenuCard
             hero
             fill
             kicker="START"
-            title="설문 + 사진 통합 분석"
-            sub="약 2분 · 설문으로 더 정확하게, 눈썹·피부 한 번에"
+            title={PHOTO_ENABLED ? "설문 + 사진 통합 분석" : "피부 타입 테스트"}
+            sub={
+              PHOTO_ENABLED
+                ? "약 2분 · 설문으로 더 정확하게, 눈썹·피부 한 번에"
+                : "간단 12문항 1분 · 내 타입과 맞춤 루틴까지"
+            }
             image="/home/card-start.jpg"
             eager
-            onClick={() => nav("/start")}
+            onClick={() => nav(PHOTO_ENABLED ? "/start" : "/test")}
           />
-          {/* ② 피부타입 정밀 분석 — 64문항 바우만 16타입, 무사진. '가장 정확한' 고신뢰 설문(→ /skin-analysis). */}
+          {/* ② 정밀 리포트 — 64문항 바우만 16타입, 무사진. '가장 정확한' 고신뢰 설문. */}
           <MenuCard
             fill
             kicker="가장 정확한"
-            title="피부타입 정밀 분석"
+            title={PHOTO_ENABLED ? "피부타입 정밀 분석" : "정밀 리포트 · 64문항"}
             sub="사진 없이 64문항 · 신뢰도 높은 바우만 16타입"
             tint="var(--nl-band-teal)"
             image="/home/card-skin.jpg"
             eager
-            onClick={() => nav("/skin-analysis")}
+            onClick={() => nav(PHOTO_ENABLED ? "/skin-analysis" : "/test/precision")}
           />
         </div>
 

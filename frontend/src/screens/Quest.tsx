@@ -34,6 +34,7 @@ import FaceMarkerOverlay from "./FaceMarkerOverlay";
 import EduNote from "./EduNote";
 import ProductThumb from "./ProductThumb";
 import XpToast from "./XpToast";
+import { PHOTO_ENABLED } from "../config/photo";
 
 // F4.4: the locked (not-yet-validated) axes the engine does not have yet. The backend does NOT
 // surface these in locked_axes (only VALIDATED axes go there), so the cards are driven from this
@@ -238,9 +239,14 @@ export function Quest() {
     return (
       <Screen>
         <Head>{copy.quest.empty}</Head>
-        <PrimaryButton onClick={() => navigate("/capture")}>
-          {copy.quest.emptyCta}
-        </PrimaryButton>
+        {/* 사진 off(F-6): 재촬영 대신 루틴으로 — 막다른 길 방지. */}
+        {PHOTO_ENABLED ? (
+          <PrimaryButton onClick={() => navigate("/capture")}>
+            {copy.quest.emptyCta}
+          </PrimaryButton>
+        ) : (
+          <PrimaryButton onClick={() => navigate("/routine")}>루틴 보러 가기</PrimaryButton>
+        )}
       </Screen>
     );
   }
@@ -256,7 +262,9 @@ export function Quest() {
         setCelebrate({ xp: res.xp_awarded, leveledUp: res.leveled_up, levelName: res.level_name });
       } else {
         // 완료 직후 재촬영 — '이 축을 관리하고 확인하러 간다'는 신호로 checkAxis 전달(#3 before/after).
-        navigate("/capture", { state: { checkAxis: quest.axis } });
+        // 사진 off(F-6): 전/후 비교가 불가하므로 기록 탭으로.
+        if (PHOTO_ENABLED) navigate("/capture", { state: { checkAxis: quest.axis } });
+        else navigate("/progress");
       }
     } catch {
       setBusy(false);
@@ -281,7 +289,11 @@ export function Quest() {
           xp={celebrate.xp}
           leveledUp={celebrate.leveledUp}
           levelName={celebrate.levelName}
-          onDone={() => navigate("/capture", { state: { checkAxis: quest.axis } })}
+          onDone={() =>
+            PHOTO_ENABLED
+              ? navigate("/capture", { state: { checkAxis: quest.axis } })
+              : navigate("/progress")
+          }
         />
       )}
       <Kicker>{axisCopy.kicker}</Kicker>
@@ -293,7 +305,7 @@ export function Quest() {
           open). Backend `offer_quick_win` isn't on this response, so we fall back to quest.axis
           === 'skin' (per spec F4 step 5). No score (#8/M5); additive tone (#4). */}
       {/* 눈썹을 이미 완료한 유저(eyebrowDone)에겐 숨긴다 — 끝낸 축을 다시 권하지 않는다. */}
-      {quest.axis === "skin" && !eyebrowDone && (
+      {quest.axis === "skin" && !eyebrowDone && PHOTO_ENABLED && (
         <section
           style={{
             marginTop: 20,
@@ -333,7 +345,9 @@ export function Quest() {
       <PrimaryButton onClick={onComplete} disabled={busy}>
         {copy.quest.complete}
       </PrimaryButton>
-      <LinkButton onClick={() => navigate("/capture")}>{copy.quest.retake}</LinkButton>
+      {PHOTO_ENABLED && (
+        <LinkButton onClick={() => navigate("/capture")}>{copy.quest.retake}</LinkButton>
+      )}
 
       {locked_axes.length > 0 && (
         <section style={{ marginTop: 32 }}>

@@ -200,11 +200,13 @@ describe("Quest screen", () => {
   });
 
   // --- F4.2 quick-win supplementary card ---
-  it("shows the eyebrow quick-win card when the first quest is the slow skin track (F4.2)", async () => {
+  // 사진 트랙 off(테스트 env = prod 기본, F-6): 빠른 승리 카드는 촬영이 필요해 숨긴다.
+  // (사진 재개 시 이 테스트를 photo-on 스텁과 함께 원래 기대로 되돌릴 것.)
+  it("hides the eyebrow quick-win card while the photo track is off (F-6)", async () => {
     mockGetCurrentQuest.mockResolvedValue(SKIN_QUEST_FIXTURE);
     renderQuest();
-    expect(await screen.findByText(copy.quickWin.title)).toBeTruthy();
-    expect(screen.getByText(copy.quickWin.cta)).toBeTruthy();
+    await screen.findByText(copy.quest.byAxis.skin.headline);
+    expect(screen.queryByText(copy.quickWin.title)).toBeNull();
   });
 
   it("does NOT show the quick-win card when the first quest is already eyebrow (F4.2)", async () => {

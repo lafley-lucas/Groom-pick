@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Screen, Head, Body, Kicker, PrimaryButton, LinkButton } from "../ui";
 import { getAxisGuide, type AxisGuideResponse } from "../api";
+import { PHOTO_ENABLED } from "../config/photo";
 
 const AXIS_LABEL: Record<string, string> = { eyebrow: "눈썹", skin: "피부" };
 
@@ -33,7 +34,11 @@ export default function GuideView() {
       <Screen>
         <Head>가이드를 잠깐 못 불러왔어요</Head>
         <Body>바로 오늘 할 관리로 이어가도 괜찮아요.</Body>
-        <PrimaryButton onClick={() => nav("/capture", { state: { checkAxis: axis } })}>
+        <PrimaryButton
+          onClick={() =>
+            PHOTO_ENABLED ? nav("/capture", { state: { checkAxis: axis } }) : nav("/routine")
+          }
+        >
           오늘 할 관리로
         </PrimaryButton>
         <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>
@@ -66,8 +71,13 @@ export default function GuideView() {
         ))}
       </ol>
 
-      {/* 사용법을 본 뒤 → 관리 전/후 기록(재촬영). checkAxis로 결과화면이 그 축 비포/애프터를 띄운다(#3). */}
-      <PrimaryButton onClick={() => nav("/capture", { state: { checkAxis: axis } })}>
+      {/* 사용법을 본 뒤 → 관리 전/후 기록(재촬영). checkAxis로 결과화면이 그 축 비포/애프터를 띄운다(#3).
+          사진 off(F-6): 재촬영 대신 루틴으로 잇는다(막다른 길 방지). */}
+      <PrimaryButton
+        onClick={() =>
+          PHOTO_ENABLED ? nav("/capture", { state: { checkAxis: axis } }) : nav("/routine")
+        }
+      >
         오늘 할 관리로
       </PrimaryButton>
       <LinkButton onClick={() => nav("/")}>홈으로</LinkButton>

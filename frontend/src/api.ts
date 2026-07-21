@@ -281,15 +281,28 @@ export function getSkinReportType(): Promise<{ baumann_type: string | null }> {
   return getJson<{ baumann_type: string | null }>("/api/skin-report");
 }
 
-// --- 64문항 정밀 피부 유형 (2026-06-19 spec §3) ---
+// --- 64문항 정밀 피부 유형 (2026-06-19 spec §3) + v2 리커트 확장(2026-07-22) ---
 export interface InstrumentOption { id: string; label: string; }
-export interface InstrumentQuestion { id: string; axis: string | string[]; order: number; text: string; options: InstrumentOption[]; }
+export interface InstrumentQuestion {
+  id: string;
+  // v2: 게이트/프로필 문항은 axis가 없다(null).
+  axis: string | string[] | null;
+  order: number;
+  text: string;
+  options: InstrumentOption[];
+  // v2 리커트 확장(F-3: 3요소 전부 렌더). v1 문항엔 없음.
+  format?: "likert5" | "categorical";
+  context?: string;
+  statement?: string;
+  anchors?: Record<string, string>;
+}
 export interface InstrumentAxisLabel { name: string; first_label: string; second_label: string; }
 export interface Instrument {
   id: string;
   title: string;
   axes: Record<string, InstrumentAxisLabel>;
   questions: InstrumentQuestion[];
+  scale_labels?: Record<string, string>;
 }
 
 export interface AxisResult {
@@ -313,6 +326,8 @@ export interface SkinReportFull {
   disclaimer: string;
   confidence: string;
   safety_gate: string;
+  // v2: 12문항 트랙이면 true — "간단 체크 기반 추정" 배지(F-4).
+  estimate?: boolean;
 }
 
 export function getInstrument(id: string): Promise<Instrument> {
@@ -325,6 +340,31 @@ export function postSkinReportFull(
   return postJson<SkinReportFull>("/api/skin-report-full", {
     instrument_id: "baumann_male_64",
     answers,
+  });
+}
+
+// --- v2 리커트 제출(투트랙 공통, 핸드오프 §5) --------------------------------
+// 리커트는 raw value(1~5)만, 선지형은 option_id만 — 역채점 반전 금지(F-2), 서버가 전부.
+export type V2InstrumentId = "quick_male_12_v2" | "baumann_male_64_v2";
+export interface V2Answer { question_id: string; value?: number; option_id?: string; }
+
+export function postSkinReportV2(
+  instrumentId: V2InstrumentId,
+  answers: V2Answer[],
+  durationSec?: number,
+): Promise<SkinReportFull> {
+  return postJson<SkinReportFull>("/api/skin-report-full", {
+    instrument_id: instrumentId,
+    answers,
+    ...(durationSec != null ? { meta: { duration_sec: Math.round(durationSec) } } : {}),
+  });
+}
+
+// 타입 리포트 마이크로 피드백(§B-3-9) — bool + instrument_id만(자유 텍스트 0).
+export function postReportFeedback(instrumentId: string, helpful: boolean): Promise<{ ok: boolean }> {
+  return postJson<{ ok: boolean }>("/api/report-feedback", {
+    instrument_id: instrumentId,
+    helpful,
   });
 }
 
@@ -553,12 +593,15 @@ export function postProductAction(input: {
   action: ProductActionKind;
   axis: string;
   scanId?: string;
+  // 설문 결과 화면발 클릭 귀속(CP-8: 12 vs 64 전환 분리 측정).
+  instrumentId?: string;
 }): Promise<ProductActionResponse> {
   return postJson("/api/product-action", {
     product_id: input.productId,
     action: input.action,
     axis: input.axis,
     ...(input.scanId ? { scan_id: input.scanId } : {}),
+    ...(input.instrumentId ? { instrument_id: input.instrumentId } : {}),
   });
 }
 

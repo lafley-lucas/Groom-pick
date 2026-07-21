@@ -259,7 +259,8 @@ export default function SkinAnalysis() {
   // --- survey: 한 화면 한 문항 + 축-섹션 진행률 -------------------------
   if (phase === "survey" && inst) {
     const q = inst.questions[idx];
-    const axisKey = Array.isArray(q.axis) ? q.axis[0] : q.axis;
+    // v2 계약에서 axis가 null일 수 있게 넓어짐 — v1 64 문항엔 항상 있지만 타입상 폴백.
+    const axisKey = (Array.isArray(q.axis) ? q.axis[0] : q.axis) ?? "";
     const axisQs = inst.questions.filter((x) => (Array.isArray(x.axis) ? x.axis[0] : x.axis) === axisKey);
     const axisPos = axisQs.findIndex((x) => x.id === q.id) + 1;
     return (

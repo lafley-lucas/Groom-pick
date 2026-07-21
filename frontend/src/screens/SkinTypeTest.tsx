@@ -18,6 +18,7 @@ import { Screen, Kicker, Head, Body, PrimaryButton, LinkButton, Notice } from ".
 import ProductPicks from "./ProductPicks";
 // 문항·타입카드는 단일 출처(survey/skinQuestions) — 통합 설문(IntakeSurvey)과 공유.
 import { SKIN_QUESTIONS, TYPE_CARD, STEP_NAME, TIME_LABEL } from "../survey/skinQuestions";
+import { PHOTO_ENABLED } from "../config/photo";
 
 // 한 단계의 노출 제품(대표 → 대안 → 더보기). ProductPicks가 빈 배열이면 null 렌더(graceful).
 function stepProducts(s: SkinTypeStep): ProductCard[] {
@@ -194,11 +195,11 @@ export default function SkinTypeTest() {
             <Notice>이 타입에 맞춘 추천템을 채우는 중이에요. 타입은 저장해 뒀어요.</Notice>
           ))}
 
-        {/* 보조 CTA — 모든 길은 결국 셀피로(§3 불변식). 유일한 보조 버튼(고스트). */}
+        {/* 보조 CTA — 사진 on: 통합 설문→셀피 / off(F-6): v2 정밀 리포트로 잇는다. */}
         <button
           type="button"
           className="nl-press"
-          onClick={() => nav("/start")}
+          onClick={() => nav(PHOTO_ENABLED ? "/start" : "/test/precision")}
           style={{
             width: "100%",
             marginTop: 14,
@@ -213,7 +214,7 @@ export default function SkinTypeTest() {
             font: "inherit",
           }}
         >
-          사진으로 더 정확하게 보기
+          {PHOTO_ENABLED ? "사진으로 더 정확하게 보기" : "정밀 리포트로 더 정확하게 보기"}
         </button>
 
         {/* 유틸 한 줄 — 전체폭 링크 4개를 공유·다시·홈 한 줄로 압축. */}

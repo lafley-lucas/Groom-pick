@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => {
         VITE_SUPABASE_URL: "",
         VITE_SUPABASE_ANON_KEY: "",
         VITE_API_BASE_URL: "",
+        // 사진 트랙 스위치(F-6) — 테스트는 prod 기본과 동일하게 OFF 고정.
+        VITE_PHOTO_ENABLED: "",
       },
     },
   };

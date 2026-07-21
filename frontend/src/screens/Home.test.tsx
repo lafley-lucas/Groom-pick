@@ -44,14 +44,17 @@ beforeEach(() => {
 });
 
 describe("Home screen", () => {
-  it("renders the lead headline and the start-scan CTA", async () => {
+  it("renders the lead headline and the survey-first CTA (사진 off 기본, F-6)", async () => {
     const { container } = render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/설문 \+ 사진 통합 분석/)).toBeTruthy();
-    expect(screen.getByText(/사진 한 장이면 끝/)).toBeTruthy();
+    // 사진 트랙 off(테스트 env = prod 기본): 히어로는 투트랙 테스트 진입(§B-1), 사진 카피 없음(CP-1).
+    expect(await screen.findByText(/피부 타입 테스트/)).toBeTruthy();
+    expect(screen.getByText(/설문 1분이면 끝/)).toBeTruthy();
+    expect(container.textContent).not.toContain("사진 한 장이면 끝");
+    expect(container.textContent).not.toContain("설문 + 사진 통합 분석");
     // M5: the absolute groomed-state score (77) must NOT appear on home.
     expect(container.textContent).not.toContain("77");
   });

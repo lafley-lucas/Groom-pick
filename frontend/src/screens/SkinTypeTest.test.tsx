@@ -60,6 +60,7 @@ async function renderScreen() {
         <Routes>
           <Route path="/skin-type" element={<SkinTypeTest />} />
           <Route path="/start" element={<div>start-probe</div>} />
+          <Route path="/test/precision" element={<div>precision-probe</div>} />
           <Route path="/" element={<div>home-probe</div>} />
         </Routes>
       </MemoryRouter>,
@@ -130,13 +131,14 @@ describe("SkinTypeTest — 결과·루틴 (CP-SKIN-4)", () => {
     expect(await screen.findByText(/코스알엑스 약산성 굿모닝 젤/)).toBeTruthy();
   });
 
-  it("offers the selfie bridge (모든 길은 셀피로 — 정확도 업셀)", async () => {
+  // 사진 트랙 off(테스트 env = prod 기본, F-6): 업셀 브릿지는 v2 정밀 리포트로 간다.
+  it("offers the precision bridge (정확도 업셀 → /test/precision, 사진 off)", async () => {
     mockedPost.mockResolvedValue(res("normal"));
     await renderScreen();
     await answerAll({ q1: /편안해요/, q2: /거의 없고/, q3: /끄떡없어요/ });
 
-    fireEvent.click(await screen.findByText(/사진으로 더 정확하게/));
-    expect(await screen.findByText("start-probe")).toBeTruthy();
+    fireEvent.click(await screen.findByText(/정밀 리포트로 더 정확하게/));
+    expect(await screen.findByText("precision-probe")).toBeTruthy();
   });
 });
 
