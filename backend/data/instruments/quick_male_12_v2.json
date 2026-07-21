@@ -1,0 +1,611 @@
+{
+  "instrument": {
+    "id": "quick_male_12_v2",
+    "version": "2.0.0",
+    "locale": "ko-KR",
+    "title": "그룸픽 간단 체크 12문항 v2 (q3~q8 리커트 5점)",
+    "disclaimer": "자가 인지·관리 방향용. 의학적 진단 비대체.",
+    "changelog": "v2: q3~q8 선지형→리커트 5점(상황 앵커 유지). q9 w점수 재배치(1/2/4/5). 채점: SR=q3..q6 합(4~20, ≥12→S) / PN=q7+q8(2~10, ≥6→P) / WT=q8+q9(2~10, ≥6→W) / OD=q1(기존 로직)."
+  },
+  "scoring": {
+    "method": "axis_sum_likert_mixed",
+    "order": [
+      "OD",
+      "SR",
+      "PN",
+      "WT"
+    ],
+    "scale_labels": {
+      "1": "전혀 아니다",
+      "2": "아닌 편이다",
+      "3": "보통·애매하다",
+      "4": "그런 편이다",
+      "5": "정확히 그렇다"
+    },
+    "reverse_rule": "reverse=true 문항 없음(12v2)."
+  },
+  "axes": {
+    "OD": {
+      "name": "유분 균형",
+      "first_pole": "O",
+      "second_pole": "D",
+      "first_label": "지성",
+      "second_label": "건성",
+      "midpoint": 2
+    },
+    "SR": {
+      "name": "민감도",
+      "first_pole": "S",
+      "second_pole": "R",
+      "first_label": "민감",
+      "second_label": "저항",
+      "midpoint": 12
+    },
+    "PN": {
+      "name": "색소",
+      "first_pole": "P",
+      "second_pole": "N",
+      "first_label": "색소",
+      "second_label": "비색소",
+      "midpoint": 6
+    },
+    "WT": {
+      "name": "노화",
+      "first_pole": "W",
+      "second_pole": "T",
+      "first_label": "주름",
+      "second_label": "탄력",
+      "midpoint": 6
+    }
+  },
+  "routing": {
+    "user_facing_tags": {
+      "O": [
+        "#개기름컷",
+        "#모공정리",
+        "#끈적임0"
+      ],
+      "D": [
+        "#속건조탈출",
+        "#장벽보습",
+        "#각질케어"
+      ],
+      "S": [
+        "#면도독진정",
+        "#무자극",
+        "#홍조케어"
+      ],
+      "R": [
+        "#튼튼장벽"
+      ],
+      "P": [
+        "#잡티톤케어",
+        "#자국케어",
+        "#자외선차단"
+      ],
+      "N": [
+        "#예방차단"
+      ],
+      "W": [
+        "#주름탄력",
+        "#안티에이징",
+        "#자외선차단"
+      ],
+      "T": [
+        "#탄력예방"
+      ]
+    }
+  },
+  "types": {
+    "OSNT": {
+      "nickname": "유분 도는 프로 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름은 도는데 자극엔 약한 타입. '덜어내고 진정'이 정답.",
+        "tips": [
+          "빡빡 세안 NO. 순한 약산성으로 가볍게.",
+          "면도 후 화끈거림은 저자극 진정 젤로 바로 가라앉히기.",
+          "유분 많아도 가벼운 수분 + 선크림은 매일."
+        ]
+      }
+    },
+    "OSNW": {
+      "nickname": "탄력 관리 필요한 지성 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름지고 예민한데 탄력 신호가 슬슬. 자극 없이 결 챙기기.",
+        "tips": [
+          "순한 세안 + 가벼운 수분으로 유분·자극 동시 정리.",
+          "탄력은 강한 성분 말고 저자극 펩타이드 보습부터.",
+          "매일 선크림이 탄력 저하 늦추는 제일 쉬운 한 수."
+        ]
+      }
+    },
+    "OSPT": {
+      "nickname": "자국 잘 남는 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자국이 오래 남는 타입. '없애기'보다 '안 만들기'가 핵심.",
+        "tips": [
+          "순한 세안 + 진정으로 새 자국부터 차단.",
+          "남은 자국은 저자극 톤 케어로 천천히. 미백 욕심 금물.",
+          "자국 진하게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
+    },
+    "OSPW": {
+      "nickname": "풀옵션 관리형 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "솔직히 챙길 건 많은 타입. 근데 '저자극 + 선크림' 한 줄기로 잡혀요.",
+        "tips": [
+          "순한 세안 + 가벼운 수분이면 유분·자극 절반 정리.",
+          "색소·탄력은 한꺼번에 말고 선크림부터, 천천히.",
+          "매일 선크림 하나가 색소·노화 둘 다 막아줘요."
+        ]
+      }
+    },
+    "ORNT": {
+      "nickname": "타고난 꿀피부 후보",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하고 자극에 강한 부러운 타입. 습관만 지키면 끝.",
+        "tips": [
+          "유분만 가볍게 — 순한 세안 + 수분이면 충분.",
+          "자극에 강해 과하게 안 해도 되는 타입.",
+          "유일한 방심 포인트는 선크림. 매일 챙기기."
+        ]
+      }
+    },
+    "ORNW": {
+      "nickname": "모공·탄력 관리 필요한 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한 지성인데 모공·탄력 신호가 보이는 타입. 관리 효율 좋음.",
+        "tips": [
+          "유분·모공은 순한 세안 + 수분으로 베이스 정리.",
+          "자극에 강해 펩타이드 보습 등 결 케어 적극 시도 OK.",
+          "모공·탄력 다 자외선이 가속. 선크림이 기본기."
+        ]
+      }
+    },
+    "ORPT": {
+      "nickname": "톤 관리 필요한 튼튼 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한데 톤이 칙칙해지기 쉬운 타입. '밝히기'보다 '안 어둡게'.",
+        "tips": [
+          "순한 세안 + 각질 정돈으로 칙칙함 완화.",
+          "톤은 저자극 케어로 꾸준히. 미백 욕심보다 결 정돈.",
+          "톤 어둡게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
+    },
+    "ORPW": {
+      "nickname": "자외선 관리 시급한 야외형",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "야외 노출이 쌓여 색소·탄력이 같이 온 타입. 튼튼해 지금부터 효율 좋음.",
+        "tips": [
+          "순한 세안 + 수분으로 유분 정리.",
+          "색소·탄력 따로 말고 '자외선 차단'으로 한 번에.",
+          "이 타입 1순위는 매일 선크림. 오늘부터가 제일 큰 변화."
+        ]
+      }
+    },
+    "DSNT": {
+      "nickname": "세안 후 당기는 예민 보스",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "세안 후 당기고 자극에 약한 타입. '뺏지 말고 채우기'.",
+        "tips": [
+          "세안은 하루 한 번 순하게. 자주 씻을수록 더 당겨요.",
+          "세안·면도 후 바로 진정 보습으로 장벽 덮기.",
+          "보습 + 가벼운 선크림 습관이면 충분."
+        ]
+      }
+    },
+    "DSNW": {
+      "nickname": "잔주름 신경 쓸 예민 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "건조·예민에 잔주름이 보이기 시작. 잔주름 대부분은 수분 부족.",
+        "tips": [
+          "보습이 1순위 — 진정 + 수분으로 당김부터.",
+          "잔주름엔 강한 성분 말고 저자극 펩타이드 보습.",
+          "매일 선크림이 잔주름 깊어지는 걸 늦춰줘요."
+        ]
+      }
+    },
+    "DSPT": {
+      "nickname": "쉽게 붉어지는 예민 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "잘 붉어지고 자극 후 자국 남는 타입. '진정 + 차단'으로.",
+        "tips": [
+          "순한 세안 + 진정 보습으로 붉어짐 빈도 낮추기.",
+          "자국·톤은 저자극 케어로 천천히. 강한 미백류는 역효과.",
+          "붉음·색소 다 자외선에 악화. 선크림이 진정의 연장."
+        ]
+      }
+    },
+    "DSPW": {
+      "nickname": "섬세 케어 필요한 얇은 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "피부가 얇아 자극·건조·색소가 다 드러나는 타입. 섬세히 다루면 잘 반응.",
+        "tips": [
+          "1순위는 보습 — 진정 + 수분으로 얇은 피부 든든히.",
+          "색소·탄력은 선크림부터, 그다음 저자극 케어 순.",
+          "얇을수록 자외선 데미지 큼. 선크림이 최고의 보호막."
+        ]
+      }
+    },
+    "DRNT": {
+      "nickname": "수분 갈증 보송 피부",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자극엔 강한데 늘 수분이 부족한 타입. 채우기만 잘하면 쉬움.",
+        "tips": [
+          "핵심은 보습 하나 — 수분 + 장벽으로 당김·각질 잡기.",
+          "자극에 강해 보습 성분 폭넓게 잘 받아요.",
+          "보습 + 매일 선크림이면 충분."
+        ]
+      }
+    },
+    "DRNW": {
+      "nickname": "탄력 관리 필요한 건성형",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하지만 건조 누적으로 주름이 자리잡기 쉬운 타입.",
+        "tips": [
+          "보습이 베이스 — 수분·장벽으로 건조 주름부터.",
+          "자극에 강해 펩타이드 보습 등 탄력 케어 적극 OK.",
+          "깊은 주름은 자외선 누적. 선크림이 가장 확실한 예방."
+        ]
+      }
+    },
+    "DRPT": {
+      "nickname": "각질·톤 관리형 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "각질이 쌓여 톤이 칙칙해 보이는 타입. 결만 정돈해도 밝아 보여요.",
+        "tips": [
+          "보습으로 각질 정돈부터 — 건조하면 톤이 더 어두워요.",
+          "톤은 저자극 케어로 꾸준히. 결 정돈이 체감 빠름.",
+          "톤 어둡게 하는 핵심은 자외선. 선크림 1순위."
+        ]
+      }
+    },
+    "DRPW": {
+      "nickname": "자외선 케어 필요한 상남자형",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "햇볕에 단련된 만큼 색소·주름이 같이 온 타입. 튼튼해 지금부터 충분.",
+        "tips": [
+          "베이스는 보습 — 수분·장벽으로 건조·각질 정리.",
+          "색소·주름 따로 말고 '자외선 차단'으로 한 번에.",
+          "1순위는 무조건 매일 선크림. 오늘부터가 제일 빨라요."
+        ]
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "axis": "OD",
+      "order": 1,
+      "format": "categorical",
+      "text": "주말에 세수하고 아무것도 안 바르면 얼굴 기름기가 어떤가요?",
+      "options": [
+        {
+          "id": "whole_oily",
+          "label": "전체적으로 번들거려요",
+          "score": 4
+        },
+        {
+          "id": "tzone_only",
+          "label": "T존(이마·코)만 기름지고 볼·턱은 보통·건조해요",
+          "score": 4
+        },
+        {
+          "id": "neutral",
+          "label": "별로 안 기름지고 보통이에요",
+          "score": 3
+        },
+        {
+          "id": "dry",
+          "label": "전체적으로 당기고 푸석해요",
+          "score": 1
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "order": 2,
+      "format": "categorical",
+      "text": "기름은 도는데 속은 당기거나 건조할 때가 있나요?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "그래요"
+        },
+        {
+          "id": "no",
+          "label": "아니에요"
+        },
+        {
+          "id": "unsure",
+          "label": "잘 모르겠어요"
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "axis": "SR",
+      "order": 3,
+      "format": "likert5",
+      "reverse": false,
+      "context": "면도하고 나면",
+      "statement": "화끈거리거나 뾰루지·붉은 점이 생긴다",
+      "anchors": {
+        "1": "전혀 없다 (면도 안 하면 1 선택)",
+        "5": "거의 매번"
+      }
+    },
+    {
+      "id": "q4",
+      "axis": "SR",
+      "order": 4,
+      "format": "likert5",
+      "reverse": false,
+      "context": "열·매운 음식·술·긴장하면",
+      "statement": "얼굴이 잘 붉어진다",
+      "anchors": {
+        "1": "거의 없다",
+        "5": "매번 확 붉어진다"
+      }
+    },
+    {
+      "id": "q5",
+      "axis": "SR",
+      "order": 5,
+      "format": "likert5",
+      "reverse": false,
+      "context": "새 화장품이나 특정 향에",
+      "statement": "따갑거나 가렵거나 트러블이 난다",
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자주 그런다"
+      }
+    },
+    {
+      "id": "q6",
+      "axis": "SR",
+      "order": 6,
+      "format": "likert5",
+      "reverse": false,
+      "context": "아토피·지루성·접촉성 피부염을",
+      "statement": "겪었거나 지금도 관리 중이다",
+      "anchors": {
+        "1": "없다",
+        "5": "있다·지금도 관리 중"
+      }
+    },
+    {
+      "id": "q7",
+      "axis": "PN",
+      "order": 7,
+      "format": "likert5",
+      "reverse": false,
+      "context": "여드름·상처 자국이",
+      "statement": "거뭇하게 오래 남는다",
+      "anchors": {
+        "1": "금방 없어진다",
+        "5": "몇 달씩 남는다"
+      }
+    },
+    {
+      "id": "q8",
+      "axis": [
+        "PN",
+        "WT"
+      ],
+      "order": 8,
+      "format": "likert5",
+      "reverse": false,
+      "context": "야외활동(운동·작업·군대 등)이",
+      "statement": "많고 선크림은 잘 안 바른다",
+      "anchors": {
+        "1": "실내 위주·잘 바른다",
+        "5": "많고 거의 안 바른다"
+      }
+    },
+    {
+      "id": "q9",
+      "axis": "WT",
+      "order": 9,
+      "format": "categorical",
+      "text": "나이대가 어떻게 되나요?",
+      "options": [
+        {
+          "id": "u20",
+          "label": "20대 이하",
+          "score": 1
+        },
+        {
+          "id": "30s",
+          "label": "30대",
+          "score": 2
+        },
+        {
+          "id": "40s",
+          "label": "40대",
+          "score": 4
+        },
+        {
+          "id": "50p",
+          "label": "50대+",
+          "score": 5
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "order": 10,
+      "format": "categorical",
+      "gate": true,
+      "text": "지금 얼굴에 올라온 트러블은 어느 정도인가요?",
+      "options": [
+        {
+          "id": "none",
+          "label": "없음 / 거의 없음"
+        },
+        {
+          "id": "mild",
+          "label": "좁쌀 몇 개 정도"
+        },
+        {
+          "id": "severe",
+          "label": "넓게 붉고 붓거나 곪고 아픔"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "order": 11,
+      "format": "categorical",
+      "text": "면도는 주로 어떻게 하나요?",
+      "options": [
+        {
+          "id": "electric",
+          "label": "전기면도"
+        },
+        {
+          "id": "wet",
+          "label": "습식 날 면도"
+        },
+        {
+          "id": "none",
+          "label": "거의 안 함"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "order": 12,
+      "format": "categorical",
+      "text": "선호하는 제품 제형은요?",
+      "options": [
+        {
+          "id": "no_sticky",
+          "label": "끈적이는 건 싫어요"
+        },
+        {
+          "id": "any",
+          "label": "상관없어요"
+        },
+        {
+          "id": "rich",
+          "label": "촉촉하고 리치한 게 좋아요"
+        }
+      ]
+    }
+  ]
+}

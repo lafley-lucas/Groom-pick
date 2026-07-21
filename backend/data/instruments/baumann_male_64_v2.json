@@ -1,0 +1,1494 @@
+{
+  "instrument": {
+    "id": "baumann_male_64_v2",
+    "version": "2.0.0",
+    "locale": "ko-KR",
+    "title": "그룸픽 바우만 4축 정밀 피부 체크 v2 (리커트 5점, 남성 특화)",
+    "framework": "Baumann 4-axis (O/D, S/R, P/N, W/T) — 남성 변수 반영 오리지널 문항. 원본 BSTI 설문 비복제.",
+    "disclaimer": "자가 인지·관리 방향용. 의학적 진단 비대체. 사용자 노출 시 타입 코드/별명 비공개(internal_only), 효과 태그만 노출.",
+    "changelog": "v2: 선지형 4지선다 → 상황 앵커 리커트 5점 척도 전환. 채점 범위 축당 16~80, midpoint 48. 역채점 문항 2개(OD_15, WT_13) 도입."
+  },
+  "contract": {
+    "engine_gateway_input": {
+      "instrument_id": "baumann_male_64_v2",
+      "answers": [
+        {
+          "question_id": "OD_01",
+          "value": 4
+        },
+        "...(64개, value=1~5)"
+      ]
+    },
+    "decide_branch_output": {
+      "axis_sums": {
+        "OD": 0,
+        "SR": 0,
+        "PN": 0,
+        "WT": 0
+      },
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "P",
+        "WT": "W"
+      },
+      "strengths": {
+        "OD": "strong_first",
+        "SR": "moderate_first",
+        "PN": "weak",
+        "WT": "moderate_first"
+      },
+      "type_code": "OSPW",
+      "routing": {
+        "base": {
+          "cleanser": "...",
+          "moisturizer": "..."
+        },
+        "addons": [
+          "..."
+        ]
+      },
+      "user_tags": [
+        "#개기름컷",
+        "..."
+      ]
+    },
+    "invariants": [
+      "scoring·branch authority는 서버(decide_branch)에서만. client는 answers 수집·전송만.",
+      "type_code/nickname은 internal_only — 사용자 화면 비노출.",
+      "결과 화면 점수 헤드라인 금지(M5). 효과 태그·관리 방향만 노출.",
+      "진단 언어 금지."
+    ]
+  },
+  "axes": {
+    "OD": {
+      "name": "유분 균형",
+      "first_pole": "O",
+      "second_pole": "D",
+      "first_label": "지성",
+      "second_label": "건성",
+      "measures": "피지 분비량·수분/장벽"
+    },
+    "SR": {
+      "name": "민감도",
+      "first_pole": "S",
+      "second_pole": "R",
+      "first_label": "민감",
+      "second_label": "저항",
+      "measures": "자극 반응·면도독·홍조"
+    },
+    "PN": {
+      "name": "색소",
+      "first_pole": "P",
+      "second_pole": "N",
+      "first_label": "색소",
+      "second_label": "비색소",
+      "measures": "잡티·자국 착색·그을림"
+    },
+    "WT": {
+      "name": "노화",
+      "first_pole": "W",
+      "second_pole": "T",
+      "first_label": "주름",
+      "second_label": "탄력",
+      "measures": "주름·탄력·노화 위험요인"
+    }
+  },
+  "scoring": {
+    "method": "axis_sum_likert",
+    "questions_per_axis": 16,
+    "response_scale": [
+      1,
+      5
+    ],
+    "scale_labels": {
+      "1": "전혀 아니다",
+      "2": "아닌 편이다",
+      "3": "보통·애매하다",
+      "4": "그런 편이다",
+      "5": "정확히 그렇다"
+    },
+    "reverse_rule": "reverse=true 문항은 서버에서 score = 6 - value 로 반전 후 합산. 클라이언트는 raw value만 전송.",
+    "axis_score_range": [
+      16,
+      80
+    ],
+    "midpoint": 48,
+    "pole_rule": "axis_sum >= 48 => first_pole, else second_pole",
+    "strength_bands": {
+      "strong_first": {
+        "sum_range": [
+          68,
+          80
+        ]
+      },
+      "moderate_first": {
+        "sum_range": [
+          56,
+          67
+        ]
+      },
+      "weak": {
+        "sum_range": [
+          42,
+          55
+        ],
+        "note": "경계 근접 — 컨디션 가변, 재검 권장. v1 [35,45] 선형 변환값."
+      },
+      "moderate_second": {
+        "sum_range": [
+          29,
+          41
+        ]
+      },
+      "strong_second": {
+        "sum_range": [
+          16,
+          28
+        ]
+      }
+    },
+    "type_code": {
+      "order": [
+        "OD",
+        "SR",
+        "PN",
+        "WT"
+      ],
+      "format": "concat_poles"
+    },
+    "quality_checks": {
+      "straight_lining": "64문항 응답 표준편차 < 0.5 → overall_confidence=low 플래그(차단 아님)",
+      "speeding": "완료 시간 < 90초 → overall_confidence=low 플래그"
+    },
+    "v1_parity_note": "v1(4지선다, 16~64, midpoint 40)과 채점 계약 다름. 11,664 parity 벡터는 v2용으로 재생성 필수. v1 instrument는 기존 저장 프로필 호환 위해 유지."
+  },
+  "routing": {
+    "model": "base_plus_addon",
+    "note": "decide_branch가 축별 pole로 base(클렌저/보습)와 addon 시그널을 합성. 16타입 하드코딩 대신 조합형.",
+    "base_axis": "OD",
+    "signals": {
+      "O": {
+        "base": {
+          "cleanser": "low_ph_sebum_control",
+          "moisturizer": "gel_fluid_oil_free"
+        },
+        "addon": [
+          "bha_pore_care"
+        ]
+      },
+      "D": {
+        "base": {
+          "cleanser": "gentle_cream_milk",
+          "moisturizer": "rich_barrier_ceramide"
+        },
+        "addon": [
+          "avoid_over_cleansing",
+          "occlusive_oil"
+        ]
+      },
+      "S": {
+        "addon": [
+          "soothe_cica_panthenol",
+          "fragrance_alcohol_free",
+          "shave_care_electric_trimmer",
+          "patch_test_required"
+        ]
+      },
+      "R": {
+        "addon": [
+          "actives_tolerated_start_low"
+        ]
+      },
+      "P": {
+        "addon": [
+          "sunscreen_priority_spf50",
+          "tone_niacinamide_tranexamic",
+          "pih_prevention"
+        ]
+      },
+      "N": {
+        "addon": [
+          "sunscreen_preventive"
+        ]
+      },
+      "W": {
+        "addon": [
+          "retinoid_low_start",
+          "peptide_adenosine",
+          "sunscreen_priority_spf50",
+          "lifestyle_sleep_no_smoking"
+        ]
+      },
+      "T": {
+        "addon": [
+          "sunscreen_preventive",
+          "peptide_optional_preventive"
+        ]
+      }
+    },
+    "user_facing_tags": {
+      "O": [
+        "#개기름컷",
+        "#모공정리",
+        "#끈적임0"
+      ],
+      "D": [
+        "#속건조탈출",
+        "#장벽보습",
+        "#각질케어"
+      ],
+      "S": [
+        "#면도독진정",
+        "#무자극",
+        "#홍조케어"
+      ],
+      "R": [
+        "#튼튼장벽"
+      ],
+      "P": [
+        "#잡티톤케어",
+        "#자국케어",
+        "#자외선차단"
+      ],
+      "N": [
+        "#예방차단"
+      ],
+      "W": [
+        "#주름탄력",
+        "#안티에이징",
+        "#자외선차단"
+      ],
+      "T": [
+        "#탄력예방"
+      ]
+    }
+  },
+  "types": {
+    "OSNT": {
+      "nickname": "유분 도는 프로 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름은 도는데 자극엔 약한 타입. '덜어내고 진정'이 정답.",
+        "tips": [
+          "빡빡 세안 NO. 순한 약산성으로 가볍게.",
+          "면도 후 화끈거림은 저자극 진정 젤로 바로 가라앉히기.",
+          "유분 많아도 가벼운 수분 + 선크림은 매일."
+        ]
+      }
+    },
+    "OSNW": {
+      "nickname": "탄력 관리 필요한 지성 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "기름지고 예민한데 탄력 신호가 슬슬. 자극 없이 결 챙기기.",
+        "tips": [
+          "순한 세안 + 가벼운 수분으로 유분·자극 동시 정리.",
+          "탄력은 강한 성분 말고 저자극 펩타이드 보습부터.",
+          "매일 선크림이 탄력 저하 늦추는 제일 쉬운 한 수."
+        ]
+      }
+    },
+    "OSPT": {
+      "nickname": "자국 잘 남는 예민러",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자국이 오래 남는 타입. '없애기'보다 '안 만들기'가 핵심.",
+        "tips": [
+          "순한 세안 + 진정으로 새 자국부터 차단.",
+          "남은 자국은 저자극 톤 케어로 천천히. 미백 욕심 금물.",
+          "자국 진하게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
+    },
+    "OSPW": {
+      "nickname": "풀옵션 관리형 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "S",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "솔직히 챙길 건 많은 타입. 근데 '저자극 + 선크림' 한 줄기로 잡혀요.",
+        "tips": [
+          "순한 세안 + 가벼운 수분이면 유분·자극 절반 정리.",
+          "색소·탄력은 한꺼번에 말고 선크림부터, 천천히.",
+          "매일 선크림 하나가 색소·노화 둘 다 막아줘요."
+        ]
+      }
+    },
+    "ORNT": {
+      "nickname": "타고난 꿀피부 후보",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하고 자극에 강한 부러운 타입. 습관만 지키면 끝.",
+        "tips": [
+          "유분만 가볍게 — 순한 세안 + 수분이면 충분.",
+          "자극에 강해 과하게 안 해도 되는 타입.",
+          "유일한 방심 포인트는 선크림. 매일 챙기기."
+        ]
+      }
+    },
+    "ORNW": {
+      "nickname": "모공·탄력 관리 필요한 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한 지성인데 모공·탄력 신호가 보이는 타입. 관리 효율 좋음.",
+        "tips": [
+          "유분·모공은 순한 세안 + 수분으로 베이스 정리.",
+          "자극에 강해 펩타이드 보습 등 결 케어 적극 시도 OK.",
+          "모공·탄력 다 자외선이 가속. 선크림이 기본기."
+        ]
+      }
+    },
+    "ORPT": {
+      "nickname": "톤 관리 필요한 튼튼 지성",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼한데 톤이 칙칙해지기 쉬운 타입. '밝히기'보다 '안 어둡게'.",
+        "tips": [
+          "순한 세안 + 각질 정돈으로 칙칙함 완화.",
+          "톤은 저자극 케어로 꾸준히. 미백 욕심보다 결 정돈.",
+          "톤 어둡게 하는 1번 원인은 자외선. 선크림 매일."
+        ]
+      }
+    },
+    "ORPW": {
+      "nickname": "자외선 관리 시급한 야외형",
+      "poles": {
+        "OD": "O",
+        "SR": "R",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "야외 노출이 쌓여 색소·탄력이 같이 온 타입. 튼튼해 지금부터 효율 좋음.",
+        "tips": [
+          "순한 세안 + 수분으로 유분 정리.",
+          "색소·탄력 따로 말고 '자외선 차단'으로 한 번에.",
+          "이 타입 1순위는 매일 선크림. 오늘부터가 제일 큰 변화."
+        ]
+      }
+    },
+    "DSNT": {
+      "nickname": "세안 후 당기는 예민 보스",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "세안 후 당기고 자극에 약한 타입. '뺏지 말고 채우기'.",
+        "tips": [
+          "세안은 하루 한 번 순하게. 자주 씻을수록 더 당겨요.",
+          "세안·면도 후 바로 진정 보습으로 장벽 덮기.",
+          "보습 + 가벼운 선크림 습관이면 충분."
+        ]
+      }
+    },
+    "DSNW": {
+      "nickname": "잔주름 신경 쓸 예민 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "건조·예민에 잔주름이 보이기 시작. 잔주름 대부분은 수분 부족.",
+        "tips": [
+          "보습이 1순위 — 진정 + 수분으로 당김부터.",
+          "잔주름엔 강한 성분 말고 저자극 펩타이드 보습.",
+          "매일 선크림이 잔주름 깊어지는 걸 늦춰줘요."
+        ]
+      }
+    },
+    "DSPT": {
+      "nickname": "쉽게 붉어지는 예민 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "잘 붉어지고 자극 후 자국 남는 타입. '진정 + 차단'으로.",
+        "tips": [
+          "순한 세안 + 진정 보습으로 붉어짐 빈도 낮추기.",
+          "자국·톤은 저자극 케어로 천천히. 강한 미백류는 역효과.",
+          "붉음·색소 다 자외선에 악화. 선크림이 진정의 연장."
+        ]
+      }
+    },
+    "DSPW": {
+      "nickname": "섬세 케어 필요한 얇은 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "S",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "피부가 얇아 자극·건조·색소가 다 드러나는 타입. 섬세히 다루면 잘 반응.",
+        "tips": [
+          "1순위는 보습 — 진정 + 수분으로 얇은 피부 든든히.",
+          "색소·탄력은 선크림부터, 그다음 저자극 케어 순.",
+          "얇을수록 자외선 데미지 큼. 선크림이 최고의 보호막."
+        ]
+      }
+    },
+    "DRNT": {
+      "nickname": "수분 갈증 보송 피부",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "N",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "자극엔 강한데 늘 수분이 부족한 타입. 채우기만 잘하면 쉬움.",
+        "tips": [
+          "핵심은 보습 하나 — 수분 + 장벽으로 당김·각질 잡기.",
+          "자극에 강해 보습 성분 폭넓게 잘 받아요.",
+          "보습 + 매일 선크림이면 충분."
+        ]
+      }
+    },
+    "DRNW": {
+      "nickname": "탄력 관리 필요한 건성형",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "N",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "튼튼하지만 건조 누적으로 주름이 자리잡기 쉬운 타입.",
+        "tips": [
+          "보습이 베이스 — 수분·장벽으로 건조 주름부터.",
+          "자극에 강해 펩타이드 보습 등 탄력 케어 적극 OK.",
+          "깊은 주름은 자외선 누적. 선크림이 가장 확실한 예방."
+        ]
+      }
+    },
+    "DRPT": {
+      "nickname": "각질·톤 관리형 건성",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "P",
+        "WT": "T"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "각질이 쌓여 톤이 칙칙해 보이는 타입. 결만 정돈해도 밝아 보여요.",
+        "tips": [
+          "보습으로 각질 정돈부터 — 건조하면 톤이 더 어두워요.",
+          "톤은 저자극 케어로 꾸준히. 결 정돈이 체감 빠름.",
+          "톤 어둡게 하는 핵심은 자외선. 선크림 1순위."
+        ]
+      }
+    },
+    "DRPW": {
+      "nickname": "자외선 케어 필요한 상남자형",
+      "poles": {
+        "OD": "D",
+        "SR": "R",
+        "PN": "P",
+        "WT": "W"
+      },
+      "internal_only": true,
+      "result_copy": {
+        "headline": "햇볕에 단련된 만큼 색소·주름이 같이 온 타입. 튼튼해 지금부터 충분.",
+        "tips": [
+          "베이스는 보습 — 수분·장벽으로 건조·각질 정리.",
+          "색소·주름 따로 말고 '자외선 차단'으로 한 번에.",
+          "1순위는 무조건 매일 선크림. 오늘부터가 제일 빨라요."
+        ]
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "OD_01",
+      "axis": "OD",
+      "order": 1,
+      "format": "likert5",
+      "context": "아침 세안 후 아무것도 안 바르고 3시간 뒤",
+      "statement": "T존(이마·코)에 기름이 눈에 띄게 돈다",
+      "reverse": false,
+      "anchors": {
+        "1": "오히려 당기고 푸석하다",
+        "5": "기름종이가 흥건할 정도"
+      },
+      "v1_source_text": "아침 세안 후 아무것도 안 바르고 3시간쯤 지났을 때, T존(이마·코)은?"
+    },
+    {
+      "id": "SR_01",
+      "axis": "SR",
+      "order": 2,
+      "format": "likert5",
+      "context": "면도 직후에",
+      "statement": "피부가 화끈거리고 붉게 달아오른다",
+      "reverse": false,
+      "anchors": {
+        "1": "별 자극 없다",
+        "5": "매번 심하게 달아오른다"
+      },
+      "v1_source_text": "면도 직후 피부는?"
+    },
+    {
+      "id": "PN_01",
+      "axis": "PN",
+      "order": 3,
+      "format": "likert5",
+      "context": "햇볕에 탔을 때",
+      "statement": "쉽게 까매지고 오래 간다",
+      "reverse": false,
+      "anchors": {
+        "1": "잘 안 탄다(빨개졌다 돌아옴)",
+        "5": "쉽게 타고 오래 간다"
+      },
+      "v1_source_text": "햇볕에 타면?"
+    },
+    {
+      "id": "WT_01",
+      "axis": "WT",
+      "order": 4,
+      "format": "likert5",
+      "context": "이마 주름이",
+      "statement": "가만히 있어도 보인다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "뚜렷하다"
+      },
+      "v1_source_text": "이마에 주름은?"
+    },
+    {
+      "id": "OD_02",
+      "axis": "OD",
+      "order": 5,
+      "format": "likert5",
+      "context": "아침 세안 후 아무것도 안 바르고 3시간 뒤",
+      "statement": "볼(U존)까지 번들거린다",
+      "reverse": false,
+      "anchors": {
+        "1": "볼은 당기고 각질이 보인다",
+        "5": "볼도 확실히 번들거린다"
+      },
+      "v1_source_text": "같은 상황에서 볼(U존)은?"
+    },
+    {
+      "id": "SR_02",
+      "axis": "SR",
+      "order": 6,
+      "format": "likert5",
+      "context": "면도 후 1~2일 안에",
+      "statement": "좁쌀 여드름·뾰루지(면도독)가 올라온다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "거의 매번 올라온다"
+      },
+      "v1_source_text": "면도 후 1~2일 내 좁쌀 여드름·뾰루지(면도독)가?"
+    },
+    {
+      "id": "PN_02",
+      "axis": "PN",
+      "order": 7,
+      "format": "likert5",
+      "context": "얼굴에",
+      "statement": "잡티·기미·검은 반점이 눈에 띈다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 없다",
+        "5": "여러 개 뚜렷하다"
+      },
+      "v1_source_text": "얼굴에 잡티·기미·검은 반점은?"
+    },
+    {
+      "id": "WT_02",
+      "axis": "WT",
+      "order": 8,
+      "format": "likert5",
+      "context": "눈가 잔주름이",
+      "statement": "평소에도 자글자글하다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자글자글하다"
+      },
+      "v1_source_text": "눈가 잔주름(웃을 때 등)은?"
+    },
+    {
+      "id": "OD_03",
+      "axis": "OD",
+      "order": 9,
+      "format": "likert5",
+      "context": "코·볼 모공을 봤을 때",
+      "statement": "모공이 넓고 도드라져 보인다",
+      "reverse": false,
+      "anchors": {
+        "1": "모공보다 건조한 각질이 더 문제",
+        "5": "늘 신경 쓰일 정도로 도드라짐"
+      },
+      "v1_source_text": "모공 상태는? (코·볼 중심)"
+    },
+    {
+      "id": "SR_03",
+      "axis": "SR",
+      "order": 10,
+      "format": "likert5",
+      "context": "턱·목에",
+      "statement": "인그로운 헤어(파고든 수염)·붉은 돌기가 생긴다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자주 생긴다"
+      },
+      "v1_source_text": "살을 파고든 수염(인그로운 헤어)·면도 부위 붉은 돌기는?"
+    },
+    {
+      "id": "PN_03",
+      "axis": "PN",
+      "order": 11,
+      "format": "likert5",
+      "context": "여드름·상처 자국이",
+      "statement": "거뭇하게 오래(몇 달씩) 남는다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 안 남는다",
+        "5": "몇 달씩 남는다"
+      },
+      "v1_source_text": "여드름·상처 자국이 사라지는 데?"
+    },
+    {
+      "id": "WT_03",
+      "axis": "WT",
+      "order": 12,
+      "format": "likert5",
+      "context": "미간(눈썹 사이) 세로주름이",
+      "statement": "패여 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "깊게 패였다"
+      },
+      "v1_source_text": "미간(눈썹 사이) 세로주름은?"
+    },
+    {
+      "id": "OD_04",
+      "axis": "OD",
+      "order": 13,
+      "format": "likert5",
+      "context": "세안 직후 아무것도 안 바른 상태에서",
+      "statement": "금방 유분이 다시 올라온다",
+      "reverse": false,
+      "anchors": {
+        "1": "강하게 당기고 따갑기까지 하다",
+        "5": "1~2분 안에 다시 번들거린다"
+      },
+      "v1_source_text": "세안 직후(아무것도 안 바른 상태) 피부 느낌은?"
+    },
+    {
+      "id": "SR_04",
+      "axis": "SR",
+      "order": 14,
+      "format": "likert5",
+      "context": "새 스킨케어 제품을 처음 쓸 때",
+      "statement": "따갑거나 붉어지거나 뒤집어진 적이 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "아무 제품이나 발라도 끄떡없다",
+        "5": "자주 그런다"
+      },
+      "v1_source_text": "새 스킨케어 제품을 처음 발랐을 때?"
+    },
+    {
+      "id": "PN_04",
+      "axis": "PN",
+      "order": 15,
+      "format": "likert5",
+      "context": "면도 부위(턱·목)에",
+      "statement": "거뭇하게 착색된 자국이 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 없다",
+        "5": "뚜렷하게 있다"
+      },
+      "v1_source_text": "면도 부위(턱·목)·인그로운 헤어 자리가 거뭇하게 착색되나?"
+    },
+    {
+      "id": "WT_04",
+      "axis": "WT",
+      "order": 16,
+      "format": "likert5",
+      "context": "볼·턱선이",
+      "statement": "처지고 늘어진 느낌이다",
+      "reverse": false,
+      "anchors": {
+        "1": "매우 탄탄하다",
+        "5": "처짐이 뚜렷하다"
+      },
+      "v1_source_text": "볼·턱선의 탄력(처짐)은?"
+    },
+    {
+      "id": "OD_05",
+      "axis": "OD",
+      "order": 17,
+      "format": "likert5",
+      "context": "콧등·콧볼을 봤을 때",
+      "statement": "블랙헤드(피지 알갱이)가 많다",
+      "reverse": false,
+      "anchors": {
+        "1": "블랙헤드보다 각질이 더 신경 쓰임",
+        "5": "짜면 끝이 없을 정도로 많다"
+      },
+      "v1_source_text": "콧등·콧볼의 블랙헤드(피지 알갱이)는?"
+    },
+    {
+      "id": "SR_05",
+      "axis": "SR",
+      "order": 18,
+      "format": "likert5",
+      "context": "알코올·향료가 든 화장품을 바르면",
+      "statement": "따갑고 화끈거린다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 문제 없다",
+        "5": "매번 그렇다"
+      },
+      "v1_source_text": "알코올·향료가 든 화장품(스킨 등)을 바르면?"
+    },
+    {
+      "id": "PN_05",
+      "axis": "PN",
+      "order": 19,
+      "format": "likert5",
+      "context": "전체적인 피부 톤이",
+      "statement": "칙칙하고 균일하지 않다",
+      "reverse": false,
+      "anchors": {
+        "1": "맑고 균일하다",
+        "5": "많이 칙칙하다"
+      },
+      "v1_source_text": "전체적인 피부 톤은?"
+    },
+    {
+      "id": "WT_05",
+      "axis": "WT",
+      "order": 20,
+      "format": "likert5",
+      "context": "피부를 손가락으로 눌렀다 떼면",
+      "statement": "천천히 돌아온다",
+      "reverse": false,
+      "anchors": {
+        "1": "즉시 탱탱하게 돌아온다",
+        "5": "확실히 느리게 돌아온다"
+      },
+      "v1_source_text": "피부를 손가락으로 눌렀다 떼면?"
+    },
+    {
+      "id": "OD_06",
+      "axis": "OD",
+      "order": 21,
+      "format": "likert5",
+      "context": "로션·크림을 바르고 나면",
+      "statement": "금방 번들거려서 바르는 양을 줄이게 된다",
+      "reverse": false,
+      "anchors": {
+        "1": "발라도 발라도 속이 당긴다",
+        "5": "조금만 발라도 번들거린다"
+      },
+      "v1_source_text": "로션·크림을 바르고 나면?"
+    },
+    {
+      "id": "SR_06",
+      "axis": "SR",
+      "order": 22,
+      "format": "likert5",
+      "context": "평소에",
+      "statement": "조금만 덥거나 긴장해도 얼굴이 금방 붉어진다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 안 붉어진다",
+        "5": "금방, 자주 붉어진다"
+      },
+      "v1_source_text": "얼굴이 붉어지는(홍조) 정도는?"
+    },
+    {
+      "id": "PN_06",
+      "axis": "PN",
+      "order": 23,
+      "format": "likert5",
+      "context": "코·볼에",
+      "statement": "주근깨가 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "많다"
+      },
+      "v1_source_text": "코·볼에 주근깨가?"
+    },
+    {
+      "id": "WT_06",
+      "axis": "WT",
+      "order": 24,
+      "format": "categorical",
+      "context": "나이대는",
+      "text": "나이대를 선택해 주세요",
+      "options": [
+        {
+          "id": "a",
+          "label": "27세 이하",
+          "score": 1
+        },
+        {
+          "id": "b",
+          "label": "28~34세",
+          "score": 2
+        },
+        {
+          "id": "c",
+          "label": "35~44세",
+          "score": 4
+        },
+        {
+          "id": "d",
+          "label": "45세 이상",
+          "score": 5
+        }
+      ],
+      "note": "리커트 부적합 — 범주형 유지, 점수만 1~5 스케일에 배치(3 공백 의도적: 경계 완충)"
+    },
+    {
+      "id": "OD_07",
+      "axis": "OD",
+      "order": 25,
+      "format": "likert5",
+      "context": "여름철 한낮에",
+      "statement": "얼굴이 번들거린다",
+      "reverse": false,
+      "anchors": {
+        "1": "여름에도 크게 안 기름지다",
+        "5": "줄줄 흐를 정도로 번들거린다"
+      },
+      "v1_source_text": "여름철 한낮 얼굴은?"
+    },
+    {
+      "id": "SR_07",
+      "axis": "SR",
+      "order": 26,
+      "format": "likert5",
+      "context": "술을 마시거나 매운 걸 먹으면",
+      "statement": "얼굴이 확 빨개지고 열감이 오래 간다",
+      "reverse": false,
+      "anchors": {
+        "1": "변화가 거의 없다",
+        "5": "매번 그렇고 오래 간다"
+      },
+      "v1_source_text": "술을 마시거나 매운 걸 먹으면 얼굴이?"
+    },
+    {
+      "id": "PN_07",
+      "axis": "PN",
+      "order": 27,
+      "format": "likert5",
+      "context": "눈가·이마에",
+      "statement": "옅은 갈색 색소·점이 늘고 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "확실히 늘고 있다"
+      },
+      "v1_source_text": "눈가·이마에 옅은 갈색 색소·점이 늘고 있나?"
+    },
+    {
+      "id": "WT_07",
+      "axis": "WT",
+      "order": 28,
+      "format": "likert5",
+      "context": "평생 누적 햇볕 노출이",
+      "statement": "많은 편이다(야외활동 많음·선크림 미사용)",
+      "reverse": false,
+      "anchors": {
+        "1": "적고 보호도 잘 했다",
+        "5": "많고 보호도 안 했다"
+      },
+      "v1_source_text": "평생 누적 햇볕 노출은?"
+    },
+    {
+      "id": "OD_08",
+      "axis": "OD",
+      "order": 29,
+      "format": "likert5",
+      "context": "겨울철에도",
+      "statement": "얼굴에 기름기가 남아 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "심하게 건조해 각질·당김이 온다",
+        "5": "겨울에도 확실히 번들거린다"
+      },
+      "v1_source_text": "겨울철 피부는?"
+    },
+    {
+      "id": "SR_08",
+      "axis": "SR",
+      "order": 30,
+      "format": "likert5",
+      "context": "환절기·찬바람·미세먼지 심한 날",
+      "statement": "피부가 가렵고 따갑고 뒤집어진다",
+      "reverse": false,
+      "anchors": {
+        "1": "별 영향 없다",
+        "5": "매번 그렇다"
+      },
+      "v1_source_text": "환절기·찬바람·미세먼지 심한 날 피부는?"
+    },
+    {
+      "id": "PN_08",
+      "axis": "PN",
+      "order": 31,
+      "format": "likert5",
+      "context": "야외 활동(운동·일·군대 등)이",
+      "statement": "많고 선크림은 잘 안 바른다",
+      "reverse": false,
+      "anchors": {
+        "1": "실내 위주고 선크림도 챙긴다",
+        "5": "노출 많고 거의 안 바른다"
+      },
+      "v1_source_text": "야외 활동(운동·일·군대 등) 햇볕 노출량은?"
+    },
+    {
+      "id": "WT_08",
+      "axis": "WT",
+      "order": 32,
+      "format": "likert5",
+      "context": "담배를",
+      "statement": "피운다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 안 피운다",
+        "5": "현재 매일 피운다"
+      },
+      "v1_source_text": "흡연은?"
+    },
+    {
+      "id": "OD_09",
+      "axis": "OD",
+      "order": 33,
+      "format": "likert5",
+      "context": "자고 일어난 아침에",
+      "statement": "이마·코에 개기름이 돈다",
+      "reverse": false,
+      "anchors": {
+        "1": "오히려 푸석하고 당긴다",
+        "5": "확실히 번들거린다"
+      },
+      "v1_source_text": "자고 일어난 아침, 이마·코 상태는?"
+    },
+    {
+      "id": "SR_09",
+      "axis": "SR",
+      "order": 34,
+      "format": "likert5",
+      "context": "평소에",
+      "statement": "얼굴이 가려울 때가 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자주 가렵다"
+      },
+      "v1_source_text": "평소 얼굴이 가려운 적은?"
+    },
+    {
+      "id": "PN_09",
+      "axis": "PN",
+      "order": 35,
+      "format": "likert5",
+      "context": "부모님 중에",
+      "statement": "기미·잡티가 많은 분이 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "뚜렷하게 있다"
+      },
+      "v1_source_text": "부모님 중 기미·잡티가 많은 분이?"
+    },
+    {
+      "id": "WT_09",
+      "axis": "WT",
+      "order": 36,
+      "format": "likert5",
+      "context": "잠이",
+      "statement": "부족하거나 불규칙하다",
+      "reverse": false,
+      "anchors": {
+        "1": "7~8시간 규칙적이다",
+        "5": "5시간 이하·불규칙하다"
+      },
+      "v1_source_text": "평균 수면은?"
+    },
+    {
+      "id": "OD_10",
+      "axis": "OD",
+      "order": 37,
+      "format": "likert5",
+      "context": "스스로 평가하면",
+      "statement": "내 피부는 '지성(기름)' 쪽이다",
+      "reverse": false,
+      "anchors": {
+        "1": "건성(당김·각질) 쪽이다",
+        "5": "완전 지성이다"
+      },
+      "v1_source_text": "평소 본인 피부를 한 단어로 고른다면?"
+    },
+    {
+      "id": "SR_10",
+      "axis": "SR",
+      "order": 38,
+      "format": "likert5",
+      "context": "면도와 무관하게",
+      "statement": "여드름·뾰루지가 올라온다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 안 난다",
+        "5": "자주 올라온다"
+      },
+      "v1_source_text": "여드름·뾰루지(면도와 무관하게)는?"
+    },
+    {
+      "id": "PN_10",
+      "axis": "PN",
+      "order": 39,
+      "format": "likert5",
+      "context": "같은 부위가",
+      "statement": "햇볕·마찰로 색이 짙어진 적이 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "자주 그렇다"
+      },
+      "v1_source_text": "같은 부위가 햇볕·마찰로 색이 짙어진 적?"
+    },
+    {
+      "id": "WT_10",
+      "axis": "WT",
+      "order": 40,
+      "format": "likert5",
+      "context": "팔자주름(입가)이",
+      "statement": "패여 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "뚜렷하게 패였다"
+      },
+      "v1_source_text": "팔자주름(입가)은?"
+    },
+    {
+      "id": "OD_11",
+      "axis": "OD",
+      "order": 41,
+      "format": "likert5",
+      "context": "클렌징 후 토너만 발랐을 때",
+      "statement": "토너만으로 충분하고 더 바르면 답답하다",
+      "reverse": false,
+      "anchors": {
+        "1": "토너만으로는 한참 당긴다",
+        "5": "토너도 과하게 느껴진다"
+      },
+      "v1_source_text": "클렌징 후 토너만 발랐을 때(크림 전)는?"
+    },
+    {
+      "id": "SR_11",
+      "axis": "SR",
+      "order": 42,
+      "format": "likert5",
+      "context": "화장품을 바를 때",
+      "statement": "따끔거림(스팅잉)을 느낀다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자주 느낀다"
+      },
+      "v1_source_text": "화장품을 발랐을 때 따끔거림(스팅잉)은?"
+    },
+    {
+      "id": "PN_11",
+      "axis": "PN",
+      "order": 43,
+      "format": "likert5",
+      "context": "거울을 볼 때",
+      "statement": "색소(잡티·칙칙함)가 가장 신경 쓰인다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 아니다",
+        "5": "1순위 고민이다"
+      },
+      "v1_source_text": "거울을 봤을 때 가장 신경 쓰이는 게 색소(잡티·칙칙함)인가?"
+    },
+    {
+      "id": "WT_11",
+      "axis": "WT",
+      "order": 44,
+      "format": "likert5",
+      "context": "피부결(표면)이",
+      "statement": "거칠고 두껍고 골이 보인다",
+      "reverse": false,
+      "anchors": {
+        "1": "매우 매끈하고 탄력 있다",
+        "5": "거칠고 골이 보인다"
+      },
+      "v1_source_text": "피부결(표면)은?"
+    },
+    {
+      "id": "OD_12",
+      "axis": "OD",
+      "order": 45,
+      "format": "likert5",
+      "context": "운동으로 땀 흘리거나 햇볕에 오래 있은 뒤",
+      "statement": "얼굴이 땀과 기름 범벅이 된다",
+      "reverse": false,
+      "anchors": {
+        "1": "오히려 당기고 건조해진다",
+        "5": "범벅 수준으로 번들거린다"
+      },
+      "v1_source_text": "운동 후 땀을 흘리거나 햇볕에 오래 있은 뒤 얼굴은?"
+    },
+    {
+      "id": "SR_12",
+      "axis": "SR",
+      "order": 46,
+      "format": "likert5",
+      "context": "마스크를 오래 쓰거나 땀이 차면",
+      "statement": "금방 뒤집어지고 트러블이 난다",
+      "reverse": false,
+      "anchors": {
+        "1": "끄떡없다",
+        "5": "매번 그렇다"
+      },
+      "v1_source_text": "마스크를 오래 쓰거나 땀이 차면 피부가?"
+    },
+    {
+      "id": "PN_12",
+      "axis": "PN",
+      "order": 47,
+      "format": "likert5",
+      "context": "휴가·여행으로 햇볕을 많이 쬔 뒤",
+      "statement": "그을림·잡티가 한참 안 빠진다",
+      "reverse": false,
+      "anchors": {
+        "1": "별 변화 없다",
+        "5": "한참 간다"
+      },
+      "v1_source_text": "휴가·여행으로 햇볕을 많이 쬔 뒤?"
+    },
+    {
+      "id": "WT_12",
+      "axis": "WT",
+      "order": 48,
+      "format": "likert5",
+      "context": "아침에 일어났을 때",
+      "statement": "베개 자국이 오래 남는다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 안 생긴다",
+        "5": "오래 남는다"
+      },
+      "v1_source_text": "아침에 일어났을 때 베개 자국 등은?"
+    },
+    {
+      "id": "OD_13",
+      "axis": "OD",
+      "order": 49,
+      "format": "likert5",
+      "context": "두피는",
+      "statement": "하루만 안 감아도 기름지고 떡진다",
+      "reverse": false,
+      "anchors": {
+        "1": "두피도 건조하다(비듬·각질)",
+        "5": "반나절이면 떡질 정도"
+      },
+      "v1_source_text": "머리(두피)는 보통?"
+    },
+    {
+      "id": "SR_13",
+      "axis": "SR",
+      "order": 50,
+      "format": "likert5",
+      "context": "특정 금속·세제 등에",
+      "statement": "알레르기·접촉성 피부염을 겪은 적이 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "전혀 없다",
+        "5": "종종 겪는다"
+      },
+      "v1_source_text": "특정 금속·세제 등에 알레르기·접촉성 피부염을 겪은 적?"
+    },
+    {
+      "id": "PN_13",
+      "axis": "PN",
+      "order": 51,
+      "format": "likert5",
+      "context": "목 뒤·귀 주변 등 노출 부위가",
+      "statement": "얼굴보다 확연히 더 그을려 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "차이가 거의 없다",
+        "5": "확연히 차이 난다"
+      },
+      "v1_source_text": "목 뒤·귀 주변 등 노출 부위 색이 얼굴과 차이가?"
+    },
+    {
+      "id": "WT_13",
+      "axis": "WT",
+      "order": 52,
+      "format": "likert5",
+      "context": "선크림을",
+      "statement": "매일 챙겨 바른다",
+      "reverse": true,
+      "anchors": {
+        "1": "거의 안 바른다",
+        "5": "매일 바른다"
+      },
+      "v1_source_text": "선크림 사용 습관은?"
+    },
+    {
+      "id": "OD_14",
+      "axis": "OD",
+      "order": 53,
+      "format": "likert5",
+      "context": "면도 부위(턱·인중)는",
+      "statement": "면도 후에도 기름진 편이다",
+      "reverse": false,
+      "anchors": {
+        "1": "면도 후 특히 건조하고 각질이 뜬다",
+        "5": "면도 직후에도 번들거린다"
+      },
+      "v1_source_text": "면도 부위(턱·인중) 피부는?"
+    },
+    {
+      "id": "SR_14",
+      "axis": "SR",
+      "order": 54,
+      "format": "likert5",
+      "context": "면도기나 면도 방식을 바꾸면",
+      "statement": "피부 반응 차이가 크게 난다",
+      "reverse": false,
+      "anchors": {
+        "1": "아무거나 써도 차이 없다",
+        "5": "안 맞으면 바로 트러블"
+      },
+      "v1_source_text": "면도기·면도 방식을 바꾸면 피부 차이가?"
+    },
+    {
+      "id": "PN_14",
+      "axis": "PN",
+      "order": 55,
+      "format": "likert5",
+      "context": "눈 밑 다크서클·색소 침착이",
+      "statement": "짙고 갈색빛이 돈다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "짙다"
+      },
+      "v1_source_text": "눈 밑 다크서클·색소 침착은?"
+    },
+    {
+      "id": "WT_14",
+      "axis": "WT",
+      "order": 56,
+      "format": "likert5",
+      "context": "목·눈밑 피부가",
+      "statement": "얇아지고 잔주름이 보인다",
+      "reverse": false,
+      "anchors": {
+        "1": "없다",
+        "5": "뚜렷하다"
+      },
+      "v1_source_text": "목·눈밑 피부 얇아짐·잔주름은?"
+    },
+    {
+      "id": "OD_15",
+      "axis": "OD",
+      "order": 57,
+      "format": "likert5",
+      "context": "코 옆·입가에",
+      "statement": "하얗게 각질이 자주 일어난다",
+      "reverse": true,
+      "anchors": {
+        "1": "거의 없고 오히려 번들거린다",
+        "5": "자주·심하게 일어난다"
+      },
+      "v1_source_text": "코 옆·입가에 하얗게 각질이 일어나는 정도는?"
+    },
+    {
+      "id": "SR_15",
+      "axis": "SR",
+      "order": 58,
+      "format": "likert5",
+      "context": "햇볕 강한 날",
+      "statement": "짧게 노출돼도 금방 따갑고 붉게 익는다",
+      "reverse": false,
+      "anchors": {
+        "1": "잘 안 붉어진다",
+        "5": "금방 익는다"
+      },
+      "v1_source_text": "햇볕 강한 날 짧게 노출돼도?"
+    },
+    {
+      "id": "PN_15",
+      "axis": "PN",
+      "order": 59,
+      "format": "likert5",
+      "context": "나이 들면서",
+      "statement": "피부 톤이 점점 칙칙해진다고 느낀다",
+      "reverse": false,
+      "anchors": {
+        "1": "변화 없다",
+        "5": "확실히 그렇다"
+      },
+      "v1_source_text": "나이 들며 피부 톤이?"
+    },
+    {
+      "id": "WT_15",
+      "axis": "WT",
+      "order": 60,
+      "format": "likert5",
+      "context": "술을",
+      "statement": "자주 마신다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 안 마신다",
+        "5": "주 3회 이상 마신다"
+      },
+      "v1_source_text": "음주 빈도는?"
+    },
+    {
+      "id": "OD_16",
+      "axis": "OD",
+      "order": 61,
+      "format": "likert5",
+      "context": "선크림·로션을 바르고 시간이 지나면",
+      "statement": "기름과 섞여 무너지고 번들거린다",
+      "reverse": false,
+      "anchors": {
+        "1": "겉돌고 가루처럼 들뜬다",
+        "5": "금방 무너지고 번들거린다"
+      },
+      "v1_source_text": "선크림(또는 로션)을 바르고 시간이 지나면?"
+    },
+    {
+      "id": "SR_16",
+      "axis": "SR",
+      "order": 62,
+      "format": "likert5",
+      "context": "콧방울·눈썹 사이에",
+      "statement": "각질·붉은기(지루성 각질)가 있다",
+      "reverse": false,
+      "anchors": {
+        "1": "거의 없다",
+        "5": "자주 있다"
+      },
+      "v1_source_text": "콧방울·눈썹 사이에 각질·붉은기·지루성(비듬 같은 각질)이?"
+    },
+    {
+      "id": "PN_16",
+      "axis": "PN",
+      "order": 63,
+      "format": "likert5",
+      "context": "스스로 평가하면",
+      "statement": "내 피부는 맑기보다 칙칙하고 색소가 많은 편이다",
+      "reverse": false,
+      "anchors": {
+        "1": "맑은 편이다",
+        "5": "칙칙·색소가 많다"
+      },
+      "v1_source_text": "본인 피부를 '맑은 편'이라고 생각하나?"
+    },
+    {
+      "id": "WT_16",
+      "axis": "WT",
+      "order": 64,
+      "format": "likert5",
+      "context": "또래와 비교하면",
+      "statement": "피부 나이가 더 들어 보인다",
+      "reverse": false,
+      "anchors": {
+        "1": "어려 보인다",
+        "5": "더 들어 보인다"
+      },
+      "v1_source_text": "전반적으로 또래보다 피부 나이가?"
+    },
+    {
+      "id": "GATE_TROUBLE",
+      "format": "categorical",
+      "gate": true,
+      "order": 65,
+      "text": "지금 얼굴에 올라온 트러블은 어느 정도인가요?",
+      "note": "안전 게이트 전용 — 채점 미포함(F-7). severe → 제품추천 차단 + 피부과 권유.",
+      "options": [
+        {
+          "id": "none",
+          "label": "없음 / 거의 없음"
+        },
+        {
+          "id": "mild",
+          "label": "좁쌀 몇 개 정도"
+        },
+        {
+          "id": "severe",
+          "label": "넓게 붉고 붓거나 곪고 아픔"
+        }
+      ]
+    }
+  ]
+}
