@@ -28,7 +28,10 @@ _DISCLAIMER = "이 리포트는 시각 인지·관리 방향용이며 의학적 
 
 
 def build_full_report(instrument: dict, result: ScoreResult, products_by_slot: dict,
-                       routing=None, slot_order=None) -> dict:
+                       routing=None, slot_order=None, *, confidence: str = "high",
+                       safety_gate: str = "none", estimate: bool = False) -> dict:
+    """v2 확장: confidence(품질 플래그 반영)·safety_gate(F-7 게이트)·estimate(12문항
+    '간단 체크 기반 추정' 배지, F-4). 기본값이 기존 v1 호출과 동일 — 하위호환."""
     code = result.type_code
     axes_cfg = instrument["axes"]
     if routing is None:
@@ -82,6 +85,7 @@ def build_full_report(instrument: dict, result: ScoreResult, products_by_slot: d
         "care_directions": care,
         "products": products,
         "disclaimer": _DISCLAIMER,
-        "confidence": "high",
-        "safety_gate": "none",
+        "confidence": confidence,
+        "safety_gate": safety_gate,
+        "estimate": estimate,
     }

@@ -32,6 +32,11 @@ PRODUCT_ACTIONS = (
 )
 # 재방문 픽업 카드 분기용(눈썹=배송 즉시 1회성, 피부=길게). 그 외 값은 400.
 ACTION_AXES = ("eyebrow", "skin")
+# 클릭 귀속 가능한 설문 instrument 닫힌 집합(CP-8). 그 외 값은 조용히 null(400 아님 —
+# 귀속 메타일 뿐 액션 자체는 유효).
+SURVEY_INSTRUMENTS = (
+    "baumann_male_12", "baumann_male_64", "baumann_male_64_v2", "quick_male_12_v2",
+)
 
 
 class UserProductAction(PkMixin, TimestampMixin, Base):
@@ -53,5 +58,8 @@ class UserProductAction(PkMixin, TimestampMixin, Base):
     )
     action: Mapped[str] = mapped_column(String(24), nullable=False)
     axis: Mapped[str] = mapped_column(String(16), nullable=False)
+    # 어느 설문(instrument) 결과 화면에서 나온 클릭인가(12 vs 64 전환 분리 측정, CP-8).
+    # 닫힌 집합(핸들러 검증) 밖이면 null. 사진 스캔 유래면 null + scan_id 사용.
+    instrument_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     product: Mapped["Product"] = relationship()

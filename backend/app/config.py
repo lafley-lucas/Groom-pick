@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     vision_client: str = "mock"
     vision_model: str = "gemini-2.5-flash-lite"
 
+    # --- 사진 트랙 스위치(리커트 전환 핸드오프 F-6). 삭제 아님 — 코드 보존, 진입만 차단. ---
+    # False면 /api/scan이 503(photo_disabled) → Gemini vision 호출 경로 완전 차단(CP-9 비용 0).
+    # Phase 2 사진-타입 융합 재개 시 PHOTO_ENABLED=true 로 되살린다. 기본 OFF(안전 기본값).
+    photo_enabled: bool = False
+
     # --- Infra guards (STAGE 2 step ②, B3). Default ON; env can disable for dev/tests. ---
     # Master switch. MUST default True (B3 "default ON"). Set GUARDS_ENABLED=false only
     # in trusted dev/CI to skip rate-limit/captcha/cost enforcement.

@@ -65,6 +65,7 @@ from app.models.notify import NOTIFIABLE_AXES, AxisNotifyRequest
 from app.models.product_action import (
     ACTION_AXES,
     PRODUCT_ACTIONS,
+    SURVEY_INSTRUMENTS,
     UserProductAction,
 )
 from app.models.quest import Quest
@@ -101,11 +102,14 @@ from app.services.skin_step_mapping import (
 )
 from app.services.skin_type import judge_skin_type, type_boost
 from app.services.baumann import score_baumann, BaumannProfile
-from app.services.baumann_engine import load_instrument, score
+from app.services.baumann_engine import ScoreResult, load_instrument, score, score_v2
 from app.services.baumann_full_payload import build_full_report
+from app.services.baumann_quick_v2 import score_quick_v2
+from app.services.baumann_routine import resolve_routine
 from app.services.slot_routine import (
     resolve_base_slots, resolve_addon_slots, compose_routine_slots,
     slot_label, slot_time, effect_tags_for_poles, derive_dehydrated_64,
+    derive_dehydrated_64_v2,
 )
 from app.services.slot_product_rank import rank_slot_products
 from app.services.share import build_share_payload, sign_payload, verify_token
@@ -288,17 +292,31 @@ class BaumannRequest(BaseModel):
 
 
 class FullReportAnswer(BaseModel):
+    """설문 답 1건. v1(64)은 option_id만, v2 리커트는 value(raw 1~5)만 온다.
+
+    F-2: 클라는 raw만 전송 — 역채점 반전·합산·품질 판정 전부 서버(score_v2).
+    형식-답 정합(리커트=value 필수 등)은 엔진 검증이 ValueError→422로 잡는다.
+    """
     question_id: str
-    option_id: str
+    option_id: Optional[str] = None   # 선지형(categorical)
+    value: Optional[int] = Field(default=None, ge=1, le=5)  # 리커트(likert5) raw
+
+
+class ReportMeta(BaseModel):
+    """speeding 품질 체크(64문항 <90s → confidence low)용 클라 측정치. 조작 가능하지만
+    악용해봐야 자기 결과의 confidence만 낮아진다 — 신뢰 경계 밖 데이터로만 취급."""
+    duration_sec: Optional[float] = Field(default=None, ge=0)
 
 
 class FullReportRequest(BaseModel):
-    """POST /api/skin-report-full — instrument 기반 정밀 채점(spec §3.3).
+    """POST /api/skin-report-full — instrument 기반 채점(spec §3.3 + 리커트 v2 §5).
 
-    보기 코드(닫힌 집합)만. 채점·분기는 서버 권위(baumann_engine). 클라는 답만 전송.
+    보기 코드/raw value(닫힌 집합·범위)만. 채점·분기는 서버 권위(baumann_engine).
+    v2 2종이 정식 경로 — v1(baumann_male_64)은 구버전 클라 호환용으로만 유지(소프트 클로즈).
     """
-    instrument_id: Literal["baumann_male_64"]
+    instrument_id: Literal["baumann_male_64", "baumann_male_64_v2", "quick_male_12_v2"]
     answers: list[FullReportAnswer]
+    meta: Optional[ReportMeta] = None
 
 
 class CheckinRequest(BaseModel):
@@ -357,6 +375,17 @@ class ProductActionRequest(BaseModel):
     action: str = Field(description="one of PRODUCT_ACTIONS")
     axis: str = Field(description="one of ACTION_AXES (eyebrow|skin)")
     scan_id: Optional[str] = Field(default=None, description="귀속 스캔(선택)")
+    instrument_id: Optional[str] = Field(
+        default=None, description="설문 결과 화면발 클릭 귀속(CP-8) — SURVEY_INSTRUMENTS 외는 null")
+
+
+class ReportFeedbackRequest(BaseModel):
+    """POST /api/report-feedback — 타입 리포트 마이크로 피드백('내 피부랑 맞나요?' 👍/👎).
+
+    자유 텍스트 0 — bool + 닫힌 집합 instrument_id만. analytics_events로만 적재(테이블 신설 없음).
+    """
+    instrument_id: str = Field(min_length=1)
+    helpful: bool
 
 
 class AuthLinkRequest(BaseModel):
@@ -1185,21 +1214,34 @@ def create_app() -> FastAPI:
             inst = load_instrument(instrument_id)
         except KeyError:
             raise HTTPException(status_code=404, detail={"error": "unknown_instrument"})
-        return JSONResponse(content={
+
+        questions = []
+        for q in inst["questions"]:
+            item: dict = {
+                # 리커트 문항은 text가 없고 statement가 본문(3요소 렌더는 아래 확장 키).
+                "id": q["id"], "axis": q.get("axis"), "order": q["order"],
+                "text": q.get("text") or q.get("statement", ""),
+                "options": [{"id": o["id"], "label": o.get("label", "")} for o in q.get("options", [])],
+            }
+            # v2 리커트 확장(F-3: context/statement/anchors 전부 노출). score는 계속 미노출.
+            for key in ("format", "context", "statement", "anchors"):
+                if q.get(key) is not None:
+                    item[key] = q[key]
+            questions.append(item)
+
+        payload: dict = {
             "id": inst["instrument"]["id"],
             "title": inst["instrument"]["title"],
             "axes": {
                 ax: {"name": c["name"], "first_label": c["first_label"], "second_label": c["second_label"]}
                 for ax, c in inst["axes"].items()
             },
-            "questions": [
-                {
-                    "id": q["id"], "axis": q["axis"], "order": q["order"], "text": q["text"],
-                    "options": [{"id": o["id"], "label": o["label"]} for o in q["options"]],
-                }
-                for q in inst["questions"]
-            ],
-        })
+            "questions": questions,
+        }
+        scale_labels = inst.get("scoring", {}).get("scale_labels")
+        if scale_labels:
+            payload["scale_labels"] = scale_labels
+        return JSONResponse(content=payload)
 
     @app.post("/api/skin-report-full", dependencies=[Depends(enforce_write_rate_limit)])
     async def submit_skin_report_full(
@@ -1207,28 +1249,95 @@ def create_app() -> FastAPI:
         device_id: str = Depends(_require_device_id),
         session: Session = Depends(get_session),
     ) -> JSONResponse:
-        """64문항 정밀 채점 → 피부 유형 리포트. 채점 권위 서버(결정론, 2차 LLM 금지). 이미지·점수 입력 없음."""
+        """instrument 채점 → 피부 타입 리포트(두 트랙 공통 셰이프, §B-3). 채점 권위 서버.
+
+        v2 2종이 정식 경로. v1(baumann_male_64)은 구버전 클라 호환 유지(소프트 클로즈) —
+        신규 UI는 전부 v2로만 제출한다. 이미지·점수 입력 없음(결정론, 2차 LLM 금지).
+        """
         inst = load_instrument(body.instrument_id)
         answers = [a.model_dump() for a in body.answers]
-        try:
-            result = score(inst, answers)
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
+        duration = body.meta.duration_sec if body.meta else None
 
-        poles = result.poles
-        signals = {"dehydrated": derive_dehydrated_64(poles, answers)}
-        slot_order = compose_routine_slots(resolve_base_slots(poles), resolve_addon_slots(poles, signals))
-        products_by_slot: dict[str, list] = {}
-        for slot in slot_order:
-            ranked = rank_slot_products(session, slot)
-            if ranked:
-                products_by_slot[slot] = [_product_card(ranked[0])]
+        if body.instrument_id == "baumann_male_64":
+            # --- v1 경로(동결) ------------------------------------------------
+            try:
+                result = score(inst, answers)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
 
-        payload = build_full_report(inst, result, products_by_slot, slot_order=slot_order)
+            poles = result.poles
+            signals = {"dehydrated": derive_dehydrated_64(poles, answers)}
+            slot_order = compose_routine_slots(resolve_base_slots(poles), resolve_addon_slots(poles, signals))
+            products_by_slot: dict[str, list] = {}
+            for slot in slot_order:
+                ranked = rank_slot_products(session, slot)
+                if ranked:
+                    products_by_slot[slot] = [_product_card(ranked[0])]
+
+            payload = build_full_report(inst, result, products_by_slot, slot_order=slot_order)
+            user = _upsert_user(session, device_id)
+            user.baumann_type = result.type_code
+            user.baumann_source = "precision_v1"
+            log_event(session, event_type="precision_report_view", user_id=user.id,
+                      meta={"type_code": result.type_code, "confidence": payload["confidence"]})
+            session.commit()
+            return JSONResponse(content=payload)
+
+        # --- v2 공통(리커트 혼합, §5) — 채점·게이트·품질 → 공통 리포트 셰이프 ----
+        if body.instrument_id == "baumann_male_64_v2":
+            try:
+                result_v2 = score_v2(inst, answers, duration_sec=duration)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
+            gate = result_v2.gate
+            confidence = "low" if result_v2.quality_flags else "high"
+            poles = result_v2.poles
+            strengths = result_v2.strengths
+            score_res = ScoreResult(axis_sums=result_v2.axis_sums, poles=poles,
+                                    strengths=strengths, type_code=result_v2.type_code)
+            flags: dict[str, bool] = {}
+            signals = {"dehydrated": derive_dehydrated_64_v2(poles, answers)}
+            source, estimate = "precision_v2", False
+        else:  # quick_male_12_v2
+            try:
+                quick = score_quick_v2(answers, duration_sec=duration)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail={"error": "invalid_answers", "msg": str(exc)})
+            gate = quick.profile.safety_gate
+            confidence = quick.profile.overall_confidence
+            poles = quick.engine.poles
+            strengths = quick.strengths
+            score_res = ScoreResult(axis_sums=quick.engine.axis_sums, poles=poles,
+                                    strengths=strengths, type_code=quick.profile.baumann_type)
+            flags = quick.profile.flags
+            signals = {"dehydrated": quick.profile.flags["dehydration"]}
+            source, estimate = "quick_v2", True
+
+        routing = resolve_routine(score_res.type_code, gate=gate, flags=flags)
+        if gate == "severe":
+            # F-7/CP-7: 심한 트러블 → 제품 추천 차단(두 트랙 동일). 프론트는 피부과 권유 카드만.
+            slot_order, products_by_slot = [], {}
+        else:
+            slot_order = compose_routine_slots(resolve_base_slots(poles), resolve_addon_slots(poles, signals))
+            products_by_slot = {}
+            for slot in slot_order:
+                ranked = rank_slot_products(session, slot)
+                if ranked:
+                    products_by_slot[slot] = [_product_card(ranked[0])]
+
+        payload = build_full_report(inst, score_res, products_by_slot, routing=routing,
+                                    slot_order=slot_order, confidence=confidence,
+                                    safety_gate=gate, estimate=estimate)
         user = _upsert_user(session, device_id)
-        user.baumann_type = result.type_code
-        log_event(session, event_type="precision_report_view", user_id=user.id,
-                  meta={"type_code": result.type_code, "confidence": payload["confidence"]})
+        user.baumann_type = score_res.type_code
+        user.baumann_source = source
+        if source == "quick_v2":
+            # v1 퀵과 동일하게 파생 2값 유지 — 스캔 제품정렬·'타입 확인' 칩 호환.
+            user.skin_type_self_report = quick.profile.legacy_skin_type
+            user.sensitive_flag = quick.profile.legacy_sensitive_flag
+        log_event(session, event_type="baumann_report_v2", user_id=user.id,
+                  meta={"instrument_id": body.instrument_id, "type_code": score_res.type_code,
+                        "gate": gate, "confidence": confidence})
         session.commit()
         return JSONResponse(content=payload)
 
@@ -1279,6 +1388,9 @@ def create_app() -> FastAPI:
 
         xp_awarded = 0
         leveled_up = False
+        # 설문 귀속(CP-8): 닫힌 집합 밖 instrument_id는 조용히 null(위조 라벨 방지).
+        instrument_id = body.instrument_id if body.instrument_id in SURVEY_INSTRUMENTS else None
+
         if existing is None:
             session.add(
                 UserProductAction(
@@ -1287,6 +1399,7 @@ def create_app() -> FastAPI:
                     scan_id=scan_id,
                     action=body.action,
                     axis=body.axis,
+                    instrument_id=instrument_id,
                 )
             )
             # ⑨ CP-12 관측성: 구매 루프 이벤트도 analytics_events에 남긴다(scan_complete 등과 동일 패턴).
@@ -1324,6 +1437,24 @@ def create_app() -> FastAPI:
                 "leveled_up": leveled_up,
             }
         )
+
+    @app.post("/api/report-feedback", dependencies=[Depends(enforce_write_rate_limit)])
+    async def report_feedback(
+        body: ReportFeedbackRequest,
+        device_id: str = Depends(_require_device_id),
+        session: Session = Depends(get_session),
+    ) -> JSONResponse:
+        """타입 리포트 마이크로 피드백(§B-3-9) — analytics_events에만 적재(테이블 신설 없음).
+
+        기존 /api/feedback은 scan_id 필수(사진 트랙 전용)라 설문 리포트엔 못 쓴다.
+        자유 텍스트 0: bool + 닫힌 집합 instrument_id만(밖이면 unknown으로 뭉갬).
+        """
+        user = _upsert_user(session, device_id)
+        iid = body.instrument_id if body.instrument_id in SURVEY_INSTRUMENTS else "unknown"
+        log_event(session, event_type="report_feedback", user_id=user.id,
+                  meta={"instrument_id": iid, "helpful": body.helpful})
+        session.commit()
+        return JSONResponse(content={"ok": True})
 
     @app.get("/api/home-pickup")
     async def home_pickup(
@@ -1397,6 +1528,10 @@ def create_app() -> FastAPI:
         face was read. Response carries the branch + band labels + axis observations/quests;
         it deliberately does NOT make the absolute score a headline (M5/§6.3).
         """
+        # 사진 트랙 스위치(F-6/CP-9): off면 vision 경로 진입 자체를 차단 — Gemini 호출 0.
+        if not get_settings().photo_enabled:
+            return JSONResponse(status_code=503, content={"error": "photo_disabled"})
+
         if req.media_type not in _ALLOWED_MEDIA_TYPES:
             return JSONResponse(status_code=400, content={"error": "unsupported_media_type"})
 

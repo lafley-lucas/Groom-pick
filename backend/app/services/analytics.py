@@ -38,6 +38,8 @@ EVENT_TYPES = (
     "skin_type_survey",  # 피부타입 자가 설문 판정(PART B) — 닫힌 집합 결과 코드 2개만
     "baumann_report",   # 바우만 빠른 진단 판정(2026-06-16 spec) — 닫힌 집합 결과 코드만
     "precision_report_view",  # 64문항 정밀 진단 리포트 조회(2026-06-18 spec §3.3)
+    "baumann_report_v2",  # 리커트 v2 제출(quick_male_12_v2 | baumann_male_64_v2) — 코드·게이트·confidence만
+    "report_feedback",    # 타입 리포트 마이크로 피드백(§B-3-9) — instrument_id + bool만
 )
 
 # Keys that must NEVER appear in `meta` — a defensive A5 backstop so no caller can smuggle

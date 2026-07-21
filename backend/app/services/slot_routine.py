@@ -70,3 +70,17 @@ def _answer_option(answers: list[dict], qid: str) -> str | None:
 def derive_dehydrated_64(poles: dict, answers: list[dict]) -> bool:
     """정밀(64문항) 수부지 신호: 지성(OD=O) + OD_10='b'(수부지·겉기름 속당김). spec section 4."""
     return poles.get("OD") == "O" and _answer_option(answers, "OD_10") == "b"
+
+
+def _answer_value(answers: list[dict], qid: str) -> int | None:
+    for a in answers:
+        if a.get("question_id") == qid:
+            return a.get("value")
+    return None
+
+
+def derive_dehydrated_64_v2(poles: dict, answers: list[dict]) -> bool:
+    """64v2 수부지 신호(설계값·베타 보정 대상): 지성(OD=O) + OD_15(각질·당김, 역채점 문항)
+    raw ≥ 4. v1의 OD_10='b'(겉기름 속당김) 등가 문항이 v2엔 없어 각질·당김 신호로 대체."""
+    v = _answer_value(answers, "OD_15")
+    return poles.get("OD") == "O" and isinstance(v, int) and v >= 4

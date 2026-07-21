@@ -71,6 +71,9 @@ class User(PkMixin, TimestampMixin, Base):
     # 바우만 빠른 진단(2026-06-16 spec). 4글자 코드(예 "OSPW"). null = 설문 전. 채점 권위는
     # services/baumann.py. 이 컬럼은 'MBTI 모먼트' 재조회용 — 제품 정렬엔 위의 파생 2값을 쓴다.
     baumann_type: Mapped[Optional[str]] = mapped_column(String(4), nullable=True)
+    # 어느 instrument로 얻은 타입인가(리커트 전환 핸드오프 §6 source). 닫힌 집합:
+    # quick_v1|precision_v1|quick_v2|precision_v2. null = v2 이전 저장분(v1 유래로 간주).
+    baumann_source: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
 
     # --- C3 progress state (mutated only via ProgressService, single txn) ---
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
