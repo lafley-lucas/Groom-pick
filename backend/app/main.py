@@ -1180,6 +1180,8 @@ def create_app() -> FastAPI:
         profile = score_baumann(body.model_dump())
         user = _upsert_user(session, device_id)
         user.baumann_type = profile.baumann_type
+        # source 라벨(§6): v2 제출로 갱신된 유저가 구버전 클라로 v1 재제출해도 라벨이 어긋나지 않게.
+        user.baumann_source = "quick_v1"
         user.skin_type_self_report = profile.legacy_skin_type
         user.sensitive_flag = profile.legacy_sensitive_flag
         log_event(
@@ -1323,7 +1325,8 @@ def create_app() -> FastAPI:
             for slot in slot_order:
                 ranked = rank_slot_products(session, slot)
                 if ranked:
-                    products_by_slot[slot] = [_product_card(ranked[0])]
+                    # §B-3-7: 카테고리당 1위 + 다른 옵션 2개(프론트 collapsible이 1위만 펼침).
+                    products_by_slot[slot] = [_product_card(p) for p in ranked[:3]]
 
         payload = build_full_report(inst, score_res, products_by_slot, routing=routing,
                                     slot_order=slot_order, confidence=confidence,

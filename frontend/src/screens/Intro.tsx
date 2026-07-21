@@ -11,6 +11,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { copy } from "../copy";
 import { Wordmark } from "../ui";
+import { PHOTO_ENABLED } from "../config/photo";
 
 const INTRO_KEY = "gp_intro_seen"; // localStorage — 평생 1회 풀 인트로
 const SPLASH_KEY = "gp_splash_done"; // sessionStorage — 세션당 1회 스플래시
@@ -150,7 +151,7 @@ export default function Intro() {
         </h1>
 
         <p style={{ margin: "12px 0 0", fontSize: 14, color: "var(--nl-text-secondary)" }}>
-          {copy.intro.sub}
+          {PHOTO_ENABLED ? copy.intro.sub : copy.intro.subNoPhoto}
         </p>
 
         <button
@@ -176,10 +177,12 @@ export default function Intro() {
           {copy.intro.cta}
         </button>
 
-        {/* 결정 직전 안심 한 줄(#9) — 인트로의 유일한 보조 텍스트. */}
-        <p style={{ margin: "16px 0 0", fontSize: 12, color: "var(--nl-text-muted)" }}>
-          🔒 {copy.privacy.noStore}
-        </p>
+        {/* 결정 직전 안심 한 줄(#9) — 사진을 다룰 때만 의미가 있어 사진 off(CP-1)면 숨긴다. */}
+        {PHOTO_ENABLED && (
+          <p style={{ margin: "16px 0 0", fontSize: 12, color: "var(--nl-text-muted)" }}>
+            🔒 {copy.privacy.noStore}
+          </p>
+        )}
       </div>
     </div>
   );

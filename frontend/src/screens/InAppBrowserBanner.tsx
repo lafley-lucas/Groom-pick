@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { copy } from "../copy";
 import { isInAppBrowser, isKakaoInApp, openExternalFromKakao } from "../inAppBrowser";
+import { PHOTO_ENABLED } from "../config/photo";
 
 export default function InAppBrowserBanner() {
   // 인앱이 아니면 처음부터 렌더 안 함(평범한 모바일/데스크톱 사용자에겐 영향 0).
@@ -31,7 +32,7 @@ export default function InAppBrowserBanner() {
       }}
     >
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--nl-text-primary)" }}>
-        {copy.inApp.banner}
+        {PHOTO_ENABLED ? copy.inApp.banner : copy.inApp.bannerNoPhoto}
       </p>
       <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center" }}>
         {kakao && (

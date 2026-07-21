@@ -512,18 +512,20 @@ export default function Home() {
         ))}
       </div>
 
-      {/* 사진 미저장 안내(#9/A5) — "얼굴 데이터가 남을까봐" 망설이는 사용자를 위해 결정 직전에 노출. */}
-      <p
-        style={{
-          fontSize: 12,
-          color: "var(--nl-text-muted)",
-          lineHeight: 1.5,
-          margin: "10px 0 0",
-          textAlign: "center",
-        }}
-      >
-        🔒 {copy.privacy.noStore}
-      </p>
+      {/* 사진 미저장 안내(#9/A5) — 사진을 안 찍는 동안(CP-1)은 노출하지 않는다(F-6). */}
+      {PHOTO_ENABLED && (
+        <p
+          style={{
+            fontSize: 12,
+            color: "var(--nl-text-muted)",
+            lineHeight: 1.5,
+            margin: "10px 0 0",
+            textAlign: "center",
+          }}
+        >
+          🔒 {copy.privacy.noStore}
+        </p>
+      )}
 
       {progress && progress.streak_days > 0 && (
         <div style={{ ...card, display: "flex", alignItems: "center", gap: 12 }}>

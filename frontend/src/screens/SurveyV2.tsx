@@ -79,6 +79,9 @@ export default function SurveyV2({ track }: { track: Track }) {
       setPhase("report");
       return;
     }
+    // 트랙 전환 등 재실행 시 이전 화면 잔상 방지 — 로딩부터 다시(라우트 key와 이중 안전장치).
+    setPhase("loading");
+    setReport(null);
     let alive = true;
     getInstrument(meta.instrument)
       .then((i) => {

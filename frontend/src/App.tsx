@@ -45,9 +45,10 @@ export default function App() {
       <Route path="/profile" element={<TabShell><Profile /></TabShell>} />
 
       {/* 피부 타입 테스트 투트랙(v2 리커트) — 단일 진입점. */}
+      {/* key=track: 퀵↔정밀 전환 시 인스턴스를 새로 마운트 — 이전 트랙의 리포트/답안 잔상 방지. */}
       <Route path="/test" element={<TrackSelect />} />
-      <Route path="/test/quick" element={<SurveyV2 track="quick" />} />
-      <Route path="/test/precision" element={<SurveyV2 track="precision" />} />
+      <Route path="/test/quick" element={<SurveyV2 key="quick" track="quick" />} />
+      <Route path="/test/precision" element={<SurveyV2 key="precision" track="precision" />} />
 
       {/* v1 설문 진입 소프트 클로즈(§6: 신규 응시는 전부 v2). 서버 v1 경로는 구버전 클라
           호환으로 살아있지만 화면 진입은 전부 /test로 모은다. /report는 기존 스태시 열람용. */}

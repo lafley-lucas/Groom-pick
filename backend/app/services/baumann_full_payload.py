@@ -24,7 +24,8 @@ _CARE_LINE = {
     "zone_split": "T존·U존을 나눠 관리하면 번들거림과 당김을 같이 잡아요.",
     "hydration_boost": "토너 한 단계로 속당김을 채워 줘요.",
 }
-_DISCLAIMER = "이 리포트는 시각 인지·관리 방향용이며 의학적 진단을 대체하지 않습니다."
+# §B-3-8 문구 그대로 — 설문 기반 리포트이므로 '자가 인지'(v1 '시각 인지'에서 교정).
+_DISCLAIMER = "이 리포트는 자가 인지·관리 방향용이며 의학적 진단을 대체하지 않습니다."
 
 
 def build_full_report(instrument: dict, result: ScoreResult, products_by_slot: dict,
@@ -60,11 +61,11 @@ def build_full_report(instrument: dict, result: ScoreResult, products_by_slot: d
 
     care = [_CARE_LINE[a] for a in routing["addons"] if a in _CARE_LINE][:4]
 
+    # 슬롯 순서대로 평탄화 — 슬롯당 여러 개면 전부(§B-3-7: 1위 + 대안 2~3). v1 호출은
+    # 슬롯당 1개만 넣으므로 기존 출력과 동일.
     products: list[dict] = []
     for slot in (slot_order or []):
-        rows = products_by_slot.get(slot) or []
-        if rows:
-            products.append(rows[0])
+        products.extend(products_by_slot.get(slot) or [])
 
     # 별명 아래 코칭 헤드라인 + 관리 방향 3줄(정밀 탭 전용 노출, internal_only 무시).
     # 점수 헤드라인 금지(M5) — headline은 텍스트 카피. 기능성 클레임 금지(카피 동결).
