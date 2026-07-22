@@ -1,7 +1,7 @@
 // 공통 타입 리포트 템플릿(§B-3) — 추정 배지/정밀 CTA/severe 게이트/부인 문구/금지 카피.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { SkinReportFull } from "../api";
 
 const h = vi.hoisted(() => ({ postReportFeedback: vi.fn(() => Promise.resolve({ ok: true })) }));
@@ -67,10 +67,24 @@ describe("TypeReportView", () => {
     expect(screen.getByText(/경계에 걸친 축이 있어요/)).toBeInTheDocument();
   });
 
-  it("severe 게이트: 제품 대신 피부과 권유(CP-7)", () => {
+  it("severe 게이트: 추천받기 버튼 대신 피부과 권유(CP-7)", () => {
     const { container } = renderView({ ...BASE, safety_gate: "severe" });
     expect(screen.getByText(/피부과 상담/)).toBeInTheDocument();
-    expect(container.textContent).not.toContain("추천 제품");
+    expect(container.textContent).not.toContain("화장품 추천받기");
+  });
+
+  it("제품 리스트 없음 — '추천받기' 버튼이 /test/picks로 리포트를 넘긴다(2026-07-23 설계)", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<TypeReportView report={BASE} onRetake={() => {}} />} />
+          <Route path="/test/picks" element={<div>picks-probe</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(container.textContent).not.toContain("구매하러 가기");
+    fireEvent.click(screen.getByText("내 타입 화장품 추천받기"));
+    expect(screen.getByText("picks-probe")).toBeInTheDocument();
   });
 
   it("confidence=low면 정밀 재응시 넛지(CP-10)", () => {

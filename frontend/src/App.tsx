@@ -18,6 +18,7 @@ import SkinTypeTest from "./screens/SkinTypeTest";
 import SkinReport from "./screens/SkinReport";
 import TrackSelect from "./screens/TrackSelect";
 import SurveyV2 from "./screens/SurveyV2";
+import TypePicks from "./screens/TypePicks";
 import Progress from "./screens/Progress";
 import ShareCard from "./screens/ShareCard";
 import { PHOTO_ENABLED } from "./config/photo";
@@ -49,6 +50,8 @@ export default function App() {
       <Route path="/test" element={<TrackSelect />} />
       <Route path="/test/quick" element={<SurveyV2 key="quick" track="quick" />} />
       <Route path="/test/precision" element={<SurveyV2 key="precision" track="precision" />} />
+      {/* 타입 맞춤 추천 전용 페이지 — 리포트의 "화장품 추천받기" 버튼에서 진입(쇼핑 뷰 분리). */}
+      <Route path="/test/picks" element={<TypePicks />} />
 
       {/* v1 설문 진입 소프트 클로즈(§6: 신규 응시는 전부 v2). 서버 v1 경로는 구버전 클라
           호환으로 살아있지만 화면 진입은 전부 /test로 모은다. /report는 기존 스태시 열람용. */}

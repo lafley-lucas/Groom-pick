@@ -9,6 +9,9 @@ import {
   type Instrument, type SkinReportFull, type V2Answer, type V2InstrumentId,
 } from "../api";
 import { trackEvent } from "../ga";
+import {
+  clearStashedTypeReport, readStashedTypeReport, stashTypeReport,
+} from "../survey/typeReportStash";
 import { Screen, Kicker, Head, LinkButton, Notice } from "../ui";
 import LikertScale from "./LikertScale";
 import TypeReportView from "./TypeReportView";
@@ -31,35 +34,6 @@ const TRACK_META: Record<Track, { instrument: V2InstrumentId; label: string; tit
   },
 };
 
-const STASH_KEY = "gp_type_report_v2";
-
-function stashReport(report: SkinReportFull) {
-  try {
-    sessionStorage.setItem(STASH_KEY, JSON.stringify(report));
-  } catch {
-    /* 스토리지 막힌 브라우저(시크릿 등) — 스태시 없이 진행 */
-  }
-}
-
-function popStashedReport(instrumentId: string): SkinReportFull | null {
-  try {
-    const raw = sessionStorage.getItem(STASH_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SkinReportFull;
-    return parsed.instrument_id === instrumentId ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function clearStashedReport() {
-  try {
-    sessionStorage.removeItem(STASH_KEY);
-  } catch {
-    /* noop */
-  }
-}
-
 export default function SurveyV2({ track }: { track: Track }) {
   const meta = TRACK_META[track];
   usePageMeta(meta.title, meta.desc);
@@ -73,7 +47,7 @@ export default function SurveyV2({ track }: { track: Track }) {
 
   useEffect(() => {
     // 새로고침 복원: 같은 instrument의 리포트 스태시가 있으면 설문 대신 리포트를 보여준다.
-    const stashed = popStashedReport(meta.instrument);
+    const stashed = readStashedTypeReport(meta.instrument);
     if (stashed) {
       setReport(stashed);
       setPhase("report");
@@ -105,7 +79,7 @@ export default function SurveyV2({ track }: { track: Track }) {
       const durationSec = (Date.now() - startedAt.current) / 1000;
       const r = await postSkinReportV2(meta.instrument, all, durationSec);
       trackEvent("survey_v2_complete", { instrument_id: meta.instrument });
-      stashReport(r);
+      stashTypeReport(r);
       setReport(r);
       setPhase("report");
     } catch {
@@ -127,7 +101,7 @@ export default function SurveyV2({ track }: { track: Track }) {
   }
 
   function retake() {
-    clearStashedReport();
+    clearStashedTypeReport();
     answers.current = [];
     setIdx(0);
     setReport(null);

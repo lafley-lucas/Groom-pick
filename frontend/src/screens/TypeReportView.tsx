@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import type { SkinReportFull } from "../api";
 import { Kicker, Head, Notice, PrimaryButton } from "../ui";
 import AxisSpectrum from "./AxisSpectrum";
-import ProductPicks from "./ProductPicks";
 import ReportFeedback from "./ReportFeedback";
 
 export default function TypeReportView({
@@ -149,22 +148,17 @@ export default function TypeReportView({
         </>
       )}
 
-      {/* severe 게이트(F-7): 제품 대신 진정·피부과 권유 카드만(§B-3-7). */}
+      {/* 제품은 전용 페이지로 분리(2026-07-23 설계) — 리포트는 타입 스토리에 집중, 여긴 버튼만.
+          severe 게이트(F-7)는 진정·피부과 권유 카드로 대체(버튼 미노출). */}
       {severe ? (
         <Notice tone="warn">
           지금은 트러블이 심한 상태라 제품 추천을 잠시 쉬어갈게요. 자극을 줄이고(순한 세안·보습만),
           증상이 이어지면 피부과 상담을 먼저 받아보는 게 좋아요.
         </Notice>
       ) : (
-        report.products.length > 0 && (
-          <ProductPicks
-            title="추천 제품"
-            axis="skin"
-            products={report.products}
-            instrumentId={report.instrument_id}
-            collapsible
-          />
-        )
+        <PrimaryButton onClick={() => nav("/test/picks", { state: { report } })}>
+          내 타입 화장품 추천받기
+        </PrimaryButton>
       )}
 
       <p style={{ marginTop: 16, textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--nl-text-faint)" }}>
