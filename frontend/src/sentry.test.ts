@@ -57,6 +57,41 @@ describe("isInAppBrowserNoise", () => {
     ).toBe(true);
   });
 
+  // iOS Instagram 변종(GROOMPICK-FRONTEND-3): 인앱 계측 스크립트가 문서에 인라인돼 filename 은
+  // 우리 페이지 URL 로 찍히고 iabjs:// 가 안 보인다. 대신 값에 window.webkit.messageHandlers 가,
+  // 프레임 함수명에 sendDataToNative/sendPageHideMessage 가 남아 이걸로 식별한다.
+  it("flags the iOS Instagram webkit.messageHandlers error by message", () => {
+    expect(
+      isInAppBrowserNoise({
+        exception: {
+          values: [
+            { value: "TypeError: undefined is not an object (evaluating 'window.webkit.messageHandlers')" },
+          ],
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it("flags the iOS Instagram error by injected function name in frames", () => {
+    expect(
+      isInAppBrowserNoise({
+        exception: {
+          values: [
+            {
+              value: "TypeError: undefined is not an object",
+              stacktrace: {
+                frames: [
+                  { filename: "https://groompick.vercel.app/", function: "sendPageHideMessage" },
+                  { filename: "https://groompick.vercel.app/", function: "sendDataToNative" },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    ).toBe(true);
+  });
+
   it("does not flag a normal app error", () => {
     expect(
       isInAppBrowserNoise({

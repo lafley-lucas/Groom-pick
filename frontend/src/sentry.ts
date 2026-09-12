@@ -26,20 +26,38 @@ type LooseEvent = {
 
 // beforeSend 가 드롭 판정에 보는 예외 구조(느슨하게). Sentry 타입 import 없이 테스트 가능.
 type LooseErrorEvent = {
-  exception?: { values?: { value?: string; stacktrace?: { frames?: { filename?: string }[] } }[] };
+  exception?: {
+    values?: { value?: string; stacktrace?: { frames?: { filename?: string; function?: string }[] } }[];
+  };
 };
 
-// Instagram/Facebook 등 인앱브라우저(IAB)가 페이지에 주입하는 계측 스크립트(iabjs:// 스킴)에서
-// 나는 에러는 우리 코드가 아니고 고칠 수도 없다(예: "enableDidUserTypeOnKeyboardLogging: Java
-// object is gone" — 앱이 WebView 이탈 시 네이티브 객체를 먼저 정리해 발생). Sentry 로 보내지 않아
-// 대시보드 노이즈를 근본 차단한다. 매칭: iabjs:// 프레임 또는 알려진 Meta IAB 시그니처.
-const _IAB_SIGNATURES = /enableDidUserTypeOnKeyboardLogging|Java object is gone/i;
+// Instagram/Facebook 등 인앱브라우저(IAB)가 페이지에 주입하는 계측 스크립트에서 나는 에러는 우리
+// 코드가 아니고 고칠 수도 없다. Sentry 로 보내지 않아 대시보드 노이즈를 근본 차단한다.
+//
+// 값(메시지)로 잡는 시그니처:
+//  - enableDidUserTypeOnKeyboardLogging / Java object is gone: 안드로이드 IAB 키보드 로깅
+//    (앱이 WebView 이탈 시 네이티브 객체를 먼저 정리해 발생).
+//  - window.webkit.messageHandlers: iOS(WKWebView) Meta IAB 가 pagehide 때 네이티브로 데이터를
+//    보내려 참조하는 브리지(GROOMPICK-FRONTEND-3). 우리 앱은 webkit.messageHandlers 를 전혀 안 써
+//    (전량 grep 확인) 이 문자열은 곧 IAB 주입 코드 확정 → 오탐 위험 없음.
+const _IAB_SIGNATURES =
+  /enableDidUserTypeOnKeyboardLogging|Java object is gone|window\.webkit\.messageHandlers/i;
+
+// 스택 프레임 함수명으로 잡는 Meta IAB 주입 함수. iOS Instagram 은 계측 스크립트를 문서에 인라인해
+// filename 이 iabjs:// 가 아니라 우리 페이지 URL 로 찍혀(iabjs:// 매칭이 안 먹는다) 대신 함수명이
+// 그대로 남는 걸 이용한다(sendDataToNative/sendPageHideMessage 등). 우리 코드엔 없는 이름들이다.
+const _IAB_FUNCTION_SIGNATURES =
+  /^(sendDataToNative|sendPageHideMessage|sendPageShowMessage|sendMessageForCurrentTracking)$/;
 
 export function isInAppBrowserNoise(event: LooseErrorEvent): boolean {
   const values = event.exception?.values ?? [];
   return values.some((v) => {
     if (v.value && _IAB_SIGNATURES.test(v.value)) return true;
-    return (v.stacktrace?.frames ?? []).some((f) => (f.filename ?? "").includes("iabjs://"));
+    return (v.stacktrace?.frames ?? []).some(
+      (f) =>
+        (f.filename ?? "").includes("iabjs://") ||
+        _IAB_FUNCTION_SIGNATURES.test(f.function ?? ""),
+    );
   });
 }
 
