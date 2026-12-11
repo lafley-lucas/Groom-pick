@@ -1,0 +1,26 @@
+# Health check for the groom·pick backend on Render (free instance).
+# Render's free tier spins a service down after 15 minutes without inbound traffic and
+# takes ~1 minute to wake, so this pings /api/health every ~5 minutes. A failed run
+# (backend down) shows up as a failed workflow, which GitHub emails about.
+# Note: GitHub pauses scheduled workflows in public repos after 60 days with no commits;
+# re-enable it from the Actions tab if that happens.
+name: backend-keepalive
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /api/health
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            --max-time 90 \
+            https://groom-pick.onrender.com/api/health
