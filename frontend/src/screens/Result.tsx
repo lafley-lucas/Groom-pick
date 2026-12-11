@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { ScanResponse } from "../api";
-import { popScan } from "../scanStash";
+import { popScan, stashScan } from "../scanStash";
 import { supabase } from "../supabase";
-import { linkKakaoSession } from "../auth";
+import { linkKakaoSession, loginWithKakao } from "../auth";
 import LoginGate from "./LoginGate";
 import ResultFirst from "./ResultFirst";
 import ResultRescan from "./ResultRescan";
@@ -67,7 +67,15 @@ export default function Result() {
 
   // 비로그인 + 첫 스캔(얼굴 보임)이면 결과 전 게이트. is_first_scan은 서버 권위(분기 무관).
   if (scan.is_face_visible && scan.is_first_scan && !loggedIn && !skipped) {
-    return <LoginGate scan={scan} onSkip={() => setSkipped(true)} />;
+    return (
+      <LoginGate
+        onLogin={() => {
+          stashScan(scan); // 리다이렉트 왕복 동안 결과 보존(사진 없음, #9)
+          loginWithKakao("/result"); // 돌아오면 /result가 stash에서 복원
+        }}
+        onSkip={() => setSkipped(true)}
+      />
+    );
   }
 
   // #3: 결과화면은 '관리한 축'(완료 직후 재촬영)에서만 before/after를 띄운다.
