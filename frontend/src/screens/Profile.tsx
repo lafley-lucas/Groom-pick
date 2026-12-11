@@ -1,6 +1,7 @@
 // 프로필 탭 — 경량. 레벨/레벨명 + 계정(카카오 로그인) + 설정 자리표시 + 익명 기기 ID.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { getProgress, postAuthLink, type ProgressResponse } from "../api";
+import { getProgress, type ProgressResponse } from "../api";
+import { linkKakaoSession, loginWithKakao } from "../auth";
 import { getDeviceId } from "../device";
 import { supabase } from "../supabase";
 import { KAKAO_CHANNEL_CHAT_URL, openContactChannel } from "../config/contact";
@@ -83,12 +84,10 @@ export default function Profile() {
       // 토큰당 한 번만 link 호출(불필요한 재요청 방지). 실패해도 화면은 로그인 상태 유지.
       if (linkedFor.current !== session.access_token) {
         linkedFor.current = session.access_token;
-        try {
-          const res = await postAuthLink(session.access_token);
-          if (res.nickname) setNick(res.nickname);
-        } catch {
-          /* A5: 네트워크/검증 실패는 조용히 — 토큰/본문을 surface 하지 않는다. */
-        }
+        // 연결은 공용 헬퍼로(서버 확인까지 재시도·동시 호출 1회로 합침). 실패는 조용히(A5) —
+        // 기록이 안 남으니 다음 앱 진입 때 AuthSync가 다시 연결한다.
+        const serverNick = await linkKakaoSession();
+        if (serverNick) setNick(serverNick);
       }
     }
 
@@ -99,18 +98,11 @@ export default function Profile() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  async function loginKakao() {
+  function loginKakao() {
     if (!supabase) return;
-    // 같은 출처(/profile)로 복귀 — Supabase Site URL/redirect 허용목록에 등록돼 있어야 함.
-    await supabase.auth.signInWithOAuth({
-      provider: "kakao",
-      options: {
-        redirectTo: `${window.location.origin}/profile`,
-        // 닉네임/프로필을 명시 요청(표시용). 이메일(account_email)은 GoTrue가 기본 포함하는데,
-        // 카카오 '개인 개발자 비즈니스 등록' 후 이메일 동의항목을 켜야 KOE205가 풀린다(콘솔 설정).
-        scopes: "profile_nickname profile_image",
-      },
-    });
+    // 공용 헬퍼로 /profile 복귀(허용목록 밖으로 떨어져도 AuthSync가 되돌림). 요청 범위는 닉네임/프로필 —
+    // 이메일(account_email)은 GoTrue가 기본 포함하고, 카카오 콘솔 동의항목이 켜져 있어야 KOE205가 안 난다.
+    loginWithKakao("/profile");
   }
 
   async function logout() {

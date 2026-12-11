@@ -1,23 +1,56 @@
 // v2 설문 러너(투트랙 공통, 핸드오프 §3/§B-1) — 리커트 5점 + 선지형 혼합, 한 화면 한 문항.
 // 채점은 서버 권위: 리커트 raw value / 선지형 option_id만 전송(F-2 — 클라 반전·합산 금지).
 // 결과는 sessionStorage 스태시로 새로고침 생존(64문항 5분 응답 보호).
+// 결과 직전 로그인 게이트(사진 트랙 Result와 같은 결정: 결과를 로그인 뒤로, '로그인 없이'로 언제든 통과).
+// 스태시가 카카오 왕복을 버티므로, 돌아오면 세션을 기기에 연결하고 바로 리포트를 보여준다.
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { usePageMeta } from "../seo";
 import {
   getInstrument, postSkinReportV2,
   type Instrument, type SkinReportFull, type V2Answer, type V2InstrumentId,
 } from "../api";
 import { trackEvent } from "../ga";
+import { supabase } from "../supabase";
+import {
+  clearLoginGateSkipped, isLoginGateSkipped, linkKakaoSession, loginWithKakao, markLoginGateSkipped,
+} from "../auth";
 import {
   clearStashedTypeReport, readStashedTypeReport, stashTypeReport,
 } from "../survey/typeReportStash";
 import { Screen, Kicker, Head, LinkButton, Notice } from "../ui";
 import LikertScale from "./LikertScale";
 import TypeReportView from "./TypeReportView";
+import LoginGate from "./LoginGate";
 
 type Track = "quick" | "precision";
-type Phase = "loading" | "survey" | "submitting" | "report" | "error";
+type Phase = "loading" | "survey" | "submitting" | "checking" | "gate" | "report" | "error";
+
+const GATE_BODY = "카카오로 로그인하면 이 타입 결과와 추천 루틴이 내 계정에 연결돼요.";
+
+// 세션 확인이 느린 망(토큰 갱신 중 등)에서도 '결과 불러오는 중'에 갇히지 않게 상한을 둔다.
+// 시간 초과면 비로그인으로 보고 게이트를 띄운다 — '로그인 없이'로 언제든 결과를 볼 수 있다.
+const SESSION_CHECK_TIMEOUT_MS = 5000;
+
+// 리포트 직전에 게이트를 띄울지. 로그인돼 있으면 기기→계정 연결 후 통과, 지금 결과에서 이미
+// '로그인 없이'를 골랐으면 통과(새 결과가 나오면 다시 묻는다), supabase 미설정(키 없음)이면 통과.
+async function needsLoginGate(): Promise<boolean> {
+  if (!supabase) return false;
+  const client = supabase;
+  try {
+    const session = await Promise.race([
+      client.auth.getSession().then(({ data }) => data.session),
+      new Promise<null>((r) => setTimeout(() => r(null), SESSION_CHECK_TIMEOUT_MS)),
+    ]);
+    if (session) {
+      void linkKakaoSession(); // 서버 확인까지 재시도(공용 헬퍼) — 결과 화면은 기다리지 않는다
+      return false;
+    }
+  } catch {
+    /* 세션 확인 실패 = 비로그인으로 취급 */
+  }
+  return !isLoginGateSkipped();
+}
 
 const TRACK_META: Record<Track, { instrument: V2InstrumentId; label: string; title: string; desc: string }> = {
   quick: {
@@ -38,6 +71,7 @@ export default function SurveyV2({ track }: { track: Track }) {
   const meta = TRACK_META[track];
   usePageMeta(meta.title, meta.desc);
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const [phase, setPhase] = useState<Phase>("loading");
   const [inst, setInst] = useState<Instrument | null>(null);
   const [idx, setIdx] = useState(0);
@@ -47,16 +81,20 @@ export default function SurveyV2({ track }: { track: Track }) {
 
   useEffect(() => {
     // 새로고침 복원: 같은 instrument의 리포트 스태시가 있으면 설문 대신 리포트를 보여준다.
+    let alive = true;
     const stashed = readStashedTypeReport(meta.instrument);
     if (stashed) {
+      // 카카오 로그인에서 돌아온 경우도 여기 — 세션이 잡혀 있으면 연결하고 리포트로.
       setReport(stashed);
-      setPhase("report");
-      return;
+      setPhase("checking");
+      void needsLoginGate().then((gate) => alive && setPhase(gate ? "gate" : "report"));
+      return () => {
+        alive = false;
+      };
     }
     // 트랙 전환 등 재실행 시 이전 화면 잔상 방지 — 로딩부터 다시(라우트 key와 이중 안전장치).
     setPhase("loading");
     setReport(null);
-    let alive = true;
     getInstrument(meta.instrument)
       .then((i) => {
         if (!alive) return;
@@ -80,11 +118,26 @@ export default function SurveyV2({ track }: { track: Track }) {
       const r = await postSkinReportV2(meta.instrument, all, durationSec);
       trackEvent("survey_v2_complete", { instrument_id: meta.instrument });
       stashTypeReport(r);
+      clearLoginGateSkipped(); // 새 결과 — 이전 결과에서 '로그인 없이'를 골랐어도 다시 묻는다
       setReport(r);
-      setPhase("report");
     } catch {
       setPhase("error");
+      return;
     }
+    const gate = await needsLoginGate();
+    if (gate) trackEvent("login_gate_view", { instrument_id: meta.instrument });
+    setPhase(gate ? "gate" : "report");
+  }
+
+  function loginFromGate() {
+    trackEvent("login_gate_kakao", { instrument_id: meta.instrument });
+    loginWithKakao(pathname); // 리포트는 이미 스태시됨 — 돌아오면 이 경로가 복원한다
+  }
+
+  function skipGate() {
+    trackEvent("login_gate_skip", { instrument_id: meta.instrument });
+    markLoginGateSkipped();
+    setPhase("report");
   }
 
   function push(answer: V2Answer) {
@@ -117,13 +170,19 @@ export default function SurveyV2({ track }: { track: Track }) {
       .catch(() => setPhase("error"));
   }
 
-  if (phase === "loading" || phase === "submitting") {
+  if (phase === "loading" || phase === "submitting" || phase === "checking") {
+    const head =
+      phase === "submitting" ? "타입 분석 중…" : phase === "checking" ? "결과 불러오는 중…" : "문항 준비 중…";
     return (
       <Screen>
         <Kicker>{meta.label}</Kicker>
-        <Head>{phase === "submitting" ? "타입 분석 중…" : "문항 준비 중…"}</Head>
+        <Head>{head}</Head>
       </Screen>
     );
+  }
+
+  if (phase === "gate") {
+    return <LoginGate onLogin={loginFromGate} onSkip={skipGate} body={GATE_BODY} />;
   }
 
   if (phase === "error") {

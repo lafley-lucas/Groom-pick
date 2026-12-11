@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import InAppBrowserBanner from "./screens/InAppBrowserBanner";
+import AuthSync from "./screens/AuthSync";
 import Intro from "./screens/Intro";
 import { TabShell } from "./screens/TabShell";
 import Home from "./screens/Home";
@@ -39,6 +40,8 @@ export default function App() {
       <Intro />
       {/* TASK 1: 카톡 등 인앱 브라우저에서만 뜨는 외부-브라우저 유도 배너(모든 라우트 공통). */}
       <InAppBrowserBanner />
+      {/* 카카오 로그인 복귀 경로 보정 + 기기→계정 연결 보장(모든 라우트 공통, 화면 없음). */}
+      <AuthSync />
       <Routes>
       {/* 메인 3탭 (하단 셸) */}
       <Route path="/" element={<TabShell><Home /></TabShell>} />
