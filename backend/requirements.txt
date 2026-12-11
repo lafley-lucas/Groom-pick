@@ -5,7 +5,9 @@
 
 fastapi>=0.110
 uvicorn[standard]>=0.29
-sqlalchemy>=2.0
+# <2.1: SQLAlchemy 2.1 switched the default postgresql:// driver from psycopg2 to psycopg (v3),
+# which is not installed here -> ModuleNotFoundError('psycopg') at import. Keep 2.0.x.
+sqlalchemy>=2.0,<2.1
 alembic>=1.13
 pydantic>=2.6
 pydantic-settings>=2.2
@@ -19,7 +21,8 @@ psycopg2-binary>=2.9
 # gemini as the v0 backend (VISION_CLIENT=gemini), so the service owns this dependency.
 # Without it the engine raises ModuleNotFoundError('google') on the first real (non-mock)
 # scan. Swap/add `anthropic` here if VISION_CLIENT is ever pointed at that backend.
-google-genai>=0.3.0
+# <3: keep the 2.x client API the engine was built against (3.x is a new major).
+google-genai>=0.3.0,<3
 
 # Catalog loader (seed/admin script: xlsx -> products). Not on the request path.
 openpyxl>=3.1
@@ -30,7 +33,8 @@ httpx>=0.27
 
 # Error monitoring (P0-E). DSN-gated (SENTRY_DSN); no DSN -> no-op. Auto-enables the
 # FastAPI/Starlette integration. A5: image/base64/IP scrubbed in app.observability.
-sentry-sdk>=2.0
+# <3: sentry-sdk 3.x rejects init options used in app.observability (send_default_pii).
+sentry-sdk>=2.0,<3
 
 # test-only
 pytest>=8.0
