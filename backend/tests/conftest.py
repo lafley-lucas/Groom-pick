@@ -35,6 +35,12 @@ os.environ.setdefault("RATELIMIT_PER_SESSION_PER_DAY", "5")
 os.environ.setdefault("RATELIMIT_PER_IP_PER_DAY", "20")
 os.environ.setdefault("RATELIMIT_WRITES_PER_IP_PER_DAY", "60")
 
+# 테스트는 절대 운영 Sentry로 보고하지 않는다. backend/.env의 SENTRY_DSN이 load_dotenv로 섞여
+# 들어오면, guard-config 감사·비용 상한 같은 '일부러 실패시키는' 테스트가 운영 이슈로 쌓인다
+# (2026-12-11 주간 리포트 12건 전부 이 경로였다). setdefault가 아니라 강제로 비워서, 로컬 .env가
+# 있어도 init_sentry가 no-op이 되게 한다(config.load_dotenv는 이미 설정된 값을 덮지 않음).
+os.environ["SENTRY_DSN"] = ""
+
 
 @contextmanager
 def file_backed_db():

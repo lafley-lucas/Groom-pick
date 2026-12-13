@@ -61,3 +61,15 @@ def test_init_sentry_is_noop_without_dsn():
     # DSN 없으면 초기화 안 함(dev/CI 무영향). sentry-sdk 미설치여도 안전.
     s = Settings(_env_file=None, sentry_dsn="")
     assert init_sentry(s) is False
+
+
+def test_test_process_never_reports_to_production_sentry():
+    # 회귀 방지: 로컬 backend/.env에 SENTRY_DSN이 있어도 테스트 프로세스의 앱은 Sentry를 켜지 않는다.
+    # (conftest가 SENTRY_DSN을 강제로 비움 — 2026-12-11 테스트 실패 12건이 운영 이슈로 쌓였던 경로)
+    import sentry_sdk
+
+    from app.main import create_app
+
+    assert Settings().sentry_dsn == ""
+    create_app()
+    assert not sentry_sdk.get_client().is_active()
